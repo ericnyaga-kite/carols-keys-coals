@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Applause Meter</title>
+<title>Room Cheer</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="applause.css">
 </head>
@@ -11,45 +11,42 @@
 <div class="snow"></div>
 <header class="top">
   <a class="back" href="index.html">‹</a>
-  <h1>👏 Applause Meter</h1>
+  <h1>👏 Room Cheer</h1>
   <span class="pill" id="pill">…</span>
 </header>
 <main>
-  <div id="act">
-    <div class="sub" id="actno"></div>
-    <div class="big" id="actname"></div>
-    <div class="sub" id="state"></div>
-    <div class="sub" id="withphones"></div>
+  <div id="head">
+    <div class="big" id="state"></div>
+    <div class="sub" id="goal"></div>
   </div>
   <div class="wrap">
     <div class="tube"><i id="fill"></i><b id="count">0</b></div>
     <div class="side">
-      <button id="clap" title="Clap">👏</button>
-      <div class="x1 sub center">Wave your programme sticker at the tablet, or press the big button!</div>
+      <button id="clap" title="Cheer">👏</button>
+      <div class="narrow sub center">Wave your programme sticker at the tablet, or press the big button!</div>
     </div>
   </div>
   <div class="row ctrl">
-    <button class="btn alt" id="prev">◀ Back</button>
-    <button class="btn green" id="open">Open clapping</button>
-    <button class="btn red hidden" id="close">Stop clapping</button>
-    <button class="btn alt" id="next">Next act ▶</button>
+    <button class="btn green" id="open">Open cheering</button>
+    <button class="btn red hidden" id="close">Stop cheering</button>
   </div>
 
-  <div class="card" id="board"></div>
-
-  <details class="x2 setup card">
+  <details class="gap setup card">
     <summary>Set up (grown-ups)</summary>
-    <p class="x3 sub">Acts in running order, one per line:</p>
-    <textarea id="acts" rows="8"></textarea>
-    <p class="hint">The first seven lines are the seven players in programme order. Their claps add to the same totals as the clap buttons on guests' phones.</p>
-    <div class="x4 row">
-      <label>People in the room (sets how full "full" is) <input type="number" id="crowd" min="5" max="500"></label>
-      <label class="x5 row"><input type="checkbox" id="rank"> Show a ranking (off = everyone's a star)</label>
+    <p class="hint">One cheer total for the whole room, for the whole evening. It never counts cheers for a particular player. Open cheering after each piece; each programme sticker counts once each time cheering opens, and button presses count one each, so guests without a sticker can join in. When the live link is on, guests' phone cheers add to the same total.</p>
+    <div class="row mt">
+      <label>Cheers to light the star <input type="number" id="target" min="20" max="5000" step="10"></label>
     </div>
-    <p class="hint">Each programme sticker counts once per act. Button presses count too, one per press, so that guests without a sticker can join in.</p>
-    <button class="x6 btn alt" id="wipe">Clear all claps</button>
+    <button class="btn alt mt" id="wipe">Clear this tablet's cheers</button>
   </details>
 </main>
+
+<div id="star" class="hidden">
+  <div class="huge pop">⭐</div>
+  <div class="big">We lit the star!</div>
+  <div class="sub" id="startxt"></div>
+  <button class="btn" id="starok">Keep cheering</button>
+</div>
 
 <script src="/live.js"></script>
 <script src="rfid.js"></script>
