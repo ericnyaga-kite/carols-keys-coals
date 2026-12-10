@@ -4,8 +4,10 @@
  *   <script src="/live.js"></script>
  * The tablet must have opened the host link (/#host=KEY) once, or the page can be opened with #host=KEY.
  *
- *   CKCLive.onState(fn)                  fn({now, claps[7], teams, moment, quest}) on every change
- *   CKCLive.clap(player, n)              sticker claps for player 0..6 (adds to the phones' total)
+ *   CKCLive.onState(fn)                  fn({now, cheers, teams, moment, quest, tree, spark}) on every change
+ *   CKCLive.clap(player, n)              sticker cheers; added to the ONE shared room total (player is ignored:
+ *                                        nothing on the site counts cheers per player)
+ *   CKCLive.station(team, n)             a sticker scanned at a station: lights the tree and gives team 0..3 a point
  *   CKCLive.teams({names, n, score})     push team names, count (2..4) and/or full scores
  *   CKCLive.addPoints(team, points)      +/- points for team 0..3 (e.g. a sticker buzz answered right)
  *   CKCLive.ask({game, title, prompt, options, answer})   open a question on every phone; resolves to its id
@@ -51,6 +53,7 @@
 
   L.onState = function (fn) { listeners.push(fn); if (state) fn(state); };
   L.clap = function (player, n) { return call("/api/host/clap", { player: player, n: n || 1 }); };
+  L.station = function (team, n) { return call("/api/host/station", { team: team, n: n || 1 }); };
   L.teams = function (t) { return call("/api/host/teams", t); };
   L.addPoints = function (team, points) { return call("/api/host/teams", { add: { team: team, points: points == null ? 1 : points } }); };
   L.ask = function (q) { return call("/api/host/moment", q).then(function (j) { return j && j.id; }); };
@@ -70,7 +73,7 @@
     if (!window.EventSource) return;
     var es = new EventSource("/api/events");
     ["state", "reset"].forEach(function (t) { es.addEventListener(t, function (e) { try { state = JSON.parse(e.data); emit(); } catch (x) {} }); });
-    ["now", "claps", "requests", "messages", "game"].forEach(function (t) { es.addEventListener(t, function (e) { try { merge(JSON.parse(e.data)); } catch (x) {} }); });
+    ["now", "cheers", "requests", "messages", "game", "hang"].forEach(function (t) { es.addEventListener(t, function (e) { try { merge(JSON.parse(e.data)); } catch (x) {} }); });
     es.onopen = function () { L.online = true; send(); };
     es.onerror = function () { L.online = false; };
   }

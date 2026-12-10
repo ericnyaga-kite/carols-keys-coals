@@ -1,57 +1,63 @@
 /*
- * Shared live logic for Carols, Keys & Coals.
- * Used by the Cloudflare Durable Object (worker/index.js) and the local Node server (server.js).
- * Pure JavaScript, no platform APIs except crypto.getRandomValues.
+ * Shared live logic for Carols, Keys & Coals ("Light the Spark").
+ * Pure JavaScript; used by src/room.js on Cloudflare and on the local Node server.
+ *
+ * Nobody types a name: each phone gets a festive nickname when it joins.
+ * Nothing here scores the young performers: applause is one shared room total.
  */
 export const PLAYERS = 7;          // keep in step with public/data.js
 export const STAGES = PLAYERS + 1; // index PLAYERS = carol sing-along
+export const SPOTS = 60;           // bauble spots on the tree (positions live in public/tree.js)
 const MAX_REQUESTS = 60;
 const MAX_MESSAGES = 400;
-
-export function dayKey(tz, date) {
-  // YYYY-MM-DD in the event's time zone
-  return new Intl.DateTimeFormat("en-CA", { timeZone: tz || "UTC", year: "numeric", month: "2-digit", day: "2-digit" }).format(date || new Date());
-}
-
-/* Milliseconds until the next midnight in tz (approximate to the minute, good enough for a wipe). */
-export function msToMidnight(tz) {
-  const now = new Date();
-  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: tz || "UTC", hour: "numeric", minute: "numeric", second: "numeric", hourCycle: "h23" }).formatToParts(now);
-  const g = (t) => +parts.find((p) => p.type === t).value;
-  const secs = g("hour") * 3600 + g("minute") * 60 + g("second");
-  return (86400 - secs) * 1000 + 5000;
-}
-
-export function firstName(v) {
-  if (typeof v !== "string") return "";
-  const w = v.normalize("NFC").trim().split(/\s+/)[0] || "";
-  const clean = w.replace(/[^\p{L}\p{M}'’-]/gu, "").slice(0, 20);
-  return clean ? clean.charAt(0).toLocaleUpperCase() + clean.slice(1) : "";
-}
-function text(v, max) {
-  if (typeof v !== "string") return "";
-  return v.normalize("NFC").replace(/[\u0000-\u0009\u000B-\u001F\u007F]/g, "").replace(/\n{3,}/g, "\n\n").trim().slice(0, max);
-}
-function newId() {
-  const b = new Uint8Array(5); crypto.getRandomValues(b);
-  return Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
-}
+const MAX_INVITE_BAUBLES = 12;     // baubles one phone can earn from bringing others in
 
 export const TEAMS = [
   { emoji: "🔔", name: "Bells" }, { emoji: "🎄", name: "Trees" }, { emoji: "⛄", name: "Snowmen" }, { emoji: "🦌", name: "Reindeer" },
 ];
 export const GAMES = { tune: "Name That Tune", charades: "Christmas Charades", quest: "Garden Carol Quest", poll: "Quick question" };
 
+const ADJ = ["Jingle", "Frosty", "Twinkly", "Merry", "Cosy", "Snowy", "Sparkly", "Jolly", "Toasty", "Glittery", "Starry", "Fuzzy", "Minty", "Gingery", "Cheery", "Sleepy", "Bouncy", "Golden"];
+const NOUN = ["Otter", "Fox", "Robin", "Penguin", "Reindeer", "Owl", "Hedgehog", "Badger", "Pudding", "Snowflake", "Mitten", "Cracker", "Bauble", "Candle", "Pinecone", "Squirrel", "Lantern", "Elf", "Bell", "Cocoa"];
+
+export function dayKey(tz, date) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: tz || "UTC", year: "numeric", month: "2-digit", day: "2-digit" }).format(date || new Date());
+}
+export function msToMidnight(tz) {
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: tz || "UTC", hour: "numeric", minute: "numeric", second: "numeric", hourCycle: "h23" }).formatToParts(new Date());
+  const g = (t) => +parts.find((p) => p.type === t).value;
+  return (86400 - (g("hour") * 3600 + g("minute") * 60 + g("second"))) * 1000 + 5000;
+}
+function text(v, max) {
+  if (typeof v !== "string") return "";
+  return v.normalize("NFC").replace(/[\u0000-\u0009\u000B-\u001F\u007F]/g, "").replace(/\n{3,}/g, "\n\n").trim().slice(0, max);
+}
+function rnd(n) { const b = new Uint32Array(1); crypto.getRandomValues(b); return b[0] % n; }
+export function newId() {
+  const b = new Uint8Array(5); crypto.getRandomValues(b);
+  return Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+}
+
 export function emptyState(day) {
   return {
-    day, now: -1, claps: Array(PLAYERS).fill(0), requests: [], messages: [], rev: 0,
-    // shared game layer: tablets (stickers) and phones feed the same scores
+    day, now: -1, rev: 0,
+    cheers: 0,                  // one shared applause total for the whole room
+    requests: [], messages: [],
     teams: { names: TEAMS.map((t) => t.name), emoji: TEAMS.map((t) => t.emoji), score: [0, 0, 0, 0], n: 4 },
-    moment: null,  // {id, game, title, prompt, options, open, reveal, answered, at}
-    answers: {},   // moment id -> {cid: {choice, team}}; never sent to phones
-    lastResult: null,
-    quest: null,   // {found, total, lines}
+    moment: null, answers: {}, quest: null,
+    guests: {},                 // gid -> {nick, team, by, at, baubles, hung, invites}
+    nicks: {},                  // nick -> gid
+    tree: {},                   // spot -> {nick, team, at}
+    spark: { joins: 0, stations: 0, answers: 0 },
+    chain: [],                  // newest first: {from, to, at}
+    star: null,                 // the lucky-draw winner who puts the star on the tree: {nick, team, at, tickets, pool}
   };
+}
+
+function leaders(s) {
+  return Object.values(s.guests).filter((g) => g.baubles > 0)
+    .sort((a, b) => b.baubles - a.baubles || a.at - b.at).slice(0, 6)
+    .map((g) => ({ nick: g.nick, team: g.team, baubles: g.baubles, invites: g.invites }));
 }
 function publicMoment(s) {
   const m = s.moment;
@@ -60,55 +66,115 @@ function publicMoment(s) {
   if (!m.open && m.reveal != null) { out.reveal = m.reveal; out.tally = m.tally; out.teamCorrect = m.teamCorrect; out.teamAnswers = m.teamAnswers; }
   return out;
 }
-export function publicState(s) {
+export function gameState(s) {
   return {
-    rev: s.rev, now: s.now, claps: s.claps, requests: s.requests, messages: s.messages,
-    teams: s.teams, moment: publicMoment(s), quest: s.quest,
+    teams: s.teams, moment: publicMoment(s), quest: s.quest, tree: s.tree, spark: s.spark, chain: s.chain.slice(0, 8),
+    leaders: leaders(s), guests: Object.keys(s.guests).length, star: s.star || null,
   };
 }
-function gameState(s) { return { teams: s.teams, moment: publicMoment(s), quest: s.quest }; }
+export function publicState(s) {
+  return Object.assign({ rev: s.rev, now: s.now, cheers: s.cheers, requests: s.requests, messages: s.messages }, gameState(s));
+}
+export function me(s, gid) {
+  const g = s.guests[gid];
+  if (!g) return null;
+  return { nick: g.nick, team: g.team, baubles: g.baubles, unhung: g.baubles - g.hung, invites: g.invites, by: g.by };
+}
 
-/* Per-IP limiter kept in memory. Limits are generous because a whole family on the home wifi shares one IP. */
 export function makeLimiter() {
+  // Generous: a whole family on the home wifi shares one IP.
   const buckets = new Map();
   return function allow(ip, cost, perMin, kind) {
-    ip = (kind || "") + "|" + ip;
-    const t = Date.now();
+    const key = (kind || "") + "|" + ip, t = Date.now();
     if (buckets.size > 5000) for (const [k, b] of buckets) if (t - b.t > 60000) buckets.delete(k);
-    let b = buckets.get(ip);
-    if (!b || t - b.t > 60000) { b = { t, used: 0 }; buckets.set(ip, b); }
+    let b = buckets.get(key);
+    if (!b || t - b.t > 60000) { b = { t, used: 0 }; buckets.set(key, b); }
     if (b.used + cost > perMin) return false;
     b.used += cost;
     return true;
   };
 }
 
+function nickname(s) {
+  for (let i = 0; i < 40; i++) {
+    const n = ADJ[rnd(ADJ.length)] + " " + NOUN[rnd(NOUN.length)];
+    if (!s.nicks[n]) return n;
+  }
+  let n; do { n = ADJ[rnd(ADJ.length)] + " " + NOUN[rnd(NOUN.length)] + " " + (2 + rnd(98)); } while (s.nicks[n]);
+  return n;
+}
+function smallestTeam(s) {
+  const c = Array(s.teams.n).fill(0);
+  for (const g of Object.values(s.guests)) if (g.team < s.teams.n) c[g.team]++;
+  let best = 0; for (let i = 1; i < c.length; i++) if (c[i] < c[best]) best = i;
+  return best;
+}
+
 /*
  * Handle one API call against state s.
- * Returns { status, body, event?: [type, data], clap?: true, wipe?: true }.
- * ctx = { ip, host: boolean, allow }
+ * Returns { status, body, event?: [type, data], cheer?: true, wipe?: true }.
+ * ctx = { ip, host, gid, internal, allow }  (gid and internal are set by src/edge.js only)
  */
 export function handle(s, method, path, body, ctx) {
   const ok = (b, extra) => Object.assign({ status: 200, body: b }, extra || {});
   const err = (status, msg) => ({ status, body: { error: msg } });
   const changed = (type, payload, b) => { s.rev++; return ok(b || { ok: true }, { event: [type, Object.assign({ rev: s.rev }, payload)] }); };
+  const game = (b) => changed("game", gameState(s), b);
+  const guest = ctx.gid ? s.guests[ctx.gid] : null;
 
   if (method === "GET" && path === "/api/state") return ok(publicState(s));
+  if (method === "GET" && path === "/api/me") return guest ? ok(me(s, ctx.gid)) : err(404, "not joined");
   if (method !== "POST") return err(405, "method");
   if (!body || typeof body !== "object") return err(400, "bad json");
 
+  /* ---- joining (called by the edge after it checked the QR token or passcode) ---- */
+  if (path === "/api/join") {
+    if (!ctx.internal) return err(403, "internal");
+    if (body.gid && s.guests[body.gid]) return ok({ gid: body.gid, existing: true });   // one count per device
+    if (!ctx.allow(ctx.ip, 1, 240, "join")) return err(429, "slow down");
+    const gid = newId(), nick = nickname(s), ref = typeof body.ref === "string" ? body.ref : "";
+    const parent = s.guests[ref];
+    s.guests[gid] = { nick, team: smallestTeam(s), by: parent ? parent.nick : (ref === "tv" ? "the TV" : ""), at: Date.now(), baubles: 0, hung: 0, invites: 0 };
+    s.nicks[nick] = gid;
+    s.spark.joins++;
+    if (parent) {
+      parent.invites++;
+      if (parent.invites <= MAX_INVITE_BAUBLES) parent.baubles++;
+      s.chain.unshift({ from: parent.nick, to: nick, at: Date.now() });
+      s.chain.length = Math.min(s.chain.length, 40);
+    }
+    return game({ gid, nick, existing: false });
+  }
+
   if (path === "/api/host/check") return ctx.host ? ok({ ok: true }) : err(403, "host key");
 
-  if (path === "/api/clap") {
-    const pl = body.player | 0, n = Math.max(1, Math.min(30, body.n | 0));
-    if (pl < 0 || pl >= PLAYERS) return err(400, "player");
-    if (!ctx.allow(ctx.ip, n, 6000, "clap")) return err(429, "slow down");
-    s.claps[pl] += n; s.rev++;
-    return ok({ ok: true }, { clap: true });
+  /* ---- guests ---- */
+  if (path === "/api/cheer" || path === "/api/clap") {
+    const n = Math.max(1, Math.min(30, body.n | 0));
+    if (!ctx.allow(ctx.ip, n, 6000, "cheer")) return err(429, "slow down");
+    s.cheers += n; s.rev++;
+    return ok({ ok: true }, { cheer: true });
+  }
+  if (path === "/api/me/team") {
+    if (!guest) return err(401, "join first");
+    const t = body.team | 0;
+    if (t < 0 || t >= s.teams.n) return err(400, "team");
+    guest.team = t;
+    return game({ ok: true, me: me(s, ctx.gid) });
+  }
+  if (path === "/api/hang") {
+    if (!guest) return err(401, "join first");
+    if (guest.baubles - guest.hung <= 0) return err(409, "No bauble to hang yet");
+    const spot = body.spot | 0;
+    if (spot < 0 || spot >= SPOTS) return err(400, "spot");
+    if (s.tree[spot]) return err(409, "Someone just hung one there. Pick another spot.");
+    guest.hung++;
+    s.tree[spot] = { nick: guest.nick, team: guest.team, at: Date.now() };
+    return changed("hang", Object.assign({ spot, bauble: s.tree[spot] }, gameState(s)), { ok: true, me: me(s, ctx.gid) });
   }
 
   if (path === "/api/request") {
-    const title = text(body.title, 60), by = firstName(body.by);
+    const title = text(body.title, 60), by = guest ? guest.nick : "";
     if (!title) return err(400, "Pick a carol");
     if (!ctx.allow(ctx.ip, 1, 120, "req")) return err(429, "Too many requests. Try again in a minute.");
     const same = s.requests.find((r) => !r.sung && r.title.toLowerCase() === title.toLowerCase());
@@ -118,7 +184,6 @@ export function handle(s, method, path, body, ctx) {
     s.requests.push(r);
     return changed("requests", { requests: s.requests }, { ok: true, id: r.id });
   }
-
   const m = path.match(/^\/api\/request\/([a-f0-9]{10})\/vote$/);
   if (m) {
     const r = s.requests.find((x) => x.id === m[1]);
@@ -127,11 +192,9 @@ export function handle(s, method, path, body, ctx) {
     r.votes++;
     return changed("requests", { requests: s.requests });
   }
-
   if (path === "/api/message") {
-    const to = body.to | 0, by = firstName(body.by), t = text(body.text, 280);
+    const to = body.to | 0, t = text(body.text, 280), by = guest ? guest.nick : "A guest";
     if (to < 0 || to >= PLAYERS) return err(400, "Pick a player");
-    if (!by) return err(400, "Add your first name");
     if (!t) return err(400, "Write a message");
     if (!ctx.allow(ctx.ip, 1, 120, "msg")) return err(429, "Too many messages. Try again in a minute.");
     if (s.messages.length >= MAX_MESSAGES) return err(409, "The book is full");
@@ -139,27 +202,55 @@ export function handle(s, method, path, body, ctx) {
     s.messages.push(msg);
     return changed("messages", { messages: s.messages }, { ok: true, id: msg.id });
   }
-
   if (path === "/api/answer") {
-    const m = s.moment, cid = typeof body.cid === "string" ? body.cid.slice(0, 24) : "";
-    if (!m || m.id !== body.moment) return err(409, "That question has closed.");
-    if (!m.open) return err(409, "Answers are closed for this one.");
-    if (!/^[a-z0-9]{8,24}$/.test(cid)) return err(400, "cid");
-    const choice = body.choice | 0, team = body.team == null ? -1 : body.team | 0;
-    if (choice < 0 || choice >= m.options.length) return err(400, "choice");
+    const mo = s.moment, key = ctx.gid || (typeof body.cid === "string" ? "c:" + body.cid.slice(0, 24) : "");
+    if (!mo || mo.id !== body.moment) return err(409, "That question has closed.");
+    if (!mo.open) return err(409, "Answers are closed for this one.");
+    if (!/^[a-z0-9:]{8,26}$/.test(key)) return err(400, "join first");
+    const choice = body.choice | 0;
+    if (choice < 0 || choice >= mo.options.length) return err(400, "choice");
     if (!ctx.allow(ctx.ip, 1, 600, "ans")) return err(429, "slow down");
-    const book = s.answers[m.id] || (s.answers[m.id] = {});
-    const first = !book[cid];
-    book[cid] = { choice, team: team >= 0 && team < s.teams.n ? team : -1 };
-    if (first) { m.answered++; return changed("game", gameState(s)); }
+    const team = guest ? guest.team : (body.team == null ? -1 : body.team | 0);
+    const book = s.answers[mo.id] || (s.answers[mo.id] = {});
+    const first = !book[key];
+    book[key] = { choice, team: team >= 0 && team < s.teams.n ? team : -1, gid: ctx.gid || null };
+    if (first) { mo.answered++; return game({ ok: true }); }
     return ok({ ok: true });
   }
 
+  /* ---- host (phone with the host link, tablets via public/live.js, the TV) ---- */
   if (path.startsWith("/api/host/")) {
     if (!ctx.host) { ctx.allow(ctx.ip, 10, 30, "host"); return err(403, "host key"); }
     if (path === "/api/host/now") {
       s.now = Math.max(-1, Math.min(STAGES - 1, body.now | 0));
       return changed("now", { now: s.now }, { ok: true, now: s.now });
+    }
+    if (path === "/api/host/clap") { // sticker cheers from the tablet: same shared total
+      s.cheers += Math.max(1, Math.min(50, body.n | 0)); s.rev++;
+      return ok({ ok: true }, { cheer: true });
+    }
+    if (path === "/api/host/station") { // a sticker scanned at a station lights the tree and helps the team
+      const t = body.team == null ? -1 : body.team | 0;
+      s.spark.stations += Math.max(1, Math.min(5, body.n | 0 || 1));
+      if (t >= 0 && t < s.teams.n) s.teams.score[t]++;
+      return game();
+    }
+    if (path === "/api/host/bauble") { // give a guest a bauble by nickname (host's own judgement, e.g. photo hunt)
+      const g = s.guests[s.nicks[body.nick]];
+      if (!g) return err(404, "No one by that nickname");
+      g.baubles++;
+      return game();
+    }
+    if (path === "/api/host/star") { // the star lucky draw: one ticket each, plus one per bauble earned
+      if (body.clear) { s.star = null; return game(); }
+      const pool = Object.values(s.guests);
+      if (!pool.length) return err(409, "Nobody has joined yet");
+      const total = pool.reduce((n, g) => n + 1 + g.baubles, 0);
+      const r = new Uint32Array(1); crypto.getRandomValues(r);
+      let k = r[0] % total, win = pool[0];
+      for (const g of pool) { k -= 1 + g.baubles; if (k < 0) { win = g; break; } }
+      s.star = { nick: win.nick, team: win.team, at: Date.now(), tickets: 1 + win.baubles, pool: total };
+      return game({ ok: true, star: s.star });
     }
     if (path === "/api/host/sung") {
       const r = s.requests.find((x) => x.id === body.id);
@@ -169,65 +260,57 @@ export function handle(s, method, path, body, ctx) {
     }
     if (path === "/api/host/hide") {
       if (body.kind === "message") { s.messages = s.messages.filter((x) => x.id !== body.id); return changed("messages", { messages: s.messages }); }
+      if (body.kind === "bauble") { delete s.tree[body.spot | 0]; return game(); }
       s.requests = s.requests.filter((x) => x.id !== body.id);
       return changed("requests", { requests: s.requests });
     }
     if (path === "/api/host/wipe") return ok({ ok: true }, { wipe: true });
-
-    /* --- games: used by the tablets (via public/live.js) and by the host phone --- */
-    if (path === "/api/host/clap") {
-      // sticker claps from the applause tablet feed the same per-player totals as phone taps
-      const pl = body.player | 0, n = Math.max(1, Math.min(50, body.n | 0));
-      if (pl < 0 || pl >= PLAYERS) return err(400, "player");
-      s.claps[pl] += n; s.rev++;
-      return ok({ ok: true }, { clap: true });
-    }
     if (path === "/api/host/teams") {
       const t = s.teams;
       if (Array.isArray(body.names)) body.names.slice(0, 4).forEach((nm, i) => { const v = text(nm, 24); if (v) t.names[i] = v; });
       if (body.n != null) t.n = Math.max(2, Math.min(4, body.n | 0));
       if (Array.isArray(body.score)) body.score.slice(0, 4).forEach((v, i) => { t.score[i] = Math.max(0, Math.min(9999, v | 0)); });
       if (body.add && typeof body.add === "object") { const i = body.add.team | 0; if (i >= 0 && i < 4) t.score[i] = Math.max(0, Math.min(9999, t.score[i] + (body.add.points | 0))); }
-      return changed("game", gameState(s));
+      return game();
     }
     if (path === "/api/host/moment") {
-      const game = GAMES[body.game] ? body.game : "poll";
+      const g = GAMES[body.game] ? body.game : "poll";
       const options = Array.isArray(body.options) ? body.options.map((o) => text(o, 60)).filter(Boolean).slice(0, 6) : [];
       if (options.length < 2) return err(400, "Give at least two options");
       const answer = body.answer == null ? -1 : body.answer | 0;
       s.moment = {
-        id: newId(), game, title: text(body.title, 60) || GAMES[game], prompt: text(body.prompt, 120) || "Which one is it?",
+        id: newId(), game: g, title: text(body.title, 60) || GAMES[g], prompt: text(body.prompt, 120) || "Which one is it?",
         options, answer: answer >= 0 && answer < options.length ? answer : -1, open: true, reveal: null, answered: 0, at: Date.now(),
       };
-      s.answers = {}; // only the current question's answers are kept
-      return changed("game", gameState(s), { ok: true, id: s.moment.id });
+      s.answers = {};
+      return game({ ok: true, id: s.moment.id });
     }
     if (path === "/api/host/moment/close") {
-      const m = s.moment;
-      if (!m) return ok({ ok: true });
-      if (body.answer != null) { const a = body.answer | 0; if (a >= 0 && a < m.options.length) m.answer = a; }
-      m.open = false; m.reveal = m.answer;
-      const book = s.answers[m.id] || {}, tally = m.options.map(() => 0), tc = [0, 0, 0, 0], ta = [0, 0, 0, 0];
+      const mo = s.moment;
+      if (!mo) return ok({ ok: true });
+      if (body.answer != null) { const a = body.answer | 0; if (a >= 0 && a < mo.options.length) mo.answer = a; }
+      mo.open = false; mo.reveal = mo.answer;
+      const book = s.answers[mo.id] || {}, tally = mo.options.map(() => 0), tc = [0, 0, 0, 0], ta = [0, 0, 0, 0];
       for (const k in book) {
         const a = book[k]; tally[a.choice]++;
-        if (a.team >= 0) { ta[a.team]++; if (a.choice === m.answer) tc[a.team]++; }
+        if (a.team >= 0) { ta[a.team]++; if (a.choice === mo.answer) tc[a.team]++; }
+        if (a.choice === mo.answer && mo.answer >= 0) {
+          s.spark.answers++;
+          if (a.gid && s.guests[a.gid] && body.award !== false) s.guests[a.gid].baubles++; // a right answer earns a bauble
+        }
       }
-      m.tally = tally; m.teamCorrect = tc; m.teamAnswers = ta;
-      // Crowd point: a team gets +1 when more than half of its phones guessed right.
-      // Keeps phones in the same score as sticker buzzes without swamping them.
-      const award = body.award !== false && m.answer >= 0;
-      if (award) for (let i = 0; i < s.teams.n; i++) if (ta[i] && tc[i] * 2 > ta[i]) s.teams.score[i]++;
-      s.lastResult = { id: m.id, awarded: award };
-      return changed("game", gameState(s));
+      mo.tally = tally; mo.teamCorrect = tc; mo.teamAnswers = ta;
+      if (body.award !== false && mo.answer >= 0) for (let i = 0; i < s.teams.n; i++) if (ta[i] && tc[i] * 2 > ta[i]) s.teams.score[i]++;
+      return game();
     }
-    if (path === "/api/host/moment/clear") { s.moment = null; s.answers = {}; return changed("game", gameState(s)); }
+    if (path === "/api/host/moment/clear") { s.moment = null; s.answers = {}; return game(); }
     if (path === "/api/host/quest") {
       if (body.clear) s.quest = null;
       else s.quest = {
         found: Math.max(0, Math.min(20, body.found | 0)), total: Math.max(1, Math.min(20, body.total | 0)),
         lines: Array.isArray(body.lines) ? body.lines.map((l) => text(l, 120)).slice(0, 20) : [],
       };
-      return changed("game", gameState(s));
+      return game();
     }
   }
   return err(404, "not found");

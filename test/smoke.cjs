@@ -1,96 +1,110 @@
-/* End-to-end check on two phones (guest + host).
+/* End-to-end check of Light the Spark: the TV, an iPhone guest and an Android guest who joins from the iPhone's code.
  *   node test/smoke.cjs http://127.0.0.1:8787 "silent night" testhostkey123
- * Needs Playwright with Chromium. */
+ * Needs Playwright with Chromium. Wipes the live data first. */
 const { chromium, devices } = require("playwright");
 const [BASE = "http://127.0.0.1:8787", CODE = "silent night", KEY = "testhostkey123"] = process.argv.slice(2);
+const SHOTS = process.env.SHOTS || "";
 let fails = 0;
 const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (!ok) fails++; };
 (async () => {
-  const b = await chromium.launch();
+  const browser = await chromium.launch();
   const errs = [];
-  const mk = async () => {
-    const c = await b.newContext({ ...devices["iPhone 13"] });
-    const p = await c.newPage();
-    p.on("pageerror", (e) => errs.push(String(e)));
-    p.on("console", (m) => { if (m.type() === "error" && !/ERR_INTERNET_DISCONNECTED|401|403/.test(m.text())) errs.push(m.text()); });
-    return [c, p];
+  const watch = (p, tag) => {
+    p.on("pageerror", (e) => errs.push(tag + ": " + e.message));
+    p.on("console", (m) => { if (m.type() === "error" && !/40[13459]|429|ERR_INTERNET_DISCONNECTED/.test(m.text())) errs.push(tag + ": " + m.text()); });
   };
-  const [c1, guest] = await mk();
-  const [, host] = await mk();
+  const shot = (p, name) => SHOTS ? p.screenshot({ path: SHOTS + "/" + name + ".png" }) : null;
 
-  await guest.goto(BASE + "/");
-  check(await guest.isVisible("#gate"), "gate shows before passcode");
-  await guest.fill("#code", "wrong"); await guest.click("#gate button"); await guest.waitForTimeout(400);
-  check((await guest.textContent("#msg")).includes("didn’t work"), "wrong passcode refused");
-  await guest.fill("#code", CODE); await guest.click("#gate button");
-  await guest.waitForSelector("#perfs .perf");
-  check(true, "passcode lets guest in");
+  /* TV logs in with passcode + host key and is not counted as a guest */
+  const tv = await (await browser.newContext({ viewport: { width: 1920, height: 1080 } })).newPage(); watch(tv, "tv");
+  await tv.goto(BASE + "/screen.html#code=" + encodeURIComponent(CODE) + "&host=" + KEY);
+  await tv.waitForSelector("#tvQr svg", { timeout: 15000 });
+  const H = (p, body) => tv.evaluate(([p, body, k]) => fetch(p, { method: "POST", headers: { "X-Host-Key": k, "Content-Type": "application/json" }, body: JSON.stringify(body) }).then((r) => r.json()), [p, body, KEY]);
+  await H("/api/host/wipe", {});
+  await tv.waitForTimeout(800);
+  check(/Waiting/.test(await tv.textContent("#tvGuests")), "TV shows the join code and counts no guests after a wipe");
+  check(!(await tv.$("#hostKeys[hidden]")), "TV shows the star draw button for the host");
 
-  await host.goto(BASE + "/#code=" + encodeURIComponent(CODE) + "&host=" + KEY);
-  await host.waitForSelector("#perfs .perf"); await host.waitForTimeout(800);
-  check(await host.isVisible("#host summary"), "host link turns on host controls");
-  check(await guest.isHidden("#host"), "guests do not see host controls");
+  /* iPhone: types the passcode link, gets a festive nickname and iPhone install steps */
+  const a = await (await browser.newContext({ ...devices["iPhone 13"] })).newPage(); watch(a, "iphone");
+  await a.goto(BASE + "/#code=" + encodeURIComponent(CODE));
+  await a.waitForSelector("#welcome:not([hidden])", { timeout: 10000 });
+  const nickA = (await a.textContent("#wNick")).trim();
+  check(/^[A-Z][a-z]+ [A-Z][a-z]+/.test(nickA), "iPhone gets a festive nickname: " + nickA);
+  check(/Share/.test(await a.textContent("#installSteps")) && /Add to Home Screen/.test(await a.textContent("#installSteps")), "iPhone sees Safari Share > Add to Home Screen steps");
+  check(/^\/r\//.test(await a.evaluate(() => fetch("/manifest.webmanifest").then((r) => r.json()).then((j) => j.start_url))), "installed app starts from this phone's own resume link");
+  await shot(a, "iphone-now");
+  await a.click("#wOk");
+  await a.click('a[data-tab="tree"]');
+  await a.waitForSelector("#myQr svg", { timeout: 8000 });
+  const qr = await a.evaluate(() => fetch("/api/qr").then((r) => r.json()));
+  check(/\/j\/[a-z0-9]+\/[A-Za-z0-9_-]+$/.test(qr.url) && qr.expires > qr.now, "iPhone has its own rotating join code");
 
-  await host.evaluate((k) => fetch("/api/host/wipe", { method: "POST", headers: { "Content-Type": "application/json", "X-Host-Key": k }, body: "{}" }), KEY);
-  await host.reload(); await host.waitForSelector("#perfs .perf"); await guest.waitForTimeout(800);
-  await host.click("#host summary"); await host.click("#next"); await host.click("#next");
-  await guest.waitForTimeout(800);
-  check((await guest.textContent("#nowText")) === "II. Sifu", "playing-now marker reaches guest");
+  /* Android joins through the iPhone's code: inviter earns a bauble */
+  const b = await (await browser.newContext({ ...devices["Pixel 7"] })).newPage(); watch(b, "android");
+  await b.goto(qr.url.replace(/^https?:\/\/[^/]+/, BASE));
+  await b.waitForSelector("#welcome:not([hidden])", { timeout: 10000 });
+  const nickB = (await b.textContent("#wNick")).trim();
+  check(nickB && nickB !== nickA, "Android gets a different nickname: " + nickB);
+  check((await b.textContent("#wBy")).includes(nickA), "Android is told who passed the spark");
+  check(/menu|Install/.test(await b.textContent("#installSteps")), "Android sees Chrome install steps");
+  await b.click("#wOk");
+  const meA = await a.evaluate(() => fetch("/api/me").then((r) => r.json()));
+  check(meA.invites === 1 && meA.baubles === 1, "iPhone earned a bauble for the invite");
+  const again = await (await browser.newContext()).newPage();
+  await again.goto(BASE + "/j/tv/zz-abcdefabcdef");
+  check(/expired/.test(again.url()) && /changed/.test(await again.textContent("#msg")), "an old or forged join code is turned away kindly");
 
-  for (let i = 0; i < 6; i++) await guest.click("#player-1 .clap");
-  await guest.waitForTimeout(1800);
-  check((await host.textContent("#player-1 .clap-count")).startsWith("6 claps"), "applause reaches host");
+  /* one shared cheer total */
+  for (let i = 0; i < 20; i++) await b.click("#cheerBtn");
+  await tv.waitForFunction(() => /20 cheers/.test(document.getElementById("tvCheers").textContent), null, { timeout: 8000 }).then(() => check(true, "20 cheers from a phone reach the TV as one room total"), () => check(false, "cheers reach the TV"));
 
-  await guest.selectOption("#reqPick", "Silent Night"); await guest.fill("#reqName", "Wanjiru Kamau"); await guest.click("#reqForm button");
-  await guest.waitForTimeout(500);
-  await host.selectOption("#reqPick", "Silent Night"); await host.click("#reqForm button"); await host.waitForTimeout(800);
-  const wall = await guest.textContent("#wall");
-  check(wall.includes("Asked by Wanjiru") && wall.includes("♥ 2"), "request wall: first name only, duplicate merges into a vote");
+  /* hang a bauble by tapping a glowing spot */
+  await a.waitForSelector("#tray:not([hidden])", { timeout: 8000 });
+  await a.locator("#pTree .spot").nth(20).click();
+  await a.waitForFunction(() => /Hung/.test(document.getElementById("hangMsg").textContent), null, { timeout: 8000 });
+  await tv.waitForFunction((n) => [...document.querySelectorAll("#tvTree .tag")].some((t) => t.textContent === n), nickA, { timeout: 8000 })
+    .then(() => check(true, "bauble hung on the phone appears on the TV with its nickname"), () => check(false, "bauble appears on the TV"));
 
-  await guest.selectOption("#noteTo", "2"); await guest.fill("#noteText", "Beautiful playing! <b>wow</b>"); await guest.click("#noteForm button");
-  await guest.waitForTimeout(600);
-  await host.click("#keepChips button:nth-child(3)"); await host.waitForTimeout(300);
-  check((await host.textContent("#keepList")).includes("<b>wow</b>"), "note reaches keepsake, shown as plain text");
-  const [dl] = await Promise.all([host.waitForEvent("download", { timeout: 5000 }).catch(() => null), host.click("#keepSave")]);
-  if (dl) await dl.saveAs("/tmp/keepsake.png");
-  check(!!dl, "keepsake picture downloads");
+  /* host moves the programme and asks a question; right answer earns a bauble */
+  await H("/api/host/now", { now: 1 });
+  await b.waitForFunction(() => /Sifu/.test(document.getElementById("nowText").textContent), null, { timeout: 8000 });
+  check(/Sifu/.test(await tv.textContent("#nowName")), "Next player moves the phones and the TV");
+  await H("/api/host/moment", { game: "tune", title: "Name That Tune", prompt: "Which carol is this?", options: ["Silent Night", "Joy to the World", "The First Noel", "Away in a Manger"], answer: 0 });
+  await b.waitForSelector("#joinin:not([hidden])", { timeout: 8000 });
+  check(await tv.isVisible("#moment"), "question shows on the TV");
+  await b.locator("#jiOpts button").first().click();
+  await tv.waitForFunction(() => /1 phone has answered/.test(document.getElementById("mFoot").textContent), null, { timeout: 8000 }).then(() => check(true, "TV counts answers live"), () => check(false, "TV counts answers"));
+  await H("/api/host/moment/close", {});
+  await tv.waitForSelector("#mOpts li.right", { timeout: 8000 });
+  await shot(tv, "tv-reveal");
+  await H("/api/host/moment/clear", {});
+  const meB = await b.evaluate(() => fetch("/api/me").then((r) => r.json()));
+  check(meB.baubles === 1 && meB.unhung === 1, "right answer earned the Android a bauble");
 
-  // games: host phone asks a play-along question, guest answers for a team
-  await host.evaluate(() => { document.getElementById("host").open = true; });
-  await host.selectOption("#hgAnswer", { label: "Silent Night" }); await host.click("#hgAsk");
-  await guest.waitForSelector("#joinin:not([hidden])", { timeout: 5000 });
-  check(true, "play-along card pops up on guest phone");
-  await guest.click("#jiTeams button:nth-child(2)");
-  await guest.click("#jiOpts button:text-is('Silent Night')"); await guest.waitForTimeout(600);
-  check((await host.textContent("#hgNote")).startsWith("1 phones"), "host sees the answer count");
-  await host.click("#hgReveal"); await guest.waitForTimeout(800);
-  check((await guest.textContent("#jiMsg")).includes("You got it") && (await guest.textContent("#jiMsg")).includes("Crowd point for 🎄 Trees"), "reveal shows result and crowd point");
-  check((await guest.textContent("#scores li.mine .pts")) === "1", "team score updates on guest phone");
-  // a tablet game page using /live.js: sticker claps and points feed the same totals
-  await host.evaluate(() => new Promise((res) => { const s = document.createElement("script"); s.src = "/live.js"; s.onload = res; document.head.appendChild(s); }));
-  await host.evaluate(() => Promise.all([CKCLive.clap(0, 4), CKCLive.addPoints(1, 2), CKCLive.quest({ found: 2, total: 6, lines: ["Silent night, holy night!", "All is calm, all is bright"] })]));
-  await guest.waitForTimeout(1200);
-  check((await guest.textContent("#player-0 .clap-count")).startsWith("4 claps"), "sticker claps from a tablet add to phone totals");
-  check((await guest.textContent("#scores li.mine .pts")) === "3", "tablet points add to the same team score");
-  check((await guest.textContent("#questCount")).startsWith("2 of 6"), "quest progress shows on phones");
-  await host.click("#hgClear"); await guest.waitForTimeout(600);
-  check(await guest.isHidden("#joinin"), "clearing takes the card off phones");
+  /* a sticker scanned at a station lights the tree and gives a team point */
+  const lit0 = await tv.$$eval("#tvTree .bulb.on", (x) => x.length);
+  await H("/api/host/station", { team: 1 });
+  await tv.waitForTimeout(800);
+  const sc = await a.evaluate(() => fetch("/api/state").then((r) => r.json()));
+  const lit1 = await tv.$$eval("#tvTree .bulb.on", (x) => x.length);
+  check(lit1 > lit0 && sc.teams.score[1] >= 1, "station scan lights more bulbs (" + lit0 + " -> " + lit1 + ") and gives a team point");
 
-  await c1.setOffline(true);
-  await guest.selectOption("#noteTo", "0"); await guest.fill("#noteText", "Offline note"); await guest.click("#noteForm button");
-  await guest.waitForTimeout(300);
-  check((await guest.textContent("#noteMsg")).includes("Saved on this phone"), "offline note is kept on the phone");
-  await guest.reload().catch(() => {});
-  check((await guest.locator(".carol").count()) === 11, "page and words load with no signal");
-  await c1.setOffline(false);
-  await guest.waitForTimeout(8000);
-  check((await host.textContent("#keepChips button:nth-child(1)")).includes("(1)"), "offline note sends once back online");
+  /* nothing rates a player */
+  const st = await a.evaluate(() => fetch("/api/state").then((r) => r.json()));
+  check(st.claps === undefined && typeof st.cheers === "number", "state has one cheer total and no per-player claps");
 
-  check(errs.length === 0, "no page errors " + (errs.length ? JSON.stringify(errs) : ""));
-  await guest.goto(BASE + "/#programme"); await guest.waitForTimeout(800); await guest.screenshot({ path: "/tmp/s1.png" });
-  await guest.goto(BASE + "/#requests"); await guest.waitForTimeout(600); await guest.screenshot({ path: "/tmp/s2.png" });
-  await host.goto(BASE + "/#notes"); await host.waitForTimeout(800); await host.screenshot({ path: "/tmp/s3.png" });
-  await b.close();
-  console.log(fails ? fails + " failed" : "all passed");
+  /* star lucky draw from the TV (two taps) */
+  await tv.click("#starBtn"); await tv.click("#starBtn");
+  await tv.waitForSelector("#drawName.win", { timeout: 10000 });
+  const winner = (await tv.textContent("#drawName")).replace("⭐", "").trim();
+  check([nickA, nickB].includes(winner), "star draw lands on a guest: " + winner);
+  await shot(tv, "tv-star");
+  await a.waitForTimeout(400);
+  check((await a.$$("#pTree .starlit")).length === 1, "the star lights on phones too");
+
+  check(errs.length === 0, "no page errors" + (errs.length ? ": " + errs.join(" | ") : ""));
+  await browser.close();
+  console.log(fails ? fails + " check(s) failed" : "All checks passed");
   process.exit(fails ? 1 : 0);
-})();
+})().catch((e) => { console.error("FAIL", e.message); process.exit(1); });
