@@ -28,6 +28,10 @@ window.CKC = {
     "have-yourself": { t: "Have Yourself a Merry Little Christmas", s: "Written by Hugh Martin and Ralph Blane, and sung by Judy Garland in the 1944 film Meet Me in St. Louis." },
     "wewish": { t: "We Wish You a Merry Christmas", s: "A traditional song from the West Country of England. Arthur Warrell’s 1935 arrangement helped make it famous. “Figgy pudding” there meant a raisin or plum pudding." }
   },
+  /* Name That Tune answers for the host phone (same public-domain list as the tablet game). */
+  TUNES: ["Jingle Bells", "Silent Night", "Deck the Halls", "We Wish You a Merry Christmas", "Joy to the World", "O Christmas Tree",
+    "The First Noel", "Hark! The Herald Angels Sing", "Good King Wenceslas", "O Come, All Ye Faithful", "Away in a Manger",
+    "O Little Town of Bethlehem", "Angels We Have Heard on High", "God Rest Ye Merry Gentlemen", "What Child Is This?", "O Holy Night"],
   /* Traditional, public-domain texts only. A second item of 1 marks a refrain. */
   LYR: [
     ["wewish", [

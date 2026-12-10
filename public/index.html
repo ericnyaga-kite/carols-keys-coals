@@ -25,6 +25,17 @@
   </div>
   <div class="conn" id="conn" hidden></div>
 
+  <section class="joinin" id="joinin" hidden aria-live="polite" aria-labelledby="jiTitle">
+    <span class="label" id="jiTitle">Play along</span>
+    <h2 id="jiPrompt">Which one is it?</h2>
+    <div class="teampick" id="jiTeamWrap">
+      <p class="fine" id="jiTeamNote">Pick your team so your guesses count for it:</p>
+      <div class="chips" id="jiTeams" role="group" aria-label="Your team"></div>
+    </div>
+    <div class="opts" id="jiOpts" role="group" aria-label="Answers"></div>
+    <p class="formmsg" id="jiMsg"></p>
+  </section>
+
   <header>
     <span class="label">Saturday 12 December 2026</span>
     <h1>Carols, Keys &amp; Coals</h1>
@@ -32,7 +43,7 @@
     <p class="sub">The Kyakas’ Residence · One Red Hill Estate</p>
     <hr class="rule">
     <nav class="jump" aria-label="Sections">
-      <a href="#programme">Recital</a><a href="#sing">Sing along</a><a href="#requests">Requests</a><a href="#notes">Notes to players</a><a href="#photos">Photos</a>
+      <a href="#programme">Recital</a><a href="#sing">Sing along</a><a href="#games">Games</a><a href="#requests">Requests</a><a href="#notes">Notes to players</a><a href="#photos">Photos</a>
     </nav>
   </header>
 
@@ -58,6 +69,19 @@
         <button id="reset" class="alt" type="button">Reset</button>
       </div>
       <p id="hostNote">Moves the marker on every guest’s phone.</p>
+      <div class="hostgames">
+        <p><b>Play-along question on every phone.</b> Use this when the tablets are busy or not working.</p>
+        <label for="hgAnswer">Name That Tune: the right answer</label>
+        <select id="hgAnswer"></select>
+        <div class="row">
+          <button id="hgAsk" type="button">Ask the phones</button>
+          <button id="hgReveal" class="alt" type="button">Reveal</button>
+          <button id="hgClear" class="alt" type="button">Clear</button>
+        </div>
+        <p id="hgNote"></p>
+        <p><b>Team points</b></p>
+        <div class="hgteams" id="hgTeams"></div>
+      </div>
       <div class="row">
         <button id="hostOff" class="alt small" type="button">Leave host mode on this phone</button>
       </div>
@@ -71,6 +95,24 @@
     <div id="carols"></div>
     <p class="nocopy">Words for Somewhere in My Memory and Have Yourself a Merry Little Christmas are not printed here because they are still under copyright. They are played, not sung along.</p>
     <p class="nocopy">More lyrics are in the shared folder below.</p>
+  </section>
+
+  <section id="games">
+    <h2>Games</h2>
+    <p class="intro">Between the music there are games on the tablets: Name That Tune, Christmas Charades, the Garden Carol Quest and the Applause Meter. Pick a team and play along from your phone. When a question is open it pops up at the top of this page. Your phone guesses and the team stickers add up to the same team score.</p>
+    <div class="card teamboard">
+      <h3>Team scores</h3>
+      <ol class="scores" id="scores"></ol>
+      <p class="fine" id="myTeam"></p>
+      <div class="chips" id="teamChips" role="group" aria-label="Choose your team"></div>
+    </div>
+    <div class="card quest" id="quest" hidden>
+      <h3>Garden Carol Quest</h3>
+      <p class="intro" id="questCount"></p>
+      <div class="stars" id="questStars" aria-hidden="true"></div>
+      <ol class="questlines" id="questLines"></ol>
+    </div>
+    <p class="fine">Claps from programme stickers on the Applause Meter add to the same totals as the clap buttons above.</p>
   </section>
 
   <section id="requests">

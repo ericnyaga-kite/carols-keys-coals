@@ -11,6 +11,7 @@ and carol words keep working with no signal.
 - **Applause:** a clap button on every player's card. Every tap counts, and the total updates live on every phone.
 - **Carol request wall:** pick a carol (or type one), and tap a request to add a vote. Duplicates merge into votes.
 - **Notes to the players:** a few kind words for any player. Each player can save all their notes as a keepsake picture, or copy the words.
+- **Games, played along from phones:** guests pick a team (Bells, Trees, Snowmen, Reindeer). When a tablet game or the host opens a question (Name That Tune, charades, the quest's mystery carol), it pops up at the top of every phone. On reveal, a team whose phones were mostly right gets a crowd point, added to the same team score as the sticker buzzes. Quest progress and the team scoreboard show live on phones.
 - The shared Google Drive folder for photos, and the thank-you.
 
 **Privacy on the day**
@@ -51,6 +52,21 @@ Everything used is on Cloudflare's free plan (Workers, static assets, SQLite-bac
 - Guests: `https://<address>/` and they type the passcode. For a QR code that skips typing: `https://<address>/#code=<passcode>`.
 - Hosts (keep private): `https://<address>/#host=<HOST_KEY>`. Open it once on each host phone. It turns on the
   *Host controls* (move the *Playing now* marker, mark requests sung, remove a request or note). *Leave host mode* turns it off.
+
+## Linking the tablet games
+
+The sticker games (`games/` on the games branch) talk to the same live server through `public/live.js`.
+Serve them from the same address (put them under `public/games/`), add `<script src="/live.js"></script>`,
+and open the host link on each tablet once. The calls are documented at the top of `public/live.js`:
+
+| Tablet game | Call | What phones see |
+|---|---|---|
+| Applause Meter | `CKCLive.clap(player, 1)` per sticker clap | the same per-player clap total as the phone buttons |
+| Name That Tune | `CKCLive.ask({game:"tune", options, answer})` on *Next tune*, `CKCLive.close()` on reveal, `CKCLive.addPoints(team)` on a right sticker buzz | a 4-way guess card, then the answer and crowd points |
+| Charades | `CKCLive.ask({game:"charades", prompt:"What are they acting?", ...CKCLive.options(word, deck)})` on *Go*, `close()` on finish | a 4-way guess card |
+| Garden Carol Quest | `CKCLive.quest({found, total, lines})` on each find; `ask()` for the mystery carol at the end | stars found and lines revealed so far |
+
+If the tablets aren't available, the host phone can run Name That Tune questions and adjust team points from *Host controls*.
 
 ## Try it locally
 

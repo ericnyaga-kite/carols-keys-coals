@@ -12,7 +12,7 @@ var store = {
 
 /* ---------- nothing kept past the day ---------- */
 function todayKey() { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
-var PERSONAL = ["ckc-claps", "ckc-name", "ckc-outbox", "ckc-voted", "ckc-host", "ckc-now", "ckc-day"];
+var PERSONAL = ["ckc-cid", "ckc-team", "ckc-claps", "ckc-name", "ckc-outbox", "ckc-voted", "ckc-host", "ckc-now", "ckc-day"];
 (function cleanup() {
   var day = store.get("ckc-day"), t = todayKey();
   if (t > C.EVENT_DAY || (day && day !== t)) PERSONAL.forEach(store.del);
@@ -66,7 +66,7 @@ function flushOutbox() {
 setInterval(function () { if (live) flushOutbox(); }, 15000);
 
 /* ---------- live state ---------- */
-var S = { now: -1, claps: Array(N).fill(0), requests: [], messages: [] };
+var S = { now: -1, claps: Array(N).fill(0), requests: [], messages: [], teams: null, moment: null, quest: null };
 var live = false, everLive = false;
 function setConn(ok) {
   live = ok; if (ok) everLive = true;
@@ -78,13 +78,15 @@ function setConn(ok) {
 function apply(type, d) {
   if (type === "state" || type === "reset") {
     S.now = d.now; S.claps = d.claps.slice(); S.requests = d.requests; S.messages = d.messages;
+    S.teams = d.teams || null; S.moment = d.moment || null; S.quest = d.quest || null;
     if (type === "reset") shown = S.claps.slice();
-    renderNow(); renderClaps(); renderWall(); renderNotes(); return;
+    renderNow(); renderClaps(); renderWall(); renderNotes(); renderGames(); return;
   }
   if (type === "now") { S.now = d.now; renderNow(); }
   if (type === "claps") { S.claps = d.claps.slice(); renderClaps(true); }
   if (type === "requests") { S.requests = d.requests; renderWall(); }
   if (type === "messages") { S.messages = d.messages; renderNotes(); }
+  if (type === "game") { S.teams = d.teams; S.moment = d.moment; S.quest = d.quest; renderGames(); }
 }
 var es = null, pollT = null;
 function poll() {
@@ -96,7 +98,7 @@ function stopPolling() { clearInterval(pollT); pollT = null; }
 function connect() {
   if (!("EventSource" in window)) { startPolling(); return; }
   es = new EventSource("/api/events");
-  ["state", "reset", "now", "claps", "requests", "messages"].forEach(function (t) {
+  ["state", "reset", "now", "claps", "requests", "messages", "game"].forEach(function (t) {
     es.addEventListener(t, function (ev) { try { apply(t, JSON.parse(ev.data)); } catch (e) {} });
   });
   es.onopen = function () { setConn(true); stopPolling(); };
@@ -209,7 +211,7 @@ if (m) {
     function (e) { if (isNetErr(e)) { store.set("ckc-host", k); showHost(); } else { hostKey = ""; toast("That host link didn’t work."); } });
 }
 function isHost() { return !!hostKey && !!store.get("ckc-host"); }
-function showHost() { $("host").hidden = !isHost(); renderWall(); renderNotes(); }
+function showHost() { $("host").hidden = !isHost(); renderWall(); renderNotes(); renderGames(); }
 function setNow(v) {
   v = Math.max(-1, Math.min(N, v));
   var before = S.now; S.now = v; renderNow();
@@ -417,6 +419,133 @@ function drawKeepsake(i) {
   });
 }
 
+
+/* ---------- games: play along with the tablets ---------- */
+var cid = store.get("ckc-cid");
+if (!cid || !/^[a-z0-9]{8,24}$/.test(cid)) { cid = Math.random().toString(36).slice(2, 10) + Date.now().toString(36); cid = cid.replace(/[^a-z0-9]/g, "").slice(0, 20); store.set("ckc-cid", cid); }
+var myTeam = parseInt(store.get("ckc-team"), 10); if (!(myTeam >= 0 && myTeam < 4)) myTeam = -1;
+var myAnswers = {}; // moment id -> choice, this page only
+function teamLabel(i) { var t = S.teams; return t ? t.emoji[i] + " " + t.names[i] : ""; }
+function pickTeam(i) {
+  myTeam = myTeam === i ? -1 : i;
+  if (myTeam >= 0) store.set("ckc-team", String(myTeam)); else store.del("ckc-team");
+  var m = S.moment;
+  if (m && m.open && myAnswers[m.id] != null) answer(myAnswers[m.id]); // move my guess to the new team
+  renderGames();
+}
+function teamChips(box) {
+  box.textContent = "";
+  var t = S.teams; if (!t) return;
+  for (var i = 0; i < t.n; i++) (function (i) {
+    var b = el("button", null, teamLabel(i)); b.type = "button";
+    b.setAttribute("aria-pressed", myTeam === i ? "true" : "false");
+    b.addEventListener("click", function () { pickTeam(i); });
+    box.appendChild(b);
+  })(i);
+}
+function answer(choice) {
+  var m = S.moment; if (!m || !m.open) return;
+  myAnswers[m.id] = choice; renderGames();
+  post("/api/answer", { moment: m.id, cid: cid, choice: choice, team: myTeam }).then(function () {
+    formMsg("jiMsg", "Got it. You can change your answer until the host reveals it.");
+  }, function (e) {
+    if (e.status === 409) formMsg("jiMsg", e.message, true);
+    else { delete myAnswers[m.id]; renderGames(); formMsg("jiMsg", "That didn’t send. Tap your answer again.", true); }
+  });
+}
+var lastMomentId = null;
+function renderGames() {
+  var t = S.teams, m = S.moment;
+  if (t && myTeam >= t.n) myTeam = -1;
+  // play-along card
+  var box = $("joinin");
+  box.hidden = !m;
+  if (m) {
+    if (m.id !== lastMomentId) { lastMomentId = m.id; formMsg("jiMsg", ""); if (m.open && navigator.vibrate) try { navigator.vibrate([30, 60, 30]); } catch (e) {} }
+    $("jiTitle").textContent = m.title + (m.open ? " · play along" : " · answer");
+    $("jiPrompt").textContent = m.prompt;
+    $("jiTeamWrap").hidden = !m.open || !t;
+    $("jiTeamNote").textContent = myTeam >= 0 ? "Playing for " + teamLabel(myTeam) + ". Tap to switch:" : "Pick your team so your guesses count for it:";
+    teamChips($("jiTeams"));
+    var opts = $("jiOpts"); opts.textContent = "";
+    var mine = myAnswers[m.id];
+    m.options.forEach(function (o, i) {
+      var b = el("button", null, o); b.type = "button";
+      b.setAttribute("aria-pressed", mine === i ? "true" : "false");
+      if (!m.open) {
+        b.disabled = true;
+        if (m.reveal === i) b.classList.add("right"); else if (m.reveal != null && m.reveal >= 0) b.classList.add("wrong");
+        if (m.tally) b.appendChild(el("span", "tally", m.tally[i] + (m.tally[i] === 1 ? " guess" : " guesses")));
+      } else b.addEventListener("click", function () { answer(i); });
+      opts.appendChild(b);
+    });
+    if (m.open) {
+      if (mine == null) formMsg("jiMsg", m.answered ? m.answered + (m.answered === 1 ? " phone has" : " phones have") + " answered." : "Tap your answer.");
+    } else if (m.reveal != null && m.reveal >= 0) {
+      var msg = mine == null ? "The answer was " + m.options[m.reveal] + "." : mine === m.reveal ? "You got it! 🎉" : "So close! It was " + m.options[m.reveal] + ".";
+      if (t && m.teamAnswers) {
+        var won = [];
+        for (var i = 0; i < t.n; i++) if (m.teamAnswers[i] && m.teamCorrect[i] * 2 > m.teamAnswers[i]) won.push(teamLabel(i));
+        if (won.length) msg += " Crowd point for " + won.join(", ") + ".";
+      }
+      formMsg("jiMsg", msg);
+    } else formMsg("jiMsg", "Answers are closed.");
+  }
+  // scoreboard
+  var sc = $("scores"); sc.textContent = "";
+  if (t) {
+    var order = []; for (var k = 0; k < t.n; k++) order.push(k);
+    order.sort(function (a, b) { return t.score[b] - t.score[a] || a - b; });
+    order.forEach(function (i) {
+      var li = el("li", myTeam === i ? "mine" : "");
+      li.appendChild(el("span", "em", t.emoji[i])); li.appendChild(el("span", null, t.names[i]));
+      li.appendChild(el("span", "pts", String(t.score[i]))); sc.appendChild(li);
+    });
+    $("myTeam").textContent = myTeam >= 0 ? "Your team: " + teamLabel(myTeam) + ". Tap to switch." : "Pick your team:";
+    teamChips($("teamChips"));
+  } else $("myTeam").textContent = "Scores appear here once the games start.";
+  // quest progress
+  var q = S.quest; $("quest").hidden = !q;
+  if (q) {
+    $("questCount").textContent = q.found + " of " + q.total + " stars found in the garden" + (q.found >= q.total ? ". Every star found!" : ".");
+    $("questStars").textContent = Array(q.found + 1).join("★") + Array(Math.max(0, q.total - q.found) + 1).join("☆");
+    var ql = $("questLines"); ql.textContent = "";
+    for (var j = 0; j < q.total; j++) ql.appendChild(q.lines[j] ? el("li", null, q.lines[j]) : el("li", "hidden-line", "Still hidden…"));
+  }
+  renderHostGames();
+}
+
+/* host phone: run a play-along question without the tablets */
+var hgA = $("hgAnswer");
+C.TUNES.forEach(function (tn, i) { hgA.appendChild(new Option(tn, String(i))); });
+function hostOptions(answerTitle) {
+  var pool = C.TUNES.filter(function (x) { return x !== answerTitle; }).sort(function () { return Math.random() - .5; }).slice(0, 3);
+  var opts = pool.concat([answerTitle]).sort(function () { return Math.random() - .5; });
+  return { options: opts, answer: opts.indexOf(answerTitle) };
+}
+$("hgAsk").addEventListener("click", function () {
+  var q = hostOptions(C.TUNES[+hgA.value]);
+  hostAct("/api/host/moment", { game: "tune", title: "Name That Tune", prompt: "Which carol is the pianist playing?", options: q.options, answer: q.answer })
+    .then(function (r) { if (r) $("hgNote").textContent = "Question is open on every phone."; });
+});
+$("hgReveal").addEventListener("click", function () { hostAct("/api/host/moment/close", {}); });
+$("hgClear").addEventListener("click", function () { hostAct("/api/host/moment/clear", {}); });
+function renderHostGames() {
+  if (!isHost()) return;
+  var m = S.moment, note = $("hgNote");
+  note.textContent = !m ? "No question open." : m.open ? m.answered + " phones have answered." : "Answer shown on phones.";
+  var box = $("hgTeams"); box.textContent = "";
+  var t = S.teams; if (!t) return;
+  for (var i = 0; i < t.n; i++) (function (i) {
+    var row = el("div"); row.appendChild(el("span", null, teamLabel(i) + ": " + t.score[i]));
+    var minus = el("button", "alt small", "−1"), plus = el("button", "small", "+1"); minus.type = plus.type = "button";
+    minus.setAttribute("aria-label", "Take a point from " + t.names[i]); plus.setAttribute("aria-label", "Give a point to " + t.names[i]);
+    minus.addEventListener("click", function () { hostAct("/api/host/teams", { add: { team: i, points: -1 } }); });
+    plus.addEventListener("click", function () { hostAct("/api/host/teams", { add: { team: i, points: 1 } }); });
+    row.appendChild(minus); row.appendChild(plus); box.appendChild(row);
+  })(i);
+}
+
 /* ---------- photos + thanks ---------- */
 $("driveLink").href = C.DRIVE;
 var nl = $("names"); PERF.forEach(function (P) { nl.appendChild(el("li", null, P.name)); });
@@ -426,7 +555,7 @@ $("bow").addEventListener("click", function () {
 });
 
 /* ---------- start ---------- */
-renderNow(); renderClaps(); renderWall(); renderNotes(); showHost();
+renderNow(); renderClaps(); renderWall(); renderNotes(); renderGames(); showHost();
 if (location.protocol === "file:") setConn(false); else connect();
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
   window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });

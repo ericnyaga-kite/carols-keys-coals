@@ -170,3 +170,37 @@ footer{text-align:center;font-family:var(--sans);font-size:.78rem;color:var(--mu
 /* passcode gate */
 .gate{padding-top:2rem}
 .center{text-align:center}
+
+/* play-along card (pops up under the ribbon while a question is open) */
+.joinin{margin:.8rem 0 0;padding:1rem;border:2px solid var(--green);border-radius:8px;background:#FFF6D8;box-shadow:0 4px 14px rgba(31,77,54,.12)}
+.joinin h2{font-size:1.4rem;margin:.25rem 0 .7rem}
+.opts{display:grid;gap:.5rem}
+.opts button{width:100%;justify-content:flex-start;text-align:left;background:#fff;color:var(--ink);border:2px solid var(--line);font-family:var(--serif);font-size:1.12rem;font-weight:700;min-height:54px}
+.opts button[aria-pressed="true"]{border-color:var(--green);background:var(--green);color:#FFF6DC}
+.opts button.right{border-color:var(--green);background:#E3F0E6;color:var(--green)}
+.opts button.right::after{content:"✓";margin-left:auto;font-family:var(--sans)}
+.opts button:disabled{opacity:1;cursor:default}
+.opts button.wrong{opacity:.55}
+.opts button .tally{margin-left:auto;font-family:var(--sans);font-size:.85rem;font-weight:600;opacity:.8;padding-left:.5rem}
+.teampick .chips{margin-bottom:.6rem}
+
+/* games section */
+.teamboard,.quest{padding:1rem;margin-bottom:1rem}
+.teamboard h3,.quest h3{font-size:1.3rem;margin-bottom:.5rem}
+.scores{list-style:none;margin:0 0 .6rem;padding:0;display:grid;gap:.4rem}
+.scores li{display:flex;align-items:center;gap:.6rem;padding:.5rem .7rem;border:1px solid var(--line);border-radius:6px;background:#fff;font-weight:700}
+.scores li.mine{border:2px solid var(--green)}
+.scores .em{font-size:1.4rem}
+.scores .pts{margin-left:auto;font-family:var(--sans);font-size:1.3rem;color:var(--green);font-variant-numeric:tabular-nums}
+.stars{font-size:1.6rem;letter-spacing:.2rem;margin:.2rem 0 .6rem}
+.questlines{margin:0;padding-left:1.4rem;font-size:1.1rem}
+.questlines li{margin:.2rem 0}
+.questlines li.hidden-line{color:var(--muted);font-style:italic}
+
+/* host games panel */
+.hostgames{border-top:1px dotted var(--gold);margin-top:.4rem;padding-top:.6rem;display:grid;gap:.35rem}
+.hostgames label{font-family:var(--sans);font-size:.85rem;font-weight:700;color:var(--green)}
+.hgteams{display:grid;gap:.4rem}
+.hgteams div{display:flex;align-items:center;gap:.5rem;font-family:var(--sans);font-size:.9rem}
+.hgteams span{flex:1}
+.hgteams button{min-width:48px;padding:.3rem .6rem}

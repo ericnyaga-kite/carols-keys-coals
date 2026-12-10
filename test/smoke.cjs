@@ -55,6 +55,27 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   if (dl) await dl.saveAs("/tmp/keepsake.png");
   check(!!dl, "keepsake picture downloads");
 
+  // games: host phone asks a play-along question, guest answers for a team
+  await host.evaluate(() => { document.getElementById("host").open = true; });
+  await host.selectOption("#hgAnswer", { label: "Silent Night" }); await host.click("#hgAsk");
+  await guest.waitForSelector("#joinin:not([hidden])", { timeout: 5000 });
+  check(true, "play-along card pops up on guest phone");
+  await guest.click("#jiTeams button:nth-child(2)");
+  await guest.click("#jiOpts button:text-is('Silent Night')"); await guest.waitForTimeout(600);
+  check((await host.textContent("#hgNote")).startsWith("1 phones"), "host sees the answer count");
+  await host.click("#hgReveal"); await guest.waitForTimeout(800);
+  check((await guest.textContent("#jiMsg")).includes("You got it") && (await guest.textContent("#jiMsg")).includes("Crowd point for 🎄 Trees"), "reveal shows result and crowd point");
+  check((await guest.textContent("#scores li.mine .pts")) === "1", "team score updates on guest phone");
+  // a tablet game page using /live.js: sticker claps and points feed the same totals
+  await host.evaluate(() => new Promise((res) => { const s = document.createElement("script"); s.src = "/live.js"; s.onload = res; document.head.appendChild(s); }));
+  await host.evaluate(() => Promise.all([CKCLive.clap(0, 4), CKCLive.addPoints(1, 2), CKCLive.quest({ found: 2, total: 6, lines: ["Silent night, holy night!", "All is calm, all is bright"] })]));
+  await guest.waitForTimeout(1200);
+  check((await guest.textContent("#player-0 .clap-count")).startsWith("4 claps"), "sticker claps from a tablet add to phone totals");
+  check((await guest.textContent("#scores li.mine .pts")) === "3", "tablet points add to the same team score");
+  check((await guest.textContent("#questCount")).startsWith("2 of 6"), "quest progress shows on phones");
+  await host.click("#hgClear"); await guest.waitForTimeout(600);
+  check(await guest.isHidden("#joinin"), "clearing takes the card off phones");
+
   await c1.setOffline(true);
   await guest.selectOption("#noteTo", "0"); await guest.fill("#noteText", "Offline note"); await guest.click("#noteForm button");
   await guest.waitForTimeout(300);
