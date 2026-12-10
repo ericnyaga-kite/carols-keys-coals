@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Christmas Charades</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="charades.css">
+</head>
+<body>
+<div class="snow"></div>
+<header class="top">
+  <a class="back" href="index.html">‹</a>
+  <h1>🎭 Christmas Charades</h1>
+  <span class="pill" id="pill">…</span>
+</header>
+<main>
+  <!-- 1. choose -->
+  <section id="pick">
+    <p class="x1 big center">Who's acting?</p>
+    <div class="tiers" id="tiers"></div>
+    <div class="center"><p class="x2 sub">Now tap a charade card on the reader, or…</p>
+      <button class="x3 btn" id="draw">🃏 Draw a card</button></div>
+    <div class="tally" id="tally"></div>
+  </section>
+
+  <!-- 2. secret: only the actor looks -->
+  <section id="secret" class="card hidden">
+    <p class="x2 sub">🤫 Actor only! Don’t show anyone.</p>
+    <div class="pic pop" id="pic"></div>
+    <div class="word" id="word"></div>
+    <p class="x4 sub" id="how"></p>
+    <div class="x5 row">
+      <button class="x6 btn" id="go">I'm ready, start the clock ⏱</button>
+      <button class="btn alt" id="swap">Swap card</button>
+    </div>
+  </section>
+
+  <!-- 3. acting -->
+  <section id="act" class="hidden">
+    <p class="x7 sub center">No talking! Act it out…</p>
+    <div id="clock">60</div>
+    <div class="x8 row">
+      <button class="x9 btn green" id="got">🎉 Someone guessed it!</button>
+      <button class="btn alt" id="pass">Pass</button>
+    </div>
+  </section>
+
+  <!-- 4. result -->
+  <section id="done" class="x10 hidden center">
+    <div class="huge pop" id="dpic"></div>
+    <div class="x11 big" id="dword"></div>
+    <p class="x7 sub" id="dmsg"></p>
+    <button class="x12 btn" id="again">Next actor ▶</button>
+  </section>
+
+  <details class="x13 setup card">
+    <summary>Set up (grown-ups)</summary>
+    <div class="x14 row">
+      <label>Seconds per go <input type="number" id="secs" min="20" max="180" step="10"></label>
+    </div>
+    <p class="x11 sub">Any sticker works as a charade card: tapping it draws a card for whoever is selected above. If you like, also make three special cards that pick the age group themselves:</p>
+    <div id="enrol"></div>
+    <button class="x15 btn alt" id="resetdeck">Shuffle the deck again</button>
+  </details>
+</main>
+
+<script src="/live.js"></script>
+<script src="rfid.js"></script>
+<script src="charades.js"></script>
+</body>
+</html>

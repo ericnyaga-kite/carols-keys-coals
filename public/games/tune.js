@@ -1,66 +1,3 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Name That Tune</title>
-<link rel="stylesheet" href="style.css">
-<style>
-.teams{display:grid;gap:.8rem;grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
-.team{border-radius:var(--r);color:#fff;padding:1rem;min-height:140px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2rem;border:4px solid transparent;transition:opacity .2s}
-.team .em{font-size:2.4rem}.team .nm{font-size:1.2rem;font-weight:800}.team .sc{font-size:2.4rem;font-weight:900}
-.team.out{opacity:.3}
-.team.buzz{border-color:#fff;box-shadow:0 0 0 6px #fff4,0 0 40px #fff8;transform:scale(1.04)}
-#stage{text-align:center;padding:1.4rem 1rem;margin:1rem 0}
-#stage .big{margin:.3rem 0}
-#hostrow{justify-content:center;margin-top:1rem}
-.peek{font-size:.95rem;color:var(--dim);margin-top:.6rem}
-.peek b{color:var(--gold)}
-</style>
-</head>
-<body>
-<div class="snow"></div>
-<header class="top">
-  <a class="back" href="index.html">‹</a>
-  <h1>🎹 Name That Tune</h1>
-  <span class="pill" id="pill">…</span>
-</header>
-<main>
-  <div class="card" id="stage">
-    <div class="sub" id="round">Get your team cards ready!</div>
-    <div class="big" id="big">🎄 Ready?</div>
-    <div class="sub" id="small">Host: press <b>Next tune</b> to begin.</div>
-    <div class="row" id="hostrow">
-      <button class="btn" id="next">Next tune ▶</button>
-      <button class="btn alt hidden" id="play">🔊 Play on tablet</button>
-      <button class="btn green hidden" id="yes">✅ Right!</button>
-      <button class="btn red hidden" id="no">❌ Not quite</button>
-      <button class="btn alt hidden" id="reveal">Give up, show answer</button>
-    </div>
-    <div class="peek" id="peek"></div>
-  </div>
-
-  <div class="teams" id="teams"></div>
-  <p class="hint center">When buzzers are open, slap your team card on the reader, or tap your team's box.</p>
-
-  <details class="setup card" style="margin-top:1.5rem">
-    <summary>Set up (grown-ups)</summary>
-    <div class="row" style="margin:.6rem 0">
-      <label>Teams <select id="nteams"><option>2</option><option>3</option><option selected>4</option></select></label>
-      <label class="row" style="gap:.4rem"><input type="checkbox" id="kidsfirst"> Under-10s get 5 seconds to answer first</label>
-    </div>
-    <p class="sub" style="margin:.4rem 0">Team names (one per line):</p>
-    <textarea id="names" rows="4"></textarea>
-    <p class="sub" style="margin:1rem 0 .4rem">Stick a sticker on each team card, then scan them here:</p>
-    <div id="enrol"></div>
-    <p class="sub" style="margin:1rem 0 .4rem">Tunes in this round (the pianist can play any carol; these are what the tablet can play itself):</p>
-    <div id="tunelist" class="sub"></div>
-    <button class="btn alt" id="reset" style="margin-top:1rem">Reset scores</button>
-  </details>
-</main>
-
-<script src="rfid.js"></script>
-<script>
 var $=CKC.$;
 var COLORS=['#c8283d','#1f8a4c','#2563eb','#d97706'];
 var EMOJI=['🔔','🎄','⛄','🦌'];
@@ -81,14 +18,17 @@ var S=CKC.load('ckc-tune',null)||{n:4,names:['Bells','Trees','Snowmen','Reindeer
 if(!S.order)S.order=CKC.shuffle(TUNES.map(function(_,i){return i;}));
 function persist(){CKC.save('ckc-tune',S);}
 
-var phase='idle',buzzed=null,out={},openAt=0;
+var phase='idle',buzzed=null,out={},openAt=0,liveScore=null;
+function score(i){return liveScore?liveScore[i]||0:S.score[i]||0;}
+function pushTeams(extra){CKC.live(function(L){L.teams(Object.assign({names:S.names.slice(0,4),n:S.n},extra||{}));});}
+CKC.live(function(L){L.onState(function(s){if(s&&s.teams&&s.teams.score){liveScore=s.teams.score;renderTeams();}});});
 function slots(){var a=[];for(var i=0;i<S.n;i++)a.push({slot:i+1,label:EMOJI[i]+' '+(S.names[i]||'Team '+(i+1))+' card'});return a;}
 
 function renderTeams(){
   var h='';
   for(var i=0;i<S.n;i++){
-    h+='<button class="team'+(out[i]?' out':'')+(buzzed===i?' buzz':'')+'" data-i="'+i+'" style="background:'+COLORS[i]+'">'+
-      '<div class="em">'+EMOJI[i]+'</div><div class="nm">'+CKC.esc(S.names[i]||'Team '+(i+1))+'</div><div class="sc">'+(S.score[i]||0)+'</div></button>';
+    h+='<button class="team bg'+i+(out[i]?' out':'')+(buzzed===i?' buzz':'')+'" data-i="'+i+'">'+
+      '<div class="em">'+EMOJI[i]+'</div><div class="nm">'+CKC.esc(S.names[i]||'Team '+(i+1))+'</div><div class="sc">'+score(i)+'</div></button>';
   }
   $('teams').innerHTML=h;
 }
@@ -102,19 +42,22 @@ function next(){
   S.idx++;persist();out={};buzzed=null;phase='open';openAt=Date.now();
   CKC.bridge.reset();
   setStage('Tune '+(S.idx+1),'👂 Listen…','Pianist plays now. Buzzers are open!');
-  $('peek').innerHTML='Host only, if the tablet plays: <b>'+CKC.esc(tune().t)+'</b> <span style="opacity:.6">(hidden in 4s)</span>';
+  $('peek').innerHTML='Host only, if the tablet plays: <b>'+CKC.esc(tune().t)+'</b> <span class="faint">(hidden in 4s)</span>';
   setTimeout(function(){$('peek').innerHTML='';},4000);
   show(['play','reveal']);renderTeams();
+  // the same question goes to guests' phones as a 4-way guess
+  CKC.live(function(L){L.ask(Object.assign({game:'tune',prompt:'Which carol is it?'},L.options(tune().t,TUNES.map(function(t){return t.t;}))));});
 }
 function buzz(i){
   if(phase!=='open'||i>=S.n||out[i])return;
   phase='buzzed';buzzed=i;CKC.buzz();
-  setStage('Tune '+(S.idx+1),'<span style="color:'+COLORS[i]+'">'+EMOJI[i]+' '+CKC.esc(S.names[i]||'Team '+(i+1))+'!</span>',
+  setStage('Tune '+(S.idx+1),'<span class="c'+i+'">'+EMOJI[i]+' '+CKC.esc(S.names[i]||'Team '+(i+1))+'!</span>',
     $('kidsfirst').checked?'Youngest player answers first: you have 5 seconds, then the whole team can help.':'What’s the tune?');
   show(['yes','no']);renderTeams();
 }
 function right(){
   S.score[buzzed]=(S.score[buzzed]||0)+1;persist();CKC.cheer();
+  var team=buzzed;CKC.live(function(L){L.addPoints(team,1);L.close();});
   phase='done';setStage('Tune '+(S.idx+1),'🎉 '+CKC.esc(tune().t),'Point to '+CKC.esc(S.names[buzzed]||'Team '+(buzzed+1))+'. Everyone sing a line!');
   show(['next']);renderTeams();var el=document.querySelector('.team[data-i="'+buzzed+'"]');if(el)el.classList.add('flash');
 }
@@ -126,7 +69,7 @@ function wrong(){
   setStage('Tune '+(S.idx+1),'👂 Anyone else?','Buzzers open for the other teams. The pianist can play a bit more.');
   show(['play','reveal']);renderTeams();
 }
-function reveal(){phase='done';buzzed=null;setStage('Tune '+(S.idx+1),'🎶 '+CKC.esc(tune().t),'Nobody got that one. Let’s all sing it!');show(['next']);renderTeams();}
+function reveal(){CKC.live(function(L){L.close();});phase='done';buzzed=null;setStage('Tune '+(S.idx+1),'🎶 '+CKC.esc(tune().t),'Nobody got that one. Let’s all sing it!');show(['next']);renderTeams();}
 
 $('next').onclick=next;$('yes').onclick=right;$('no').onclick=wrong;$('reveal').onclick=reveal;
 $('play').onclick=function(){playTune(tune());};
@@ -144,15 +87,12 @@ CKC.onTag(function(t){if(t.info&&t.info.kind==='team')buzz(t.info.slot-1);});
 
 // setup
 $('nteams').value=S.n;$('names').value=S.names.slice(0,S.n).join('\n');
-$('nteams').onchange=function(){S.n=+this.value;persist();en.setSlots(slots());renderTeams();};
-$('names').onchange=function(){var a=this.value.split('\n').map(function(s){return s.trim();});for(var i=0;i<4;i++)if(a[i])S.names[i]=a[i];persist();en.setSlots(slots());renderTeams();};
-$('reset').onclick=function(){S.score=[0,0,0,0];S.idx=-1;S.order=CKC.shuffle(TUNES.map(function(_,i){return i;}));persist();phase='idle';out={};buzzed=null;setStage('Get your team cards ready!','🎄 Ready?','Host: press <b>Next tune</b> to begin.');show(['next']);renderTeams();};
+$('nteams').onchange=function(){S.n=+this.value;persist();pushTeams();en.setSlots(slots());renderTeams();};
+$('names').onchange=function(){var a=this.value.split('\n').map(function(s){return s.trim();});for(var i=0;i<4;i++)if(a[i])S.names[i]=a[i];persist();pushTeams();en.setSlots(slots());renderTeams();};
+$('reset').onclick=function(){S.score=[0,0,0,0];pushTeams({score:[0,0,0,0]});CKC.live(function(L){L.clear();});S.idx=-1;S.order=CKC.shuffle(TUNES.map(function(_,i){return i;}));persist();phase='idle';out={};buzzed=null;setStage('Get your team cards ready!','🎄 Ready?','Host: press <b>Next tune</b> to begin.');show(['next']);renderTeams();};
 $('tunelist').innerHTML=TUNES.map(function(t){return CKC.esc(t.t);}).join(' · ');
 var en=CKC.enrolList($('enrol'),'team',slots());
 
 CKC.statusPill($('pill'));
 CKC.bridge.start(2);
 renderTeams();
-</script>
-</body>
-</html>

@@ -1,6 +1,6 @@
 # Recital games (RFID stickers + tablets)
 
-Four mixed-age games for *Carols, Keys & Coals*. They are plain static pages with no build step and no internet needed once loaded. Each one takes sticker reads from the JasTap UHF bridge tablet app, and each one also has big on-screen buttons, so the game still runs if the reader plays up on the night.
+Four mixed-age games for *Carols, Keys & Coals*. They are plain static pages with no build step, served by the recital app at `/games/`. Each one takes sticker reads from the JasTap UHF bridge tablet app, and each one also has big on-screen buttons, so the game still runs if the reader plays up on the night.
 
 | Page | Game | Who it's for | Stickers needed |
 |---|---|---|---|
@@ -30,17 +30,28 @@ Taken from `pi-murmuration/android-uhf-bridge` (branch `claude/kcs-demo-card`, a
 
 ## Getting the pages onto the tablet
 
-The bridge app opens `file:///android_asset/www/home.html` by default, but it also accepts any URL in a `pwa_url` intent extra, and the `JasTapUHF` bridge is injected into whatever page it loads. So **no app rebuild is needed** to try these:
+The bridge app opens `file:///android_asset/www/home.html` by default, but it also accepts any URL in a `pwa_url` intent extra, and the `JasTapUHF` bridge is injected into whatever page it loads. So **no app rebuild is needed**:
 
-1. On a laptop on the same Wi-Fi as the tablet, in this folder: `python3 -m http.server 8000`
-2. Then, from the laptop with the tablet on adb:
-   ```bash
-   adb shell am start -S -n com.jastap.uhfbridge/.MainActivity --es pwa_url "http://<laptop-ip>:8000/index.html"
-   ```
+```bash
+adb shell am start -S -n com.jastap.uhfbridge/.MainActivity --es pwa_url "https://<recital address>/games/index.html"
+```
 
-Stickers are remembered per web address, so set them up from the same URL you will use on the night.
+The games live under `public/`, so the recital app's server (the Cloudflare Worker, or `node server.js` at home) serves them at `/games/`. On each tablet, type the family passcode once, then open the host link (`/#host=<HOST_KEY>`) once, so its game calls are accepted. Stickers are remembered per web address, so set them up from the address you will use on the night.
 
-For the night itself, the sturdier option is to bundle `games/` into the app as `assets/www/ckc/` with a card on `home.html` (as was done for the KCS demo), so nothing depends on Wi-Fi. That is a change to `pi-murmuration` plus a new APK build, so it waits for Eric's go-ahead.
+Each page's script and styles are in its own `.js` and `.css` file (no inline code), because the recital app's Content-Security-Policy only allows files from the site itself.
+
+For the night, the sturdiest option is still to bundle `games/` into the app as `assets/www/ckc/` with a card on `home.html` (as was done for the KCS demo), so the games run without Wi-Fi. That is a change to `pi-murmuration` plus a new APK build, so it waits for Eric's go-ahead. Opened that way, the phone link is simply off.
+
+## Guests' phones (live link)
+
+Each game page loads `/live.js` from the recital app, which defines `window.CKCLive`. `rfid.js` wraps it as `CKC.live(fn)`, which does nothing when `/live.js` isn't there, so the games work the same without the server or without Wi-Fi (calls are queued while offline).
+
+| Game | What goes to the phones |
+|---|---|
+| Applause Meter | every counted clap (sticker or button) for acts 1 to 7 adds to that player's clap total, the same one the phone clap buttons use; the tablet shows the combined total. The default acts are the seven players in programme order. |
+| Name That Tune | *Next tune* opens a 4-way "Which carol is it?" card on the phones; a right buzz adds a point to that team and reveals; *Give up* reveals. Team names and count are sent when changed. Scores shown are the shared ones, including the phones' crowd points. |
+| Charades | starting the clock opens a "What are they acting?" card; finishing (guessed, pass or time up) reveals it |
+| Garden Carol Quest | stars found and the lines revealed so far |
 
 ## Preparing the stickers
 
@@ -53,4 +64,4 @@ Built-in tunes and quest carols are all traditional, public-domain carols.
 
 ## Testing
 
-`?sim=1` on any page shows pretend stickers. The flows were checked in headless Chromium at 1280×800 and 800×1280, with a fake `JasTapUHF` that records the calls each page makes. Not yet tried on the real tablet and reader: the signal floor in particular should be tuned there, outdoors for the quest.
+`?sim=1` on any page shows pretend stickers. The live link was checked against `node server.js` from the recital app: claps, the tune and charades questions, team points and quest progress all reached the server, with no CSP errors. The flows were checked in headless Chromium at 1280×800 and 800×1280, with a fake `JasTapUHF` that records the calls each page makes. Not yet tried on the real tablet and reader: the signal floor in particular should be tuned there, outdoors for the quest.

@@ -180,7 +180,7 @@
       paint();
     }
     function paint() {
-      var h = '<div class="row" style="margin-bottom:.4rem">' +
+      var h = '<div class="row mb">' +
         '<button class="btn alt" data-a="all">Scan all in order</button>' +
         (waiting !== null ? '<button class="btn red" data-a="stop">Stop</button>' : '') +
         '<button class="btn alt" data-a="clear">Forget these</button></div>';
@@ -189,7 +189,7 @@
         h += '<div class="slot ' + (waiting === i ? 'wait' : id ? 'ok' : '') + '">' +
           '<span class="nm">' + CKC.esc(s.label) + '</span>' +
           '<span class="st">' + (waiting === i ? 'Hold the sticker near the tablet…' : id ? 'set · …' + CKC.esc(id.slice(-6)) : 'not set') + '</span>' +
-          '<button class="btn alt" data-i="' + i + '" style="min-height:40px;padding:.4rem .9rem;font-size:.95rem">Set</button></div>';
+          '<button class="btn alt small" data-i="' + i + '">Set</button></div>';
       });
       el.innerHTML = h;
     }
@@ -203,6 +203,12 @@
     paint();
     return { stop: stop, paint: paint, setSlots: function (s) { slots = s; stop(); } };
   };
+
+  /* ---------- live link to guests' phones (optional) ----------
+   * /live.js (from the recital app) defines window.CKCLive when the games are
+   * served by the recital server. Opened any other way, it is missing and
+   * every CKC.live(...) call quietly does nothing, so the games still work. */
+  CKC.live = function (fn) { if (!window.CKCLive) return; try { fn(window.CKCLive); } catch (e) { console.warn(e); } };
 
   /* ---------- small helpers ---------- */
   CKC.$ = function (id) { return document.getElementById(id); };

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Applause Meter</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="applause.css">
+</head>
+<body>
+<div class="snow"></div>
+<header class="top">
+  <a class="back" href="index.html">‹</a>
+  <h1>👏 Applause Meter</h1>
+  <span class="pill" id="pill">…</span>
+</header>
+<main>
+  <div id="act">
+    <div class="sub" id="actno"></div>
+    <div class="big" id="actname"></div>
+    <div class="sub" id="state"></div>
+    <div class="sub" id="withphones"></div>
+  </div>
+  <div class="wrap">
+    <div class="tube"><i id="fill"></i><b id="count">0</b></div>
+    <div class="side">
+      <button id="clap" title="Clap">👏</button>
+      <div class="x1 sub center">Wave your programme sticker at the tablet, or press the big button!</div>
+    </div>
+  </div>
+  <div class="row ctrl">
+    <button class="btn alt" id="prev">◀ Back</button>
+    <button class="btn green" id="open">Open clapping</button>
+    <button class="btn red hidden" id="close">Stop clapping</button>
+    <button class="btn alt" id="next">Next act ▶</button>
+  </div>
+
+  <div class="card" id="board"></div>
+
+  <details class="x2 setup card">
+    <summary>Set up (grown-ups)</summary>
+    <p class="x3 sub">Acts in running order, one per line:</p>
+    <textarea id="acts" rows="8"></textarea>
+    <p class="hint">The first seven lines are the seven players in programme order. Their claps add to the same totals as the clap buttons on guests' phones.</p>
+    <div class="x4 row">
+      <label>People in the room (sets how full "full" is) <input type="number" id="crowd" min="5" max="500"></label>
+      <label class="x5 row"><input type="checkbox" id="rank"> Show a ranking (off = everyone's a star)</label>
+    </div>
+    <p class="hint">Each programme sticker counts once per act. Button presses count too, one per press, so that guests without a sticker can join in.</p>
+    <button class="x6 btn alt" id="wipe">Clear all claps</button>
+  </details>
+</main>
+
+<script src="/live.js"></script>
+<script src="rfid.js"></script>
+<script src="applause.js"></script>
+</body>
+</html>

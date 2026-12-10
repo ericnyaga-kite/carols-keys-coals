@@ -46,3 +46,5 @@ main{padding:1.2rem;max-width:1100px;margin:0 auto}
 input[type=text],input[type=number],textarea,select{font:inherit;background:#0008;color:var(--cream);border:2px solid var(--line);border-radius:12px;padding:.6rem .8rem;width:100%}
 .snow{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.35;background-image:radial-gradient(2px 2px at 20px 30px,#fff,transparent),radial-gradient(2px 2px at 120px 80px,#fff,transparent),radial-gradient(1.5px 1.5px at 200px 160px,#fff,transparent),radial-gradient(2px 2px at 280px 40px,#fff,transparent);background-size:320px 200px}
 main,header{position:relative;z-index:1}
+.btn.small{min-height:40px;padding:.4rem .9rem;font-size:.95rem}
+.mb{margin-bottom:.4rem}

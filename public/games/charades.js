@@ -1,83 +1,3 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Christmas Charades</title>
-<link rel="stylesheet" href="style.css">
-<style>
-.tiers{display:grid;gap:.8rem;grid-template-columns:repeat(3,1fr);margin:1rem 0}
-.tier{padding:1rem;border-radius:var(--r);background:#ffffff12;color:var(--cream);border:3px solid transparent;display:flex;flex-direction:column;align-items:center;gap:.2rem}
-.tier .em{font-size:2.6rem}.tier .nm{font-weight:800;font-size:1.1rem}.tier small{color:var(--dim)}
-.tier.sel{border-color:var(--gold);background:#f2b63226}
-#secret{text-align:center;padding:2rem 1rem}
-#secret .pic{font-size:clamp(5rem,20vw,11rem);line-height:1}
-#secret .word{font-size:clamp(1.8rem,6vw,3.4rem);font-weight:900;margin-top:.4rem}
-#clock{font-size:clamp(5rem,22vw,12rem);font-weight:900;text-align:center;line-height:1}
-#clock.low{color:var(--berry);animation:flash .5s infinite}
-.tally{font-size:1.1rem;color:var(--dim);text-align:center;margin-top:1rem}
-</style>
-</head>
-<body>
-<div class="snow"></div>
-<header class="top">
-  <a class="back" href="index.html">‹</a>
-  <h1>🎭 Christmas Charades</h1>
-  <span class="pill" id="pill">…</span>
-</header>
-<main>
-  <!-- 1. choose -->
-  <section id="pick">
-    <p class="big center" style="font-size:clamp(1.6rem,4.5vw,2.6rem)">Who's acting?</p>
-    <div class="tiers" id="tiers"></div>
-    <div class="center"><p class="sub" style="font-size:1.2rem">Now tap a charade card on the reader, or…</p>
-      <button class="btn" id="draw" style="margin-top:.8rem;font-size:1.4rem">🃏 Draw a card</button></div>
-    <div class="tally" id="tally"></div>
-  </section>
-
-  <!-- 2. secret: only the actor looks -->
-  <section id="secret" class="card hidden">
-    <p class="sub" style="font-size:1.2rem">🤫 Actor only! Don’t show anyone.</p>
-    <div class="pic pop" id="pic"></div>
-    <div class="word" id="word"></div>
-    <p class="sub" id="how" style="margin-top:.6rem"></p>
-    <div class="row" style="justify-content:center;margin-top:1.4rem">
-      <button class="btn" id="go" style="font-size:1.4rem">I'm ready, start the clock ⏱</button>
-      <button class="btn alt" id="swap">Swap card</button>
-    </div>
-  </section>
-
-  <!-- 3. acting -->
-  <section id="act" class="hidden">
-    <p class="sub center" style="font-size:1.3rem">No talking! Act it out…</p>
-    <div id="clock">60</div>
-    <div class="row" style="justify-content:center;margin-top:1rem">
-      <button class="btn green" id="got" style="font-size:1.5rem;min-height:80px">🎉 Someone guessed it!</button>
-      <button class="btn alt" id="pass">Pass</button>
-    </div>
-  </section>
-
-  <!-- 4. result -->
-  <section id="done" class="hidden center" style="padding-top:1rem">
-    <div class="huge pop" id="dpic"></div>
-    <div class="big" id="dword" style="margin:.4rem 0"></div>
-    <p class="sub" id="dmsg" style="font-size:1.3rem"></p>
-    <button class="btn" id="again" style="margin-top:1.2rem;font-size:1.3rem">Next actor ▶</button>
-  </section>
-
-  <details class="setup card" style="margin-top:1.5rem">
-    <summary>Set up (grown-ups)</summary>
-    <div class="row" style="margin:.6rem 0">
-      <label>Seconds per go <input type="number" id="secs" min="20" max="180" step="10"></label>
-    </div>
-    <p class="sub" style="margin:.4rem 0">Any sticker works as a charade card: tapping it draws a card for whoever is selected above. If you like, also make three special cards that pick the age group themselves:</p>
-    <div id="enrol"></div>
-    <button class="btn alt" id="resetdeck" style="margin-top:.8rem">Shuffle the deck again</button>
-  </details>
-</main>
-
-<script src="rfid.js"></script>
-<script>
 var $=CKC.$;
 var TIERS=[
  {k:'little',em:'🧸',nm:'Little ones',sub:'pictures',how:'Show us with your body and face!'},
@@ -116,13 +36,14 @@ function showSecret(){
   screen('secret');CKC.beep(784,120);
 }
 function start(){
+  var c=cur;CKC.live(function(L){L.ask(Object.assign({game:'charades',prompt:'What are they acting?'},L.options(c.word,DECK[c.tier].map(function(d){return d[1];}))));});
   left=S.secs;$('clock').textContent=left;$('clock').classList.remove('low');screen('act');
   clearInterval(timer);timer=setInterval(function(){left--;$('clock').textContent=left;
     if(left<=10)$('clock').classList.add('low');if(left<=5&&left>0)CKC.beep(600,90);
     if(left<=0)finish(false,true);},1000);
 }
 function finish(ok,timeout){
-  clearInterval(timer);S.goes++;if(ok)S.guessed++;persist();
+  clearInterval(timer);CKC.live(function(L){L.close();});S.goes++;if(ok)S.guessed++;persist();
   $('dpic').textContent=ok?'🎉':(timeout?'⏰':'👋');$('dword').textContent='It was: '+cur.word+' '+cur.em;
   $('dmsg').textContent=ok?'Brilliant acting! Give them a round of applause.':(timeout?'Time’s up! Great try.':'Passed. Next time!');
   if(ok)CKC.cheer();else CKC.beep(330,300,'triangle');
@@ -150,6 +71,3 @@ CKC.enrolList($('enrol'),'deck',TIERS.map(function(t,i){return{slot:i+1,label:t.
 CKC.statusPill($('pill'));
 CKC.bridge.start(3);
 paintTiers();
-</script>
-</body>
-</html>

@@ -1,0 +1,25 @@
+.tiers{display:grid;gap:.8rem;grid-template-columns:repeat(3,1fr);margin:1rem 0}
+.tier{padding:1rem;border-radius:var(--r);background:#ffffff12;color:var(--cream);border:3px solid transparent;display:flex;flex-direction:column;align-items:center;gap:.2rem}
+.tier .em{font-size:2.6rem}.tier .nm{font-weight:800;font-size:1.1rem}.tier small{color:var(--dim)}
+.tier.sel{border-color:var(--gold);background:#f2b63226}
+#secret{text-align:center;padding:2rem 1rem}
+#secret .pic{font-size:clamp(5rem,20vw,11rem);line-height:1}
+#secret .word{font-size:clamp(1.8rem,6vw,3.4rem);font-weight:900;margin-top:.4rem}
+#clock{font-size:clamp(5rem,22vw,12rem);font-weight:900;text-align:center;line-height:1}
+#clock.low{color:var(--berry);animation:flash .5s infinite}
+.tally{font-size:1.1rem;color:var(--dim);text-align:center;margin-top:1rem}
+.x1{font-size:clamp(1.6rem,4.5vw,2.6rem)}
+.x2{font-size:1.2rem}
+.x3{margin-top:.8rem;font-size:1.4rem}
+.x4{margin-top:.6rem}
+.x5{justify-content:center;margin-top:1.4rem}
+.x6{font-size:1.4rem}
+.x7{font-size:1.3rem}
+.x8{justify-content:center;margin-top:1rem}
+.x9{font-size:1.5rem;min-height:80px}
+.x10{padding-top:1rem}
+.x11{margin:.4rem 0}
+.x12{margin-top:1.2rem;font-size:1.3rem}
+.x13{margin-top:1.5rem}
+.x14{margin:.6rem 0}
+.x15{margin-top:.8rem}

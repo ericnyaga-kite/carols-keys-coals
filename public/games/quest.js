@@ -1,70 +1,3 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Garden Carol Quest</title>
-<link rel="stylesheet" href="style.css">
-<style>
-.stars{display:grid;gap:.8rem;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:1rem 0}
-.star{border-radius:var(--r);border:3px dashed #ffffff33;padding:1rem;text-align:center;background:#00000033;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.3rem;color:var(--cream)}
-.star .em{font-size:3rem;filter:grayscale(1) opacity(.45)}
-.star .n{font-size:.85rem;color:var(--dim)}
-.star .ln{font-size:1rem;font-style:italic;min-height:1.2em}
-.star.found{border:3px solid var(--gold);background:linear-gradient(160deg,#2c6b46,#153b27)}
-.star.found .em{filter:none}
-.meter{display:flex;align-items:center;gap:1rem;padding:1rem 1.2rem}
-.meter .t{font-size:clamp(1.6rem,5vw,2.6rem);font-weight:800;flex:1}
-.bar{height:22px;border-radius:99px;background:#ffffff18;overflow:hidden;flex:2}
-.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4aa3ff,#f2b632,#ff4d2e);transition:width .4s}
-#win{position:fixed;inset:0;background:radial-gradient(circle,#2a6a46,#0b1a12);z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem;text-align:center;gap:1rem}
-#win .lyr{font-size:clamp(1.3rem,3.5vw,2.2rem);line-height:1.5;font-style:italic}
-</style>
-</head>
-<body>
-<div class="snow"></div>
-<header class="top">
-  <a class="back" href="index.html">‹</a>
-  <h1>🌟 Garden Carol Quest</h1>
-  <span class="pill" id="pill">…</span>
-</header>
-<main>
-  <div class="card meter" id="meter">
-    <div class="t" id="heat">❄️ Cold</div>
-    <div class="bar"><i id="heatbar"></i></div>
-  </div>
-  <p class="sub center" style="margin-top:.8rem" id="msg">Walk around the garden. When the meter gets hot, a star is close. Hold the tablet right up to it!</p>
-
-  <div class="stars" id="stars"></div>
-  <p class="hint center">No reader? Tap a star's box when you find its card in the garden.</p>
-
-  <div class="row" style="justify-content:center;margin-top:1rem">
-    <button class="btn alt" id="restart">Start again</button>
-  </div>
-
-  <details class="setup card" style="margin-top:1.5rem">
-    <summary>Set up (grown-ups)</summary>
-    <p class="sub" style="margin:.6rem 0">1. Pick the mystery carol, or type your own lines, one per star.</p>
-    <select id="preset"></select>
-    <textarea id="lines" rows="7" style="margin-top:.6rem"></textarea>
-    <div class="row" style="margin-top:.6rem"><label style="flex:1">Carol title (shown at the end)<input type="text" id="title"></label></div>
-    <p class="sub" style="margin:1rem 0 .4rem">2. Stick a sticker on the back of each star card, then scan them here.</p>
-    <div id="enrol"></div>
-  </details>
-</main>
-
-<div id="win" class="hidden">
-  <div class="huge pop">🎉</div>
-  <div class="big">You found every star!</div>
-  <div class="sub" style="font-size:1.3rem">The mystery carol is…</div>
-  <div class="big" id="wtitle" style="color:var(--gold)"></div>
-  <div class="lyr" id="wlyr"></div>
-  <div class="sub" style="font-size:1.2rem">Now sing it together! 🎶</div>
-  <button class="btn" id="again">Play again</button>
-</div>
-
-<script src="rfid.js"></script>
-<script>
 var $=CKC.$;
 var ICONS=['🔔','🕯️','🎁','🦌','⛄','🌟','🎄','🧦','🍪','👼'];
 var PRESETS={
@@ -76,6 +9,8 @@ var PRESETS={
 };
 var S=CKC.load('ckc-quest',null)||{title:'Jingle Bells',lines:PRESETS['Jingle Bells'],found:{}};
 function persist(){CKC.save('ckc-quest',S);}
+// stars found so far, and their lines in carol order, shown on guests' phones
+function pushQuest(){var lines=[];S.lines.forEach(function(l,i){if(S.found[i+1])lines.push(l);});CKC.live(function(L){L.quest({found:lines.length,total:S.lines.length,lines:lines});});}
 function slots(){return S.lines.map(function(l,i){return{slot:i+1,label:'Star '+(i+1)+' '+ICONS[i%ICONS.length]};});}
 
 // setup
@@ -103,7 +38,7 @@ function found(n){
   if(!n||n>S.lines.length)return;
   var el=$('star'+n);
   if(S.found[n]){$('msg').textContent='You already found star '+n+'. Keep looking!';CKC.beep(440,120);return;}
-  S.found[n]=Date.now();persist();render();
+  S.found[n]=Date.now();persist();render();pushQuest();
   el=$('star'+n);el.classList.add('pop');
   CKC.cheer();
   var left=S.lines.length-Object.keys(S.found).length;
@@ -116,7 +51,7 @@ function win(){
   $('win').classList.remove('hidden');
   [0,700,1400].forEach(function(t){setTimeout(CKC.cheer,t);});
 }
-function restart(){S.found={};persist();render();$('win').classList.add('hidden');$('msg').textContent='Walk around the garden. When the meter gets hot, a star is close.';}
+function restart(){S.found={};persist();render();pushQuest();$('win').classList.add('hidden');$('msg').textContent='Walk around the garden. When the meter gets hot, a star is close.';}
 $('restart').onclick=function(){if(confirmTwice(this))restart();};
 $('again').onclick=restart;
 function confirmTwice(b){if(b.dataset.armed){delete b.dataset.armed;b.textContent='Start again';return true;}b.dataset.armed=1;b.textContent='Tap again to clear';setTimeout(function(){delete b.dataset.armed;b.textContent='Start again';},3000);return false;}
@@ -144,6 +79,3 @@ setInterval(function(){
 CKC.statusPill($('pill'));
 CKC.bridge.start(1);
 render();
-</script>
-</body>
-</html>
