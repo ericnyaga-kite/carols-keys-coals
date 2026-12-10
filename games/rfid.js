@@ -162,11 +162,15 @@
    * Shows one row per slot. "Set" waits for the next sticker; "Scan all in
    * order" walks down the list so you can just tap stickers one by one. */
   CKC.enrolList = function (el, kind, slots, onChange) {
-    var waiting = null, chain = false;
-    function stop() { waiting = null; chain = false; CKC.enrolling = null; paint(); }
+    var waiting = null, chain = false, taken = {};
+    function stop() { waiting = null; chain = false; taken = {}; CKC.enrolling = null; paint(); }
     function wait(i) {
       waiting = i;
       CKC.enrolling = function (id) {
+        // A sticker still near the reader gets read again after the dedupe
+        // window; don't let it walk down the list into the next slot.
+        if (taken[id]) return;
+        taken[id] = 1;
         var s = slots[waiting];
         CKC.setTag(id, { kind: kind, slot: s.slot, label: s.label });
         CKC.beep(1175, 120);
