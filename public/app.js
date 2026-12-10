@@ -12,7 +12,7 @@ var store = {
 
 /* ---------- nothing kept past the day ---------- */
 function todayKey() { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
-var PERSONAL = ["ckc-name", "ckc-outbox", "ckc-voted", "ckc-host", "ckc-now", "ckc-day"];
+var PERSONAL = ["ckc-claps", "ckc-name", "ckc-outbox", "ckc-voted", "ckc-host", "ckc-now", "ckc-day"];
 (function cleanup() {
   var day = store.get("ckc-day"), t = todayKey();
   if (t > C.EVENT_DAY || (day && day !== t)) PERSONAL.forEach(store.del);
@@ -49,6 +49,7 @@ function post(path, body, host) {
   });
 }
 function isNetErr(e) { return !e.status || e.status >= 500; }
+function retryable(e) { return isNetErr(e) || e.status === 429; }
 
 /* outbox: requests and notes typed while offline send when we are back */
 var outbox = store.json("ckc-outbox", []);
@@ -60,8 +61,9 @@ function flushOutbox() {
   flushing = true;
   var item = outbox[0];
   post(item.path, item.body).then(function () { outbox.shift(); saveOutbox(); flushing = false; if (!outbox.length) toast("Your saved notes and requests have been sent."); flushOutbox(); },
-    function (e) { if (!isNetErr(e)) { outbox.shift(); saveOutbox(); } flushing = false; });
+    function (e) { if (!retryable(e)) { outbox.shift(); saveOutbox(); } flushing = false; });
 }
+setInterval(function () { if (live) flushOutbox(); }, 15000);
 
 /* ---------- live state ---------- */
 var S = { now: -1, claps: Array(N).fill(0), requests: [], messages: [] };
@@ -131,9 +133,12 @@ PERF.forEach(function (P, i) {
 });
 
 /* applause: every tap counts, sent in small batches */
-var pending = Array(N).fill(0), shown = Array(N).fill(0), mine = Array(N).fill(0);
+var pending = store.json("ckc-claps", null);
+if (!Array.isArray(pending) || pending.length !== N) pending = Array(N).fill(0);
+function savePending() { if (pending.some(function (x) { return x > 0; })) store.set("ckc-claps", JSON.stringify(pending)); else store.del("ckc-claps"); }
+var shown = Array(N).fill(0), mine = Array(N).fill(0);
 function clap(i) {
-  if (pending[i] < 300) pending[i]++;
+  if (pending[i] < 300) { pending[i]++; savePending(); }
   mine[i]++;
   shown[i]++;
   burst(clapBtns[i]);
@@ -155,8 +160,8 @@ function flushClaps() {
     if (pending[i] > 0) {
       var n = Math.min(30, pending[i]), who = i;
       pending[who] -= n; clapSending = true;
-      post("/api/clap", { player: who, n: n }).then(function () { clapSending = false; },
-        function (e) { clapSending = false; if (isNetErr(e) || e.status === 429) pending[who] += n; });
+      post("/api/clap", { player: who, n: n }).then(function () { clapSending = false; savePending(); },
+        function (e) { clapSending = false; if (retryable(e)) pending[who] += n; savePending(); });
       return;
     }
   }

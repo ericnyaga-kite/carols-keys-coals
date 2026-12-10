@@ -68,10 +68,12 @@ function serveFile(req, res, rel, extra) {
   });
 }
 
-const server = http.createServer(async (req, res) => {
-  let url;
-  try { url = new URL(req.url, "http://x"); } catch (e) { return send(res, 400, { error: "url" }); }
-  const p = decodeURIComponent(url.pathname);
+const server = http.createServer((req, res) => {
+  route(req, res).catch((e) => { console.error(e); try { send(res, 500, { error: "server" }); } catch (_) {} });
+});
+async function route(req, res) {
+  let url, p;
+  try { url = new URL(req.url, "http://x"); p = decodeURIComponent(url.pathname); } catch (e) { return send(res, 400, { error: "url" }); }
   const ip = ipOf(req);
 
   if (p === "/api/login") {
@@ -106,7 +108,7 @@ const server = http.createServer(async (req, res) => {
   }
   if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, { error: "method" });
   serveFile(req, res, p === "/" ? "/index.html" : p, p === "/sw.js" ? { "Service-Worker-Allowed": "/" } : null);
-});
+}
 
 server.listen(PORT, () => {
   console.log("Carols, Keys & Coals is live on http://localhost:" + PORT + "  (time zone " + TZ + ")");
