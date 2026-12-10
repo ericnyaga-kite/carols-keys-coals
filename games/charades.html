@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Christmas Charades</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.tiers{display:grid;gap:.8rem;grid-template-columns:repeat(3,1fr);margin:1rem 0}
+.tier{padding:1rem;border-radius:var(--r);background:#ffffff12;color:var(--cream);border:3px solid transparent;display:flex;flex-direction:column;align-items:center;gap:.2rem}
+.tier .em{font-size:2.6rem}.tier .nm{font-weight:800;font-size:1.1rem}.tier small{color:var(--dim)}
+.tier.sel{border-color:var(--gold);background:#f2b63226}
+#secret{text-align:center;padding:2rem 1rem}
+#secret .pic{font-size:clamp(5rem,20vw,11rem);line-height:1}
+#secret .word{font-size:clamp(1.8rem,6vw,3.4rem);font-weight:900;margin-top:.4rem}
+#clock{font-size:clamp(5rem,22vw,12rem);font-weight:900;text-align:center;line-height:1}
+#clock.low{color:var(--berry);animation:flash .5s infinite}
+.tally{font-size:1.1rem;color:var(--dim);text-align:center;margin-top:1rem}
+</style>
+</head>
+<body>
+<div class="snow"></div>
+<header class="top">
+  <a class="back" href="index.html">‹</a>
+  <h1>🎭 Christmas Charades</h1>
+  <span class="pill" id="pill">…</span>
+</header>
+<main>
+  <!-- 1. choose -->
+  <section id="pick">
+    <p class="big center" style="font-size:clamp(1.6rem,4.5vw,2.6rem)">Who's acting?</p>
+    <div class="tiers" id="tiers"></div>
+    <div class="center"><p class="sub" style="font-size:1.2rem">Now tap a charade card on the reader, or…</p>
+      <button class="btn" id="draw" style="margin-top:.8rem;font-size:1.4rem">🃏 Draw a card</button></div>
+    <div class="tally" id="tally"></div>
+  </section>
+
+  <!-- 2. secret: only the actor looks -->
+  <section id="secret" class="card hidden">
+    <p class="sub" style="font-size:1.2rem">🤫 Actor only! Don’t show anyone.</p>
+    <div class="pic pop" id="pic"></div>
+    <div class="word" id="word"></div>
+    <p class="sub" id="how" style="margin-top:.6rem"></p>
+    <div class="row" style="justify-content:center;margin-top:1.4rem">
+      <button class="btn" id="go" style="font-size:1.4rem">I'm ready, start the clock ⏱</button>
+      <button class="btn alt" id="swap">Swap card</button>
+    </div>
+  </section>
+
+  <!-- 3. acting -->
+  <section id="act" class="hidden">
+    <p class="sub center" style="font-size:1.3rem">No talking! Act it out…</p>
+    <div id="clock">60</div>
+    <div class="row" style="justify-content:center;margin-top:1rem">
+      <button class="btn green" id="got" style="font-size:1.5rem;min-height:80px">🎉 Someone guessed it!</button>
+      <button class="btn alt" id="pass">Pass</button>
+    </div>
+  </section>
+
+  <!-- 4. result -->
+  <section id="done" class="hidden center" style="padding-top:1rem">
+    <div class="huge pop" id="dpic"></div>
+    <div class="big" id="dword" style="margin:.4rem 0"></div>
+    <p class="sub" id="dmsg" style="font-size:1.3rem"></p>
+    <button class="btn" id="again" style="margin-top:1.2rem;font-size:1.3rem">Next actor ▶</button>
+  </section>
+
+  <details class="setup card" style="margin-top:1.5rem">
+    <summary>Set up (grown-ups)</summary>
+    <div class="row" style="margin:.6rem 0">
+      <label>Seconds per go <input type="number" id="secs" min="20" max="180" step="10"></label>
+    </div>
+    <p class="sub" style="margin:.4rem 0">Any sticker works as a charade card: tapping it draws a card for whoever is selected above. If you like, also make three special cards that pick the age group themselves:</p>
+    <div id="enrol"></div>
+    <button class="btn alt" id="resetdeck" style="margin-top:.8rem">Shuffle the deck again</button>
+  </details>
+</main>
+
+<script src="rfid.js"></script>
+<script>
+var $=CKC.$;
+var TIERS=[
+ {k:'little',em:'🧸',nm:'Little ones',sub:'pictures',how:'Show us with your body and face!'},
+ {k:'middle',em:'🎒',nm:'Big kids',sub:'actions',how:'Act out the whole thing.'},
+ {k:'grown',em:'🎓',nm:'Grown-ups',sub:'carols & films',how:'Hold up fingers for the number of words.'}
+];
+var DECK={
+ little:[['⛄','Snowman'],['🦌','Reindeer'],['🎅','Father Christmas'],['🔔','Ringing bell'],['🐧','Penguin'],['😴','Sleeping'],['🎁','Opening a present'],['🧦','Hanging a stocking'],['🍪','Eating a biscuit'],['❄️','Being cold'],['🐑','Sheep'],['⭐','Twinkling star'],['👼','Angel'],['🐴','Donkey'],['🎹','Playing the piano'],['🍗','Eating a big dinner']],
+ middle:[['⛸️','Ice skating'],['🛷','Sledging down a hill'],['🎄','Decorating the tree'],['📦','Wrapping a present'],['⛄','Building a snowman'],['🔥','Toasting marshmallows on the coals'],['🎶','Singing carols at a door'],['🧤','Snowball fight'],['🍳','Cooking Christmas dinner'],['🎅','Squeezing down a chimney'],['🦌','Pulling a sleigh'],['🥧','Burning your tongue on a mince pie'],['🎺','Playing in a brass band'],['💃','Dancing at a party'],['👑','Three kings on camels'],['📮','Posting a letter to the North Pole']],
+ grown:[['🎵','Silent Night'],['🎵','Deck the Halls'],['🎵','Jingle Bells'],['🎵','The Twelve Days of Christmas'],['🎵','Good King Wenceslas'],['🎵','O Come, All Ye Faithful'],['🎵','Away in a Manger'],['🎵','We Three Kings'],['🎵','God Rest Ye Merry, Gentlemen'],['🎵','Hark! The Herald Angels Sing'],['📖','A Christmas Carol'],['📖','The Nutcracker'],['🎵','I Saw Three Ships'],['🎵','The Holly and the Ivy'],['🎵','Joy to the World'],['🎵','O Little Town of Bethlehem']]
+};
+var S=CKC.load('ckc-charades',null)||{tier:'little',secs:60,used:{little:[],middle:[],grown:[]},guessed:0,goes:0};
+function persist(){CKC.save('ckc-charades',S);}
+var cur=null,timer=null,left=0;
+
+function screen(id){['pick','secret','act','done'].forEach(function(s){$(s).classList.toggle('hidden',s!==id);});}
+function paintTiers(){
+  $('tiers').innerHTML=TIERS.map(function(t){return '<button class="tier'+(S.tier===t.k?' sel':'')+'" data-k="'+t.k+'"><div class="em">'+t.em+'</div><div class="nm">'+t.nm+'</div><small>'+t.sub+'</small></button>';}).join('');
+  $('tally').textContent=S.goes?('Guessed '+S.guessed+' of '+S.goes+' so far 🎉'):'';
+}
+$('tiers').onclick=function(e){var b=e.target.closest('.tier');if(!b)return;S.tier=b.dataset.k;persist();paintTiers();CKC.beep(660,80);};
+
+function draw(tier){
+  tier=tier||S.tier;
+  var list=DECK[tier],used=S.used[tier];
+  if(used.length>=list.length){used.length=0;}
+  var pool=[];list.forEach(function(_,i){if(used.indexOf(i)<0)pool.push(i);});
+  var i=pool[Math.floor(Math.random()*pool.length)];used.push(i);persist();
+  cur={tier:tier,i:i,em:list[i][0],word:list[i][1]};
+  showSecret();
+}
+function showSecret(){
+  var t=TIERS.filter(function(x){return x.k===cur.tier;})[0];
+  $('pic').textContent=cur.em;$('word').textContent=cur.word;$('how').textContent=t.how;
+  $('pic').classList.remove('pop');void $('pic').offsetWidth;$('pic').classList.add('pop');
+  screen('secret');CKC.beep(784,120);
+}
+function start(){
+  left=S.secs;$('clock').textContent=left;$('clock').classList.remove('low');screen('act');
+  clearInterval(timer);timer=setInterval(function(){left--;$('clock').textContent=left;
+    if(left<=10)$('clock').classList.add('low');if(left<=5&&left>0)CKC.beep(600,90);
+    if(left<=0)finish(false,true);},1000);
+}
+function finish(ok,timeout){
+  clearInterval(timer);S.goes++;if(ok)S.guessed++;persist();
+  $('dpic').textContent=ok?'🎉':(timeout?'⏰':'👋');$('dword').textContent='It was: '+cur.word+' '+cur.em;
+  $('dmsg').textContent=ok?'Brilliant acting! Give them a round of applause.':(timeout?'Time’s up! Great try.':'Passed. Next time!');
+  if(ok)CKC.cheer();else CKC.beep(330,300,'triangle');
+  screen('done');
+}
+$('draw').onclick=function(){draw();};
+$('swap').onclick=function(){draw(cur.tier);};
+$('go').onclick=start;
+$('got').onclick=function(){finish(true);};
+$('pass').onclick=function(){finish(false);};
+$('again').onclick=function(){cur=null;screen('pick');paintTiers();};
+
+CKC.onTag(function(t){
+  var onPick=!$('pick').classList.contains('hidden');
+  if(!onPick)return; // ignore cards while someone is acting
+  if(t.info&&t.info.kind==='deck'){S.tier=TIERS[t.info.slot-1].k;persist();paintTiers();draw(S.tier);return;}
+  if(t.info)return; // a sticker set up for another game
+  draw(S.tier);
+});
+
+$('secs').value=S.secs;$('secs').onchange=function(){S.secs=Math.max(20,+this.value||60);persist();};
+$('resetdeck').onclick=function(){S.used={little:[],middle:[],grown:[]};S.guessed=0;S.goes=0;persist();paintTiers();};
+CKC.enrolList($('enrol'),'deck',TIERS.map(function(t,i){return{slot:i+1,label:t.em+' '+t.nm+' deck card'};}));
+
+CKC.statusPill($('pill'));
+CKC.bridge.start(3);
+paintTiers();
+</script>
+</body>
+</html>

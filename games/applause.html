@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Applause Meter</title>
+<link rel="stylesheet" href="style.css">
+<style>
+#act{text-align:center;margin:.6rem 0 1rem}
+#act .sub{font-size:1.1rem}
+.wrap{display:flex;gap:1.4rem;align-items:stretch;justify-content:center}
+.tube{width:min(38vw,220px);height:min(52vh,420px);border-radius:110px 110px 30px 30px;border:5px solid var(--gold);background:#00000055;position:relative;overflow:hidden}
+.tube i{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(0deg,#ff4d2e,#ff7a2f 40%,#f2b632);transition:height .5s cubic-bezier(.2,1.4,.4,1)}
+.tube b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:clamp(2.4rem,8vw,4.4rem);font-weight:900;text-shadow:0 2px 8px #000}
+.side{display:flex;flex-direction:column;justify-content:center;gap:1rem;align-items:center}
+#clap{font-size:3.4rem;width:150px;height:150px;border-radius:50%;background:var(--ember);color:#fff;box-shadow:0 8px 0 #9a3a00}
+#clap:active{transform:translateY(6px);box-shadow:0 2px 0 #9a3a00}
+.float{position:fixed;font-size:2.6rem;pointer-events:none;animation:up 1.4s ease-out forwards;z-index:30}
+@keyframes up{to{transform:translateY(-55vh) rotate(25deg);opacity:0}}
+#board{margin-top:1.4rem}
+#board .r{display:flex;gap:.8rem;align-items:center;padding:.45rem 0;border-bottom:1px solid #ffffff14}
+#board .r .nm{flex:1}
+#board .r .mini{flex:2;height:12px;border-radius:99px;background:#ffffff14;overflow:hidden}
+#board .r .mini i{display:block;height:100%;background:var(--ember)}
+#board .r.cur{color:var(--gold);font-weight:800}
+.ctrl{justify-content:center;margin-top:1rem}
+</style>
+</head>
+<body>
+<div class="snow"></div>
+<header class="top">
+  <a class="back" href="index.html">‹</a>
+  <h1>👏 Applause Meter</h1>
+  <span class="pill" id="pill">…</span>
+</header>
+<main>
+  <div id="act">
+    <div class="sub" id="actno"></div>
+    <div class="big" id="actname"></div>
+    <div class="sub" id="state"></div>
+  </div>
+  <div class="wrap">
+    <div class="tube"><i id="fill"></i><b id="count">0</b></div>
+    <div class="side">
+      <button id="clap" title="Clap">👏</button>
+      <div class="sub center" style="max-width:220px">Wave your programme sticker at the tablet, or press the big button!</div>
+    </div>
+  </div>
+  <div class="row ctrl">
+    <button class="btn alt" id="prev">◀ Back</button>
+    <button class="btn green" id="open">Open clapping</button>
+    <button class="btn red hidden" id="close">Stop clapping</button>
+    <button class="btn alt" id="next">Next act ▶</button>
+  </div>
+
+  <div class="card" id="board"></div>
+
+  <details class="setup card" style="margin-top:1.5rem">
+    <summary>Set up (grown-ups)</summary>
+    <p class="sub" style="margin:.6rem 0 .4rem">Acts in running order, one per line:</p>
+    <textarea id="acts" rows="8"></textarea>
+    <div class="row" style="margin-top:.6rem">
+      <label>People in the room (sets how full "full" is) <input type="number" id="crowd" min="5" max="500"></label>
+      <label class="row" style="gap:.4rem"><input type="checkbox" id="rank"> Show a ranking (off = everyone's a star)</label>
+    </div>
+    <p class="hint">Each programme sticker counts once per act. Button presses count too, one per press, so that guests without a sticker can join in.</p>
+    <button class="btn alt" id="wipe" style="margin-top:.8rem">Clear all claps</button>
+  </details>
+</main>
+
+<script src="rfid.js"></script>
+<script>
+var $=CKC.$;
+var S=CKC.load('ckc-applause',null)||{acts:['Opening carol','Piano solo','Junior choir','Duet by the coals','Brass quartet','Grand finale sing-along'],cur:0,open:false,crowd:40,rank:false,claps:{}};
+function persist(){CKC.save('ckc-applause',S);}
+function rec(i){return S.claps[i]||(S.claps[i]={ids:{},taps:0});}
+function total(i){var r=S.claps[i];return r?Object.keys(r.ids).length+r.taps:0;}
+
+function paint(){
+  var n=total(S.cur);
+  $('actno').textContent='Act '+(S.cur+1)+' of '+S.acts.length;
+  $('actname').textContent=S.acts[S.cur]||'';
+  $('state').textContent=S.open?'Clapping is open! 👏':'Clapping opens after the act.';
+  $('count').textContent=n;
+  $('fill').style.height=Math.min(100,Math.round(n/Math.max(1,S.crowd)*100))+'%';
+  $('open').classList.toggle('hidden',S.open);$('close').classList.toggle('hidden',!S.open);
+  $('clap').disabled=!S.open;$('clap').style.opacity=S.open?1:.4;
+  var max=1;S.acts.forEach(function(_,i){max=Math.max(max,total(i));});
+  var rows=S.acts.map(function(a,i){return{a:a,i:i,n:total(i)};});
+  if(S.rank)rows=rows.slice().sort(function(x,y){return y.n-x.n;});
+  $('board').innerHTML='<h3 style="margin-bottom:.4rem">'+(S.rank?'🏆 People’s choice':'⭐ Tonight’s claps')+'</h3>'+rows.map(function(r,k){
+    return '<div class="r'+(r.i===S.cur?' cur':'')+'"><span class="nm">'+(S.rank&&r.n?['🥇','🥈','🥉'][k]||'':'')+' '+CKC.esc(r.a)+'</span><span class="mini"><i style="width:'+Math.round(r.n/max*100)+'%"></i></span><span>'+r.n+'</span></div>';}).join('');
+}
+function burst(){
+  var e=document.createElement('div');e.className='float';e.textContent=['👏','🎉','⭐','❤️','🎶'][Math.floor(Math.random()*5)];
+  e.style.left=(20+Math.random()*60)+'vw';e.style.top='70vh';document.body.appendChild(e);setTimeout(function(){e.remove();},1500);
+  $('count').classList.remove('flash');void $('count').offsetWidth;$('count').classList.add('flash');
+}
+function clap(id){
+  if(!S.open)return;var r=rec(S.cur);
+  if(id){if(r.ids[id])return;r.ids[id]=1;}else r.taps++;
+  persist();paint();burst();CKC.beep(700+Math.random()*500,70,'triangle');
+}
+var lastTap=0;
+$('clap').onclick=function(){var t=Date.now();if(t-lastTap<350)return;lastTap=t;clap(null);};
+$('open').onclick=function(){S.open=true;persist();CKC.bridge.reset();paint();};
+$('close').onclick=function(){S.open=false;persist();paint();CKC.cheer();};
+$('next').onclick=function(){if(S.cur<S.acts.length-1){S.cur++;S.open=false;persist();paint();}};
+$('prev').onclick=function(){if(S.cur>0){S.cur--;S.open=false;persist();paint();}};
+
+CKC.onTag(function(t){
+  if(t.info)return; // team, star or deck cards are not programme stickers
+  clap(t.id);
+});
+
+$('acts').value=S.acts.join('\n');$('crowd').value=S.crowd;$('rank').checked=S.rank;
+$('acts').onchange=function(){var a=this.value.split('\n').map(function(s){return s.trim();}).filter(Boolean);if(a.length){S.acts=a;S.cur=Math.min(S.cur,a.length-1);persist();paint();}};
+$('crowd').onchange=function(){S.crowd=Math.max(5,+this.value||40);persist();paint();};
+$('rank').onchange=function(){S.rank=this.checked;persist();paint();};
+$('wipe').onclick=function(){if(this.dataset.armed){S.claps={};S.cur=0;S.open=false;persist();paint();this.textContent='Clear all claps';delete this.dataset.armed;}else{this.dataset.armed=1;this.textContent='Tap again to clear';}};
+
+// people wave programmes from a little further away than a tap
+CKC.floorOffset=-8;
+CKC.statusPill($('pill'));
+CKC.bridge.start(3);
+paint();
+</script>
+</body>
+</html>
