@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Carols, Keys &amp; Coals</title>
+<meta name="description" content="Programme, sing-along words and live applause for the Carols, Keys & Coals Christmas piano recital, Saturday 12 December 2026.">
+<meta name="robots" content="noindex,nofollow">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#1F4D36">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Carols &amp; Keys">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main>
+  <div class="ribbon" id="ribbon" role="status" aria-live="polite">
+    <span class="label">Playing now</span><strong id="nowText">Starting soon</strong>
+    <a class="go" href="#programme" id="goLink">Programme</a>
+  </div>
+  <div class="conn" id="conn" hidden></div>
+
+  <header>
+    <span class="label">Saturday 12 December 2026</span>
+    <h1>Carols, Keys &amp; Coals</h1>
+    <p class="sub">A Christmas piano recital and garden BBQ</p>
+    <p class="sub">The Kyakas’ Residence · One Red Hill Estate</p>
+    <hr class="rule">
+    <nav class="jump" aria-label="Sections">
+      <a href="#programme">Recital</a><a href="#sing">Sing along</a><a href="#requests">Requests</a><a href="#notes">Notes to players</a><a href="#photos">Photos</a>
+    </nav>
+  </header>
+
+  <section id="day" class="first">
+    <h2>The afternoon</h2>
+    <ol class="day">
+      <li><time>1:00 PM</time><span><b>Arrival and BBQ feast.</b> Come hungry. Nobody sings on an empty stomach.</span></li>
+      <li><time>2:45 PM</time><span><b>Gather around the piano.</b> Grab a drink and claim your seat.</span></li>
+      <li><time>3:00 PM</time><span><b>The recital.</b> Seven performers, 15 classics.</span></li>
+      <li><time>4:00 PM</time><span><b>The grand carol sing-along.</b> No hiding at the back.</span></li>
+    </ol>
+  </section>
+
+  <section id="programme">
+    <h2>The recital</h2>
+    <p class="intro">Seven performers, 15 classics, one piano. Tap a piece to read where it comes from. Tap the clap button to cheer a player on.</p>
+    <div id="perfs"></div>
+    <details class="host" id="host" hidden>
+      <summary>Host controls</summary>
+      <div class="row">
+        <button id="prev" class="alt" type="button">Back</button>
+        <button id="next" type="button">Next player</button>
+        <button id="reset" class="alt" type="button">Reset</button>
+      </div>
+      <p id="hostNote">Moves the marker on every guest’s phone.</p>
+      <div class="row">
+        <button id="hostOff" class="alt small" type="button">Leave host mode on this phone</button>
+      </div>
+    </details>
+  </section>
+
+  <section id="sing">
+    <h2>Sing along</h2>
+    <p class="intro">Tap a carol for the words. Hold your phone at arm's length and sing loudly.</p>
+    <div class="sizer"><span>Text size</span><button class="alt" id="smaller" type="button" aria-label="Smaller text">A&minus;</button><button class="alt" id="bigger" type="button" aria-label="Bigger text">A+</button></div>
+    <div id="carols"></div>
+    <p class="nocopy">Words for Somewhere in My Memory and Have Yourself a Merry Little Christmas are not printed here because they are still under copyright. They are played, not sung along.</p>
+    <p class="nocopy">More lyrics are in the shared folder below.</p>
+  </section>
+
+  <section id="requests">
+    <h2>Carol requests</h2>
+    <p class="intro">What should we sing next? Pick a carol, or tap a request already on the wall to add your vote.</p>
+    <form id="reqForm" class="card form" autocomplete="off">
+      <label for="reqPick">Carol</label>
+      <select id="reqPick"></select>
+      <div id="reqOtherWrap" hidden>
+        <label for="reqOther">Which one?</label>
+        <input id="reqOther" maxlength="60" placeholder="Song title">
+      </div>
+      <label for="reqName">Your first name <span class="opt">(optional)</span></label>
+      <input id="reqName" class="firstname" maxlength="20" autocapitalize="words" placeholder="First name only">
+      <button type="submit">Add to the wall</button>
+      <p class="formmsg" id="reqMsg" role="status" aria-live="polite"></p>
+    </form>
+    <ol class="wall" id="wall" aria-label="Requested carols"></ol>
+    <p class="empty" id="wallEmpty">No requests yet. Be the first.</p>
+  </section>
+
+  <section id="notes">
+    <h2>Notes to the players</h2>
+    <p class="intro">Leave a few kind words for a player. They can save all their notes as a keepsake picture at the end of the afternoon.</p>
+    <form id="noteForm" class="card form" autocomplete="off">
+      <label for="noteTo">To</label>
+      <select id="noteTo"></select>
+      <label for="noteText">Your note</label>
+      <textarea id="noteText" maxlength="280" rows="3" placeholder="That Silent Night gave me goosebumps!"></textarea>
+      <p class="count"><span id="noteCount">0</span>/280</p>
+      <label for="noteName">From</label>
+      <input id="noteName" class="firstname" maxlength="20" autocapitalize="words" placeholder="Your first name" required>
+      <button type="submit">Send the note</button>
+      <p class="formmsg" id="noteMsg" role="status" aria-live="polite"></p>
+    </form>
+
+    <div class="keepsake card">
+      <h3>Keepsakes</h3>
+      <p class="intro">Players, tap your name to read your notes and save them.</p>
+      <div class="chips" id="keepChips" role="group" aria-label="Choose a player"></div>
+      <div id="keepView" hidden>
+        <ul class="notes" id="keepList"></ul>
+        <p class="empty" id="keepEmpty">No notes yet.</p>
+        <div class="row">
+          <button id="keepSave" type="button">Save as picture</button>
+          <button id="keepCopy" class="alt" type="button">Copy the words</button>
+        </div>
+        <p class="formmsg" id="keepMsg" role="status" aria-live="polite"></p>
+        <p class="fine">Notes are cleared at the end of the day. Save yours before midnight.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="photos">
+    <h2>Photos and videos</h2>
+    <div class="photos">
+      <p>Add the moments you caught, and find the lyrics sheets, in one shared folder.</p>
+      <a class="btn" id="driveLink" href="#" target="_blank" rel="noopener noreferrer">Open the shared folder</a>
+      <p>It opens in Google Drive in a new tab. Please keep uploads to this afternoon.</p>
+    </div>
+  </section>
+
+  <section id="thanks" class="thanks">
+    <span class="label">With thanks</span>
+    <h2>Thank you, players</h2>
+    <p>Weeks of practice, one piano, a garden full of family. You gave us the afternoon.</p>
+    <ul class="names" id="names"></ul>
+    <button id="bow" type="button">Take a bow</button>
+    <p class="signoff">Merry Christmas from the Kyakas!</p>
+  </section>
+
+  <footer>Carols, Keys &amp; Coals &middot; 12 December 2026<br>Facts checked against public hymn and music references. No tracking on this page. First names only, and everything shared here is cleared at the end of the day.</footer>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

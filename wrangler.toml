@@ -1,0 +1,28 @@
+# Cloudflare Workers config for Carols, Keys & Coals.
+# Pick an unguessable name before deploying: it becomes https://<name>.<your-subdomain>.workers.dev
+name = "ckc-recital-change-me"
+main = "worker/index.js"
+compatibility_date = "2025-09-01"
+workers_dev = true
+preview_urls = false
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = true          # the passcode gate sees every request
+not_found_handling = "none"
+
+[[durable_objects.bindings]]
+name = "RECITAL"
+class_name = "Recital"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Recital"]  # SQLite-backed Durable Objects work on the free plan
+
+[vars]
+EVENT_TZ = "Africa/Nairobi"       # live data is wiped at midnight in this time zone
+
+# Secrets (not in this file). Set them once from your computer:
+#   npx wrangler secret put PASSCODE   # the family passcode guests type
+#   npx wrangler secret put HOST_KEY   # long random string; host link is https://<address>/#host=<HOST_KEY>
