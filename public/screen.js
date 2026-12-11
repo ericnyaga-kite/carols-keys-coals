@@ -89,10 +89,14 @@
     lastTop = seen;
     $("tvLeadersEmpty").hidden = (S.leaders || []).length > 0;
     var ch = $("tvChain"); ch.textContent = "";
-    (S.chain || []).slice(0, 5).forEach(function (c) {
-      var li = el("li"); li.appendChild(el("b", null, c.from)); li.appendChild(document.createTextNode(" passed the spark to ")); li.appendChild(el("b", null, c.to)); ch.appendChild(li);
+    // newest first: sparks passed (joins) and cheers shared, nicknames only
+    var lines = (S.chain || []).map(function (c) { return { a: c.from, t: " passed the spark to ", b: c.to, at: c.at || 0 }; })
+      .concat((S.shares || []).map(function (c) { return { a: c.a, t: " shared the cheer with ", b: c.b, at: c.at || 0 }; }))
+      .sort(function (x, y) { return y.at - x.at; });
+    lines.slice(0, 5).forEach(function (c) {
+      var li = el("li"); li.appendChild(el("b", null, c.a)); li.appendChild(document.createTextNode(c.t)); li.appendChild(el("b", null, c.b)); ch.appendChild(li);
     });
-    if (!(S.chain || []).length) ch.appendChild(el("li", null, "When someone joins from a friend’s phone, the spark shows here."));
+    if (!lines.length) ch.appendChild(el("li", null, "When someone joins from a friend’s phone, the spark shows here."));
     $("tvGuests").textContent = S.guests ? S.guests + (S.guests === 1 ? " phone has joined" : " phones have joined") : "Waiting for the first phone";
     renderCheers();
   }
@@ -246,11 +250,12 @@
   checkVersion(); setInterval(checkVersion, 3 * 60 * 1000);
 
   /* ---------- live ---------- */
-  function applyGame(d) { ["teams", "moment", "quest", "tree", "spark", "chain", "leaders", "guests", "star", "family", "notice"].forEach(function (k) { if (d[k] !== undefined) S[k] = d[k]; }); renderNotice(); }
+  function applyGame(d) { ["teams", "moment", "quest", "tree", "spark", "chain", "leaders", "guests", "star", "family", "notice", "shares"].forEach(function (k) { if (d[k] !== undefined) S[k] = d[k]; }); renderNotice(); }
   function all() { renderNow(); checkStar(); renderTree(); renderBoards(); renderMoment(); checkGen(); slidesGate(); }
   function apply(type, d) {
     if (type === "state" || type === "reset") { S.now = d.now; S.cheers = d.cheers || 0; applyGame(d); if (type === "reset") { first = true; tree.setTree({}, true); starAt = null; celebrated = 1; } all(); return; }
     if (type === "now") { S.now = d.now; renderNow(); }
+    if (type === "share") { S.shares = d.shares || S.shares; if (d.cheers > S.cheers) { S.cheers = d.cheers; renderCheers(); tree.twinkle(); renderTree(); } renderBoards(); }
     if (type === "cheers") { var up = d.cheers > S.cheers; S.cheers = d.cheers; renderCheers(); if (up) tree.twinkle(); renderTree(); }
     if (type === "game" || type === "hang" || type === "zone") { applyGame(d); checkStar(); renderTree(); renderBoards(); renderMoment(); checkGen(); }
   }
@@ -258,7 +263,7 @@
   function connect() {
     if (!window.EventSource) return startPoll();
     es = new EventSource("/api/events");
-    ["state", "reset", "now", "cheers", "game", "hang", "zone"].forEach(function (t) { es.addEventListener(t, function (e) { try { apply(t, JSON.parse(e.data)); } catch (x) {} }); });
+    ["state", "reset", "now", "cheers", "game", "hang", "zone", "share"].forEach(function (t) { es.addEventListener(t, function (e) { try { apply(t, JSON.parse(e.data)); } catch (x) {} }); });
     es.onopen = function () { $("tvConn").hidden = true; stopPoll(); };
     es.onerror = function () { $("tvConn").hidden = false; startPoll(); };
   }

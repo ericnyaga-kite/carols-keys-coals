@@ -777,3 +777,12 @@ body[data-stage="play"] #install{display:none!important}
 @media (min-width:420px){.teamboard .chips{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .nowphoto{margin:.2rem 0 .8rem}
 @media (max-height:600px){.thanks h2{font-size:1.4rem}.thanks p{margin:.15rem auto}.names{margin:.4rem 0;gap:.3rem}}
+/* Share the cheer (v26) */
+.sharecard>button#shareShow{width:100%;margin:.3rem 0 .6rem}
+.sharebox{text-align:center;margin:.2rem 0 .6rem}
+.sharebox .qr{margin:0 auto;width:min(11.5rem,58vw)}
+.sharecode{font-family:var(--sans);font-size:1rem;color:var(--ink);margin:.5rem 0 .1rem}
+.sharecode b{font-size:1.9rem;letter-spacing:.22em;color:var(--green);margin-left:.3rem}
+.sharewon{background:#FFF6DC;border:1.5px solid var(--gold);border-radius:8px;padding:.6rem .8rem;margin:.2rem 0 .7rem;font-family:var(--sans);font-weight:700;color:var(--green);font-size:.95rem}
+#shareIn{text-transform:uppercase;letter-spacing:.2em;font-size:1.2rem}
+.nowphoto{gap:.5rem;flex-wrap:wrap}

@@ -103,6 +103,7 @@ function route() {
   var h = location.hash.replace(/^#/, "");
   if (/^host=|code=/.test(h)) return;
   if (h === "welcome") { showWelcome = true; history.replaceState(null, "", "#now"); h = "now"; }
+  if (h === "shared") { history.replaceState(null, "", "#play"); show("play", null, "zones"); loadShareResult(); return; }
   if (ANCHOR[h]) show(ANCHOR[h][0], h, ANCHOR[h][1]); else if (h.indexOf("carol-") === 0) { show("sing"); openCarol(h.slice(6)); } else show(h || "now");
 }
 window.addEventListener("hashchange", route);
@@ -181,6 +182,11 @@ function apply(type, d) {
   if (type === "cheers") { var up = d.cheers > S.cheers; S.cheers = d.cheers; renderCheers(); if (up) myTree.twinkle(); renderLights(); }
   if (type === "requests") { S.requests = d.requests; renderWall(); }
   if (type === "messages") { applyNotes(d); renderNotes(); renderHostNotes(); }
+  if (type === "share") {
+    S.cheers = Math.max(S.cheers, d.cheers || 0); renderCheers(); myTree.twinkle();
+    if (ME && d.b === ME.nick) { var t = d.a + " scanned your code: you shared the cheer!" + (d.spirit ? " Your spirit is " + d.spirit.b + "%." : ""); toast(t); shareWon(t); loadMe(); }
+    return;
+  }
   if (type === "zone") { applyGame(d); renderGames(); renderTree(); if (ME && (ME.sticker === d.n || (ME.cards || []).indexOf(d.n) >= 0)) { showReveal(d.zone, d.n, d.k, d.spirit); loadMeSoon(); } return; }
   if (type === "game" || type === "hang") { applyGame(d); renderGames(); renderTree(); loadMeSoon(); }
 }
@@ -193,7 +199,7 @@ function stopPolling() { clearInterval(pollT); pollT = null; }
 function connect() {
   if (!("EventSource" in window)) { startPolling(); return; }
   es = new EventSource("/api/events");
-  ["state", "reset", "now", "cheers", "requests", "messages", "game", "hang", "zone"].forEach(function (t) {
+  ["state", "reset", "now", "cheers", "requests", "messages", "game", "hang", "zone", "share"].forEach(function (t) {
     es.addEventListener(t, function (ev) { try { apply(t, JSON.parse(ev.data)); } catch (e) {} });
   });
   es.onopen = function () { setConn(true); stopPolling(); };
@@ -284,7 +290,7 @@ function labelName(k) { for (var i = 0; i < LABELS.length; i++) if (LABELS[i][0]
 function famNumbers() { var l = (ME.sticker ? [ME.sticker] : []); (ME.cards || []).forEach(function (n) { if (l.indexOf(n) < 0) l.push(n); }); return l; }
 /* ---------- Christmas spirit: this phone's own meter, refilled at the zones ---------- */
 var ZONE_WORDS = { piano: "the piano", garden: "the garden", coals: "the coals" }, lowWarned = false;
-function spiritOn() { var A = acts(); return !!(A.spirit && A.zones && ME && ME.spirit); }
+function spiritOn() { var A = acts(); return !!(A.spirit && (A.zones || A.share) && ME && ME.spirit); }
 function spiritLevel() {
   if (!spiritOn()) return 100;
   var sp = ME.spirit, ms = ME.spiritMs || 4500000;
@@ -299,7 +305,8 @@ function renderSpirit() {
   $("spiritBar").className = "spbar" + (v < 25 ? " low" : v < 60 ? " mid" : "");
   $("spiritTxt").textContent = v >= 90 ? "Full of Christmas spirit! " + v + "%" : v >= 25 ? v + "%. It runs down slowly, so top it up now and then." : v > 0 ? "Running low: " + v + "%. Time for a refill!" : "Empty! Go and refill your Christmas spirit.";
   var last = ME.spirit.z, where = ["piano", "garden", "coals"].filter(function (z) { return z !== last; }).map(function (z) { return ZONE_WORDS[z]; });
-  $("spiritHow").textContent = "Refill at " + where.join(" or ") + (last ? " (a different zone from your last one)" : "") + ": " + (fid ? "tap your sticker or card on the tablet, or type the code on the sign below." : "type the code on the sign below.");
+  if (!acts().zones) { $("spiritHow").textContent = "Top it up by sharing the cheer with someone: see below."; return; }
+  $("spiritHow").textContent = (acts().share ? "Share the cheer below for a top-up, or fill it right up at " : "Refill at ") + where.join(" or ") + (last ? " (a different zone from your last one)" : "") + ": " + (fid ? "tap your sticker or card on the tablet, or type the code on the sign below." : "type the code on the sign below.");
   if (v < 25 && !lowWarned) { lowWarned = true; toast("Your Christmas spirit is running low. Refill it at a zone on the Play tab."); }
   if (v >= 25) lowWarned = false;
 }
@@ -389,6 +396,47 @@ if ($("installAgain")) $("installAgain").addEventListener("click", function () {
 
 /* the photo shortcut on Now opens the same camera as More > Photos */
 $("nowPhoto").addEventListener("click", function () { show("more", null, "photos"); $("phCam").click(); });
+
+/* ---------- Share the cheer: show my code (the same QR as Pass it on, plus a typed code), or type a friend's ---------- */
+var shareT = 0;
+function hideShareBox() { loadShareCode.shown = false; $("shareBox").hidden = true; $("shareShow").textContent = "Show my code"; clearTimeout(shareT); }
+function loadShareCode() {
+  clearTimeout(shareT);
+  if ($("shareBox").hidden || current !== "play") { hideShareBox(); return; }
+  Promise.all([getJSON("/api/qr"), post("/api/share/code", {})]).then(function (r) {
+    drawQr($("shareQr"), r[0].url); $("shareCode").textContent = r[1].code;
+    if (!loadShareCode.shown) { loadShareCode.shown = true; $("shareBox").scrollIntoView({ block: "nearest" }); }
+    shareT = setTimeout(loadShareCode, 40000);
+  }, function (e) { formMsg("shareMsg", e.message && e.status === 409 ? e.message : "Couldn’t get your code. Try again.", true); hideShareBox(); });
+}
+$("shareShow").addEventListener("click", function () {
+  if (!$("shareBox").hidden) { hideShareBox(); return; }
+  $("shareBox").hidden = false; $("shareShow").textContent = "Hide my code"; loadShareCode();
+});
+function shareWon(text) { var w = $("shareWon"); w.textContent = text; w.hidden = false; clearTimeout(w.t); w.t = setTimeout(function () { w.hidden = true; }, 20000); }
+function shareResult(r) {
+  if (r.me) { ME = r.me; if (r.me.srv) clockSkew = Date.now() - r.me.srv; renderSpirit(); }
+  var sp = r.spirit && r.spirit.mine, t = "You shared the cheer with " + r.with + "!" + (sp ? (sp.was >= 99 ? " Your spirit is full: 100%." : " Your spirit: " + sp.was + "% → " + sp.level + "%.") : "") + " Two cheers lit the TV tree.";
+  shareWon(t); formMsg("shareMsg", r.left > 0 ? "You can share " + r.left + " more time" + (r.left === 1 ? "" : "s") + " today, with someone new each time." : "That was your last share today. Thank you!");
+  if (navigator.vibrate) try { navigator.vibrate(40); } catch (e) {}
+}
+function loadShareResult() {
+  post("/api/share/last", {}).then(function (j) {
+    var l = j.last; if (!l || Date.now() - l.at > 60000 + Math.abs(clockSkew)) return;
+    if (j.me) { ME = j.me; renderActs(); }
+    show("play", null, "zones"); // now that this phone's card can show, open the section that holds it
+    if (l.ok) shareResult({ with: l.with, spirit: l.spirit, left: l.left, me: j.me }); else formMsg("shareMsg", l.msg, true);
+    setTimeout(function () { $("shareCard").scrollIntoView({ block: "start" }); }, 50);
+  }, function () {});
+}
+function sendShare() {
+  var c = $("shareIn").value.trim(); if (!c) return;
+  formMsg("shareMsg", "Sharing…");
+  post("/api/share", { code: c }).then(function (r) { $("shareIn").value = ""; shareResult(r); }, function (e) { formMsg("shareMsg", e.status && e.message ? e.message : "Couldn’t reach the server. Try again.", true); });
+}
+$("shareGo").addEventListener("click", sendShare);
+$("shareIn").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); sendShare(); } });
+$("nowShare").addEventListener("click", function () { show("play", null, "zones"); $("shareCard").scrollIntoView({ block: "start" }); if ($("shareBox").hidden) $("shareShow").click(); });
 
 /* ---------- now playing, one tap to any player ---------- */
 var HAS = {}; LYR.forEach(function (l) { HAS[l[0]] = 1; });
@@ -624,13 +672,15 @@ function renderGames() {
   renderActs(); renderMoment(); renderQuest(); teamChips(); renderHostGames(); renderMe0();
 }
 /* ---------- host switches: activities on or off, and whether stickers and cards are used ---------- */
-var ACT_NAMES = { stickers: "Stickers and cards", quest: "Garden Carol Quest", tune: "Name That Tune", charades: "Christmas Charades", cheer: "Room Cheer", zones: "Sticker zones", spirit: "Christmas spirit refills" };
+var ACT_NAMES = { stickers: "Stickers and cards", quest: "Garden Carol Quest", tune: "Name That Tune", charades: "Christmas Charades", cheer: "Room Cheer", zones: "Sticker zones", spirit: "Christmas spirit refills", share: "Share the cheer" };
 function acts() { return Object.assign({ stickers: true, quest: true, tune: true, charades: true, cheer: true, zones: true, spirit: true }, S.acts || {}); }
 function renderActs() {
   var A = acts(), fid = A.stickers;
   $("zonesCard").hidden = !ME || !A.zones;
+  $("shareCard").hidden = !ME || !A.share; $("nowShare").hidden = !A.share; $("qrShare").hidden = !A.share;
+  if (!A.share) hideShareBox();
   $("zonesH").textContent = fid ? "Sticker zones" : "Zones";
-  var zb = document.querySelector('.segs[data-for="play"] button[data-seg="zones"]'); if (zb) zb.textContent = fid ? "Sticker zones" : "Zones";
+  var zb = document.querySelector('.segs[data-for="play"] button[data-seg="zones"]'); if (zb) zb.textContent = !A.zones ? "Share the cheer" : fid ? "Sticker zones" : "Zones";
   $("zonesFid").hidden = !fid; $("famForm").hidden = !fid; $("famList").hidden = !fid; $("zonesNoFid").hidden = fid;
   $("zoneCodeL").textContent = fid ? "No tablet? Type the code on the sign" : "Type the code on the zone sign";
   $("hgTile").hidden = !A.tune;

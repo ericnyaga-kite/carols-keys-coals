@@ -95,8 +95,9 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   await tv.evaluate(() => CKCTV.setSlide("tree"));
 
   /* one shared cheer total */
+  const cheer0 = (await tv.evaluate(() => fetch("/api/state").then((r) => r.json()))).cheers; // a share earlier may have added two
   for (let i = 0; i < 20; i++) await b.click("#cheerBtn");
-  await tv.waitForFunction(() => /20 cheers/.test(document.getElementById("tvCheers").textContent), null, { timeout: 8000 }).then(() => check(true, "20 cheers from a phone reach the TV as one room total"), () => check(false, "cheers reach the TV"));
+  await tv.waitForFunction((c) => new RegExp("\\b" + (c + 20) + " cheers").test(document.getElementById("tvCheers").textContent), cheer0, { timeout: 8000 }).then(() => check(true, "20 cheers from a phone reach the TV as one room total"), async () => check(false, "cheers reach the TV: " + await tv.textContent("#tvCheers") + " / state " + (await tv.evaluate(() => fetch("/api/state").then((r) => r.json()))).cheers));
 
   /* hang a bauble by tapping a glowing spot */
   await a.waitForSelector("#tray:not([hidden])", { timeout: 8000 });

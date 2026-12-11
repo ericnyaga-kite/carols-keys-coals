@@ -76,7 +76,10 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   check(await g.isHidden("#rvSpirit"), "spirit off: zone reveal has no spirit line");
   await g.click("#rvOk");
   await H("/api/host/acts", { spirit: true, zones: false }); await g.waitForTimeout(800);
-  check(await g.isHidden("#spiritCard"), "zones off: meter hidden too (nowhere to refill)");
+  check(await g.isVisible("#spiritCard"), "zones off, Share the cheer on: the meter stays (sharing tops it up)");
+  await H("/api/host/acts", { share: false }); await g.waitForTimeout(800);
+  check(await g.isHidden("#spiritCard"), "zones and Share the cheer off: meter hidden too (nowhere to refill)");
+  await H("/api/host/acts", { share: true }); await g.waitForTimeout(300);
   await H("/api/host/acts", { zones: true }); await g.waitForTimeout(800);
   /* stickers off: refill text mentions only the typed code */
   await H("/api/host/acts", { stickers: false }); await g.waitForTimeout(800); await openZones();

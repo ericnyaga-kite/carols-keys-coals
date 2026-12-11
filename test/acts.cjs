@@ -32,7 +32,7 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   await h.click('#tabs a[data-tab="host"]'); await h.click("#actTile > summary");
   check(/all on/.test(await h.textContent("#actSum")), "host tile says all activities are on by default");
   const n = await h.$$eval("#acts input[data-act]", (l) => l.map((i) => i.dataset.act + ":" + i.checked + ":" + i.getAttribute("role")));
-  check(n.length === 7 && n.every((x) => /:true:switch$/.test(x)), "seven switches, all on: " + n.join(" "));
+  check(n.length === 8 && n.every((x) => /:true:switch$/.test(x)), "eight switches, all on: " + n.join(" "));
   check(/Use stickers and cards/.test(await h.textContent("#acts")), "master switch is called Use stickers and cards");
   await shot(h, "acts-host-all-on");
 
@@ -73,8 +73,8 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   /* Sticker zones off */
   await setAct("zones", false);
   await g.click('#tabs a[data-tab="play"]'); await g.waitForTimeout(500);
-  check(await g.isHidden('.segs[data-for="play"] button[data-seg="zones"]') && await g.isHidden("#zonesCard"), "zones off: guest Play tab has no zones");
-  check((await g.getAttribute('.segs[data-for="play"] button[aria-pressed="true"]', "data-seg")) !== "zones", "zones off: Play opens on another section");
+  check(await g.isHidden("#zonesCard") && /Share the cheer/.test(await g.textContent('.segs[data-for="play"] button[data-seg="zones"]')), "zones off: guest Play tab has no zones (its first section is Share the cheer)");
+  check(await g.isVisible("#shareCard"), "zones off: Share the cheer is still there to refill spirit");
   await shot(g, "acts-guest-play-zones-off");
   await zone.waitForSelector("#actoff:not([hidden])", { timeout: 8000 }); check(true, "zones off: an open zone tablet says so");
   check(await menu.isHidden("h2.zh") && await menu.isHidden('a[href^="zone.html"]'), "zones off: zone tablets gone from the menu");
@@ -96,7 +96,7 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   await menu.reload(); await menu.waitForTimeout(1200);
   check(await menu.isHidden('a[href="tune.html"]'), "tablet menu still hides tune after a reload");
   await g.reload(); await g.waitForTimeout(1200); await g.click('#tabs a[data-tab="play"]'); await g.waitForTimeout(500);
-  check(await g.isHidden('.segs[data-for="play"] button[data-seg="zones"]'), "guest phone still hides zones after a reload");
+  check(await g.isHidden("#zonesCard"), "guest phone still hides zones after a reload");
   /* offline reload on the tablet: the last switches are kept on the tablet */
   await tctx.setOffline(true); await tune.reload().catch(() => {}); await tune.waitForTimeout(800);
   check(await tune.isVisible("#actoff").catch(() => false), "tablet reloaded with no Wi-Fi still knows tune is off");

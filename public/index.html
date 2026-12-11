@@ -68,7 +68,7 @@
       <button type="button" class="cheerbtn" id="cheerBtn">Cheer<span class="cn" id="cheerN"></span></button>
       <p class="fine" id="cheerText">Every cheer twinkles the lights on the TV tree.</p>
     </div>
-    <p class="row center nowphoto" data-in="now"><button type="button" class="alt small" id="nowPhoto">Take a photo</button></p>
+    <p class="row center nowphoto" data-in="now"><button type="button" class="alt small" id="nowPhoto">Take a photo</button><button type="button" class="alt small" id="nowShare">Share the cheer</button></p>
     <div class="card install" id="install" data-in="now" hidden>
       <div class="installhead"><b>Keep this on your Home Screen</b><button type="button" class="link" id="installX" aria-label="Hide install steps">Not now</button></div>
       <ol id="installSteps"></ol>
@@ -104,6 +104,7 @@
       <div class="qr" id="myQr" aria-label="Your join code"></div>
       <div class="qrbar"><i id="qrBar"></i></div>
       <p class="fine" id="qrNote">This code changes every 45 seconds, so a screenshot won’t work for long.</p>
+      <p class="fine" id="qrShare">Friends who have already joined can scan it too, to share the cheer.</p>
       <p class="mystats" id="myStats"></p>
     </div>
     <div class="card sparkcard" id="sparkCard" data-in="spark" hidden>
@@ -163,6 +164,23 @@
       <div class="spbar" role="meter" aria-labelledby="spiritTxt" aria-valuemin="0" aria-valuemax="100" id="spiritBar"><i id="spiritFill"></i></div>
       <p class="fine" id="spiritTxt"></p>
       <p class="fine" id="spiritHow"></p>
+    </div>
+    <div class="card sharecard" id="shareCard" data-in="zones" hidden>
+      <h3>Share the cheer</h3>
+      <p class="fine">Find someone, show them your code and scan theirs with your phone camera, or type it. You both get a top-up of Christmas spirit and two cheers light the TV tree.</p>
+      <div class="sharewon" id="shareWon" hidden role="status" aria-live="polite"></div>
+      <button type="button" id="shareShow">Show my code</button>
+      <div class="sharebox" id="shareBox" hidden>
+        <div class="qr" id="shareQr" aria-label="Your share code"></div>
+        <p class="sharecode">Or they type <b id="shareCode">····</b></p>
+        <p class="fine">The code changes every few minutes, so a screenshot won’t work for long.</p>
+      </div>
+      <label for="shareIn">Type a friend’s code</label>
+      <div class="keyrow">
+        <input id="shareIn" maxlength="5" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="AB23">
+        <button type="button" id="shareGo">Share</button>
+      </div>
+      <p class="formmsg" id="shareMsg" role="status" aria-live="polite"></p>
     </div>
     <div class="card zonescard" id="zonesCard" data-in="zones">
       <h3 id="zonesH">Sticker zones</h3>
@@ -347,7 +365,8 @@
           <label class="act"><input type="checkbox" role="switch" data-act="charades"><span><b>Christmas Charades</b></span></label>
           <label class="act"><input type="checkbox" role="switch" data-act="cheer"><span><b>Room Cheer</b><small>The tablet cheer meter. The Cheer button on phones always works.</small></span></label>
           <label class="act"><input type="checkbox" role="switch" data-act="zones"><span><b>Sticker zones</b></span></label>
-          <label class="act"><input type="checkbox" role="switch" data-act="spirit"><span><b>Christmas spirit refills</b><small>Each phone’s spirit meter runs down; a visit to a zone fills it up. Needs the zones on.</small></span></label>
+          <label class="act"><input type="checkbox" role="switch" data-act="spirit"><span><b>Christmas spirit refills</b><small>Each phone’s spirit meter runs down; a zone visit fills it, sharing the cheer tops it up. Needs the zones or Share the cheer on.</small></span></label>
+          <label class="act"><input type="checkbox" role="switch" data-act="share"><span><b>Share the cheer</b><small>Guests scan or type each other’s code: a spirit top-up for both and two cheers on the TV tree. Works with stickers off.</small></span></label>
         </div>
         <p class="fine" id="actNote" role="status" aria-live="polite"></p>
         </div>

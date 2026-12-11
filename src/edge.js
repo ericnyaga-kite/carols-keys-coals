@@ -78,6 +78,12 @@ export async function edge(request, env, io) {
     const j = await join(m[1]);
     if (!j) return redirect("/gate.html#busy");
     if (j.closed) return redirect("/gate.html#closed");
+    // Already a guest and scanning a friend's code: that is Share the cheer. The phone reads the result on /#shared.
+    if (j.existing && gid && m[1] !== "print" && m[1] !== "tv") {
+      const h = new Headers({ "Content-Type": "application/json", "X-Edge-Internal": "1", "X-Edge-IP": io.ip || "?", "X-Edge-Guest": gid });
+      try { await io.room.fetch(new Request(new URL("/api/share", url), { method: "POST", headers: h, body: JSON.stringify({ ref: m[1] }) })); } catch (e) {}
+      return redirect("/#shared", [await gidCookie(secret, j.gid, secure)]);
+    }
     return redirect(j.existing ? "/#now" : "/#welcome", [await gidCookie(secret, j.gid, secure)]);
   }
   /* installed app start: /r/<gid>.<sig> */
