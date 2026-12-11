@@ -379,7 +379,7 @@ function flyGhost(gh, to, k, ms) {
   var from = gh._pose; if (!from) return;
   if (still || !gh.animate) { poseGhost(gh, to.x, to.y, k, 0); return; }
   var steps = [], N = 14;
-  for (var i = 0; i <= N; i++) { var t = i / N, e = 1 - Math.pow(1 - t, 3); steps.push({ transform: poseXf(from.cx + (to.x - from.cx) * e, from.cy + (to.y - from.cy) * e, from.k + (k - from.k) * e, from.deg * (1 - e) + Math.sin(t * Math.PI * 2) * 5 * (1 - t)) }); }
+  for (var i = 0; i <= N; i++) { var t = i / N, u = t - 1, e = 1 + 2.4 * u * u * u + 1.4 * u * u; steps.push({ transform: poseXf(from.cx + (to.x - from.cx) * e, from.cy + (to.y - from.cy) * e, from.k + (k - from.k) * e, from.deg * (1 - e) + Math.sin(t * Math.PI * 2) * 5 * (1 - t)) }); }
   var a = gh.animate(steps, { duration: ms, easing: "linear", fill: "forwards" });
   a.onfinish = function () { poseGhost(gh, to.x, to.y, k, 0); try { a.cancel(); } catch (x) {} };
 }
@@ -389,7 +389,7 @@ function springBack(gh) {
   function end() { gh.remove(); var g = document.querySelector("#tray .grab"); if (g) { g.style.opacity = ""; if (g.animate && !still) g.animate([{ transform: "scale(1.12)" }, { transform: "scale(1)" }], { duration: 260, easing: "cubic-bezier(.3,1.6,.5,1)" }); } }
   if (!from || still || !gh.animate) { end(); return; }
   var steps = [], N = 18;
-  for (var i = 0; i <= N; i++) { var t = i / N, e = 1 - Math.pow(1 - t, 3) - Math.sin(t * Math.PI) * .08 * (1 - t); steps.push({ transform: poseXf(from.cx + (to.x - from.cx) * e, from.cy + (to.y - from.cy) * e, from.k + (k - from.k) * t, from.deg * (1 - t) + Math.sin(t * Math.PI * 3) * 6 * (1 - t)) }); }
+  for (var i = 0; i <= N; i++) { var t = i / N, u = t - 1, e = 1 + 2.2 * u * u * u + 1.2 * u * u; steps.push({ transform: poseXf(from.cx + (to.x - from.cx) * e, from.cy + (to.y - from.cy) * e, from.k + (k - from.k) * t, from.deg * (1 - t) + Math.sin(t * Math.PI * 3) * 6 * (1 - t)) }); }
   var a = gh.animate(steps, { duration: 420, easing: "linear", fill: "forwards" }); a.onfinish = end;
 }
 var drag = null;

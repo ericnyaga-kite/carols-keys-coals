@@ -159,7 +159,7 @@
           var f = (k + L[3] + .6) / (rows + .2), yy = y + (b - y) * f - 6, reach = w * f * L[2] + 4;
           var lL = Math.max(14, reach * (.8 + rnd() * .22)), lR = Math.max(14, reach * (.8 + rnd() * .22)), th = 6 + f * 3.6, dr = 11 + f * 9, dd = boughRow(x, yy + rnd() * 3, lL, lR, dr + rnd() * 4, dr + rnd() * 4, th);
           el("path", { d: dd, fill: L[1] }, grp);
-          if (L[0] === 2) [-1, 1].forEach(function (dir) { var len = dir < 0 ? lL : lR; for (var n = 0; n < 5; n++) { var u = .3 + n * .15 + rnd() * .05, nx = x + dir * len * u, ny = yy - th * (1 - u * .6) + 2; el("path", { d: "M" + nx.toFixed(1) + " " + ny.toFixed(1) + "l" + (dir * 3) + " " + (-3.2), stroke: "#8fd0a8", "stroke-width": .9, "stroke-linecap": "round", opacity: .5, fill: "none" }, grp); } });
+          if (L[0] === 2) [-1, 1].forEach(function (dir) { var len = dir < 0 ? lL : lR; for (var n = 0; n < 3; n++) { var u = .3 + n * .22 + rnd() * .05, nx = x + dir * len * u, ny = yy - th * (1 - u * .6) + 2; el("path", { d: "M" + nx.toFixed(1) + " " + ny.toFixed(1) + "l" + (dir * 3) + " " + (-3.2), stroke: "#8fd0a8", "stroke-width": .9, "stroke-linecap": "round", opacity: .5, fill: "none" }, grp); } });
         }
       });
     });
@@ -177,12 +177,12 @@
     var id = opts.id || "t" + Math.random().toString(36).slice(2, 7);
     var GUT = opts.names ? 130 : 0;
     svg.setAttribute("viewBox", (-GUT) + " 0 " + (400 + 2 * GUT) + " 470");
-    svg.textContent = "";
+    svg.textContent = ""; if (opts.names) svg.style.overflow = "visible"; // the star is lowered in from above the tree
     defs(svg, id);
     drawTree(svg, id);
     var lg = el("g", { "class": "garland" }, svg);
     GARLANDS.forEach(function (g) { el("path", { d: "M" + g[0] + " " + g[1] + " Q200 " + (g[1] + 26 * g[4]) + " " + g[2] + " " + g[3], fill: "none", stroke: "#e9cf7a", "stroke-width": 1.4, opacity: .8 }, lg); });
-    var bulbs = BULBS.map(function (b) { var c = el("circle", { cx: b[0].toFixed(1), cy: b[1].toFixed(1), r: 3.4, fill: "#8b9a91", stroke: "#cfdad3", "stroke-width": .7, "class": "bulb" }, lg); c.style.animationDelay = b[3] + "s"; return c; });
+    var bulbs = BULBS.map(function (b) { var c = el("circle", { cx: b[0].toFixed(1), cy: b[1].toFixed(1), r: 3.4, fill: "#b8ad8c", stroke: "#e9dfc4", "stroke-width": .7, "class": "bulb" }, lg); c.style.animationDelay = b[3] + "s"; return c; });
     var tree = { svg: svg, id: id, opts: opts, star: el("g", {}, svg), lead: el("g", { "class": "leaders" }, svg), bb: el("g", {}, svg), labels: el("g", {}, svg), spots: el("g", {}, svg), fx: el("g", {}, svg), have: {}, pickOn: false, lit: 0, settle: {}, gut: GUT };
     trees.push(tree);
 
@@ -204,7 +204,7 @@
       el("polygon", { points: starPts(200, 52, 30, 13), fill: "none", stroke: "#c9962e", "stroke-width": 2.5, "stroke-dasharray": "5 4" }, tree.star).setAttribute("opacity", .6);
       shape.style.transformOrigin = "200px 52px"; shape.style.transformBox = "view-box";
       var a2 = shape.animate([
-        { transform: "translateY(-330px) rotate(-16deg)", opacity: 0, offset: 0 },
+        { transform: "translateY(-170px) rotate(-16deg)", opacity: 0, offset: 0 },
         { transform: "translateY(-120px) rotate(-8deg)", opacity: 1, offset: .12 },
         { transform: "translateY(7px) rotate(5deg)", opacity: 1, offset: .74 },
         { transform: "translateY(-2px) rotate(-2deg)", opacity: 1, offset: .88 },
@@ -218,7 +218,7 @@
       n = Math.max(0, Math.min(BULBS.length, n | 0));
       for (var i = 0; i < ORDER.length; i++) {
         var c = bulbs[ORDER[i]], on = i < n;
-        c.setAttribute("fill", on ? BULBS[ORDER[i]][2] : "#8b9a91");
+        c.setAttribute("fill", on ? BULBS[ORDER[i]][2] : "#b8ad8c");
         c.classList.toggle("on", on);
         if (on && i >= tree.lit && tree.lit > 0 && !still) burst(tree, BULBS[ORDER[i]][0], BULBS[ORDER[i]][1], 4, 10);
       }
@@ -308,7 +308,7 @@
         g.appendChild(sw);
         var tag = null, ld = null;
         if (opts.names) {
-          ld = el("path", { "class": "lead", fill: "none", stroke: "#8a7a52", "stroke-width": .6, opacity: .75 }, tree.lead); ld.style.display = "none";
+          ld = el("path", { "class": "lead", fill: "none", stroke: "#8a7a52", "stroke-width": .5, opacity: .5 }, tree.lead); ld.style.display = "none";
           tag = el("text", { "class": "tag" + (quiet ? " on" : ""), x: x, y: yy + DROP + R + 11, "text-anchor": "middle", "font-size": 9.5, "font-weight": 800, fill: "#2B2118", "paint-order": "stroke", stroke: "#fff8e8", "stroke-width": 3, "stroke-linejoin": "round" }, tree.labels); tag.textContent = b.nick;
         }
         var st = !!tree.settle[spot]; delete tree.settle[spot];

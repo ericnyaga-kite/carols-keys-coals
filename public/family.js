@@ -73,13 +73,13 @@
     list.forEach(function (n) {
       var row = Math.min(n.g, 5) - 1;
       n.x = cnt === 1 ? (X0 + X1) / 2 : X0 + pitch * (n.u + .5);
-      n.top = 112 + row * bh + 6; n.base = n.top + ho; n.l1 = n.base + 8 + fs; n.l2 = n.l1 + fs * 1.15; n.bot = (words(n.n).length > 1 ? n.l2 : n.l1) + 5;
+      n.top = 112 + row * bh + 14; n.base = n.top + ho; n.l1 = n.base + 8 + fs; n.l2 = n.l1 + fs * 1.15; n.bot = (words(n.n).length > 1 ? n.l2 : n.l1) + 5;
     });
     pg.list = list; pg.rows = rows; pg.bh = bh; pg.fs = fs; pg.ho = ho; pg.pitch = pitch; pg.cnt = cnt;
-    pg.edges = list.filter(function (n) { return n.p && list.indexOf(n.p) >= 0; }).map(function (n) {
-      var p = n.p, sx = p.x, sy = p.bot, ex = n.x, ey = n.top + ho * .1, same = Math.min(p.g, 5) === Math.min(n.g, 5), d;
+    pg.edges = list.filter(function (n) { return n.p && list.indexOf(n.p) >= 0 && Math.min(n.p.g, 5) !== Math.min(n.g, 5); }).map(function (n) {
+      var p = n.p, sx = p.x, sy = p.bot + 3, ex = n.x, ey = n.top - 2, same = Math.min(p.g, 5) === Math.min(n.g, 5), d;
       if (same) { var by = Math.max(p.bot, n.bot) + 12; d = "M" + sx + " " + sy + "C" + sx + " " + by + " " + ex + " " + by + " " + ex + " " + (n.bot); }
-      else { var gap = ey - sy; d = "M" + sx.toFixed(1) + " " + sy.toFixed(1) + "C" + sx.toFixed(1) + " " + (sy + gap * .55).toFixed(1) + " " + ex.toFixed(1) + " " + (ey - gap * .55).toFixed(1) + " " + ex.toFixed(1) + " " + ey.toFixed(1); }
+      else { var gap = ey - sy; d = "M" + sx.toFixed(1) + " " + sy.toFixed(1) + "C" + sx.toFixed(1) + " " + (sy + gap * .95).toFixed(1) + " " + ex.toFixed(1) + " " + (ey - gap * .95).toFixed(1) + " " + ex.toFixed(1) + " " + ey.toFixed(1); }
       return { from: p, to: n, d: d };
     });
   }
@@ -206,9 +206,9 @@
     var xs = chain.length === 3 ? [380, 800, 1220] : chain.length === 2 ? [560, 1040] : [800], layer = el("g", {}, svg), edges = el("g", {}, svg), fx = el("g", {}, svg);
     var objs = [];
     chain.forEach(function (n, i) {
-      var last = i === chain.length - 1, sc = last ? 2.3 : 1.7, gg = el("g", { transform: "translate(" + xs[i] + " 470) scale(" + sc + ")" }, layer), ob = A.object(gg, Math.min(n.g, 5), { live: !still });
+      var last = i === chain.length - 1, sc = last ? 2.0 : 1.8, gg = el("g", { transform: "translate(" + xs[i] + " 470) scale(" + sc + ")" }, layer), ob = A.object(gg, Math.min(n.g, 5), { live: !still });
       if (!still) gg.setAttribute("opacity", 0.0);
-      var nmEl = T(layer, xs[i], 530, n.n, last ? 46 : 40, INK, { "font-family": SERIF, opacity: still ? 1 : 0 }), gnEl = T(layer, xs[i], 572, gen(Math.min(n.g, 5)).name, 26, GOLDT, { opacity: still ? 1 : 0 });
+      var nmEl = T(layer, xs[i], 530, n.n, 42, INK, { "font-family": SERIF, opacity: still ? 1 : 0 }), gnEl = T(layer, xs[i], 572, gen(Math.min(n.g, 5)).name, 26, GOLDT, { opacity: still ? 1 : 0 });
       objs.push({ g: gg, ob: ob, nm: nmEl, gn: gnEl, last: last, x: xs[i] });
     });
     var cap = T(svg, 800, 636, chain.length === 3 ? node.n + "’s spark has travelled from phone to phone to phone." : chain.length === 2 ? chain[0].n + " passed the spark to " + node.n + "." : node.n + " lit the first spark.", 36, GREEN, { "font-family": SERIF, opacity: still ? 1 : 0 });
@@ -217,10 +217,10 @@
       if (q.last) { confetti(s, conf); fade(cap, 700); }
     }
     function link(i, done) {
-      var a = xs[i], b = xs[i + 1], path = el("path", { d: "M" + (a + 110) + " 410Q" + ((a + b) / 2) + " 290 " + (b - 110) + " 410", fill: "none", stroke: GOLD, "stroke-width": 7, "stroke-linecap": "round" }, edges);
+      var a = xs[i], b = xs[i + 1], path = el("path", { d: "M" + (a + 80) + " 400Q" + ((a + b) / 2) + " 290 " + (b - 80) + " 400", fill: "none", stroke: GOLD, "stroke-width": 7, "stroke-linecap": "round" }, edges);
       travel(s, fx, path, 900, done);
     }
-    if (still) { objs.forEach(function (q, i) { q.g.setAttribute("opacity", 1); if (i) el("path", { d: "M" + (xs[i - 1] + 110) + " 410Q" + ((xs[i - 1] + xs[i]) / 2) + " 290 " + (xs[i] - 110) + " 410", fill: "none", stroke: GOLD, "stroke-width": 7 }, edges); }); cap.setAttribute("opacity", 1); }
+    if (still) { objs.forEach(function (q, i) { q.g.setAttribute("opacity", 1); if (i) el("path", { d: "M" + (xs[i - 1] + 80) + " 400Q" + ((xs[i - 1] + xs[i]) / 2) + " 290 " + (xs[i] - 80) + " 400", fill: "none", stroke: GOLD, "stroke-width": 7 }, edges); }); cap.setAttribute("opacity", 1); }
     else { s.later(function () { light(0); (function next(i) { if (i >= objs.length) return; s.later(function () { link(i - 1, function () { light(i); next(i + 1); }); }, 500); })(1); }, 500); if (objs.length === 1) s.later(function () { light(0); }, 500); }
     s.duration = still ? 8000 : 11000;
     return s;
