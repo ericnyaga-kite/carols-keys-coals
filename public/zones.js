@@ -31,8 +31,8 @@
     { icon: "🎁", line: "And a happy New Year" },
     { icon: "⛄", line: "Good tidings we bring" },
     { icon: "🦌", line: "To you and your kin" },
-    { icon: "🍮", line: "Now bring us some figgy pudding" },
-    { icon: "🕯️", line: "And we won’t go until we’ve got some" }
+    { icon: "🍮", line: "Oh, bring us some figgy pudding" },
+    { icon: "🕯️", line: "We won’t go until we get some" }
   ];
 
   var PIANO_FACTS = [
