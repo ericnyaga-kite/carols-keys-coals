@@ -114,6 +114,16 @@
     <p class="formmsg" id="hangMsg" role="status" aria-live="polite"></p>
     <div class="treebox"><svg id="pTree" role="img" aria-label="The family tree"></svg></div>
 
+    <div class="card keeptree" id="keepTree">
+      <h3>Keep our tree</h3>
+      <p>Save a picture of the tree with every bauble and nickname. Yours are ringed in gold.</p>
+      <label for="familyName">Add your family name to your picture <span class="opt">(optional, stays on this phone)</span></label>
+      <input id="familyName" maxlength="40" autocomplete="off" placeholder="The Kyaka family">
+      <button type="button" id="treeSave">Save our tree picture</button>
+      <p class="formmsg" id="treeSaveMsg" role="status" aria-live="polite"></p>
+      <p class="fine">The live tree is cleared at midnight, so save yours before then.</p>
+    </div>
+
     <div class="card passon" id="passon" hidden>
       <h3>Pass it on</h3>
       <p>Let someone scan this to join. You earn a bauble for each new phone.</p>

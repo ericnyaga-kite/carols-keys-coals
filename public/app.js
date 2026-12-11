@@ -12,7 +12,7 @@ var store = {
 
 /* ---------- nothing kept past the day ---------- */
 function todayKey() { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
-var PERSONAL = ["ckc-cheers", "ckc-outbox", "ckc-seen", "ckc-voted", "ckc-host", "ckc-day", "ckc-install", "ckc-welcomed", "ckc-cid", "ckc-team", "ckc-claps", "ckc-name"];
+var PERSONAL = ["ckc-cheers", "ckc-outbox", "ckc-seen", "ckc-family", "ckc-voted", "ckc-host", "ckc-day", "ckc-install", "ckc-welcomed", "ckc-cid", "ckc-team", "ckc-claps", "ckc-name"];
 (function cleanup() {
   var day = store.get("ckc-day"), t = todayKey();
   if (t > C.EVENT_DAY || (day && day !== t)) PERSONAL.forEach(store.del);
@@ -634,6 +634,30 @@ $("keepCopy").addEventListener("click", function () {
     try { document.execCommand("copy"); ok(); } catch (e) { formMsg("keepMsg", "Couldn’t copy. Try Save as picture.", true); }
     ta.remove();
   }
+});
+function saveImage(blob, file, title, msgId, okText) {
+  if (navigator.canShare && window.File) {
+    var f = new File([blob], file, { type: "image/png" });
+    if (navigator.canShare({ files: [f] })) {
+      navigator.share({ files: [f], title: title }).then(function () { formMsg(msgId, okText); }, function (e) { if (e && e.name !== "AbortError") dl(); });
+      return;
+    }
+  }
+  dl();
+  function dl() {
+    var url = URL.createObjectURL(blob), a = el("a"); a.href = url; a.download = file; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    formMsg(msgId, "Picture saved to your downloads.");
+  }
+}
+$("familyName").value = store.get("ckc-family") || "";
+$("familyName").addEventListener("input", function () { var v = $("familyName").value.trim(); if (v) store.set("ckc-family", v); else store.del("ckc-family"); });
+$("treeSave").addEventListener("click", function () {
+  var b = $("treeSave"); b.disabled = true; formMsg("treeSaveMsg", "Making your picture…");
+  CKCTree.picture(S, { mine: ME ? ME.nick : "", family: $("familyName").value.trim() }).then(function (blob) {
+    b.disabled = false; formMsg("treeSaveMsg", "");
+    saveImage(blob, "Carols-Keys-Coals-tree.png", "Our Carols, Keys & Coals tree", "treeSaveMsg", "Saved. Merry Christmas!");
+  }, function () { b.disabled = false; formMsg("treeSaveMsg", "Couldn’t make the picture. Take a screenshot of the TV instead.", true); });
 });
 $("keepSave").addEventListener("click", function () {
   var i = keepSel, name = PERF[i].name;

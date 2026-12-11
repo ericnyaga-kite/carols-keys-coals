@@ -127,6 +127,13 @@
     fetch("/api/host/star", { method: "POST", headers: { "Content-Type": "application/json", "X-Host-Key": KEY }, body: "{}", credentials: "same-origin" });
   });
 
+  $("tvSave").addEventListener("click", function () {
+    CKCTree.picture(S, {}).then(function (blob) {
+      var url = URL.createObjectURL(blob), a = el("a"); a.href = url; a.download = "Carols-Keys-Coals-tree.png"; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    });
+  });
+
   /* ---------- join QR (credits nobody: the TV is the root of the spark) ---------- */
   var qrExp = 0, qrSkew = 0, qrT = null;
   function drawQr(url) {

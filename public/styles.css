@@ -324,3 +324,7 @@ svg.cheer .bulb.on{animation-duration:.45s}
 .rvcard p{margin:.4rem 0;white-space:pre-line}
 .rvsecret{font-family:var(--sans);font-weight:700;color:var(--green);background:#E3F0E6;border-radius:8px;padding:.6rem}
 .rvcard button{width:100%;margin-top:.8rem}
+.keeptree{padding:1rem;margin:1rem 0;display:grid;gap:.4rem}
+.keeptree h3{font-size:1.35rem}
+.keeptree p{margin:0}
+.keeptree label{font-family:var(--sans);font-weight:700;font-size:.9rem;color:var(--green);margin-top:.3rem}
