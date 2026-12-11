@@ -1,6 +1,6 @@
 # Deploy Carols, Keys & Coals (for the Claude Code chat on Eric's computer)
 
-**Release to deploy: READY TO DEPLOY.** Branch `claude/release-12dec` at `d8a07a9` (Update ready pill, host announcement, festive bauble tab bar, family-sheet lyrics, diagnostics fixes; cache `ckc-v15`). Smoke test: all checks pass on `wrangler dev` and `server.js`, 11 Dec.
+**Release to deploy: READY TO DEPLOY.** Branch `claude/release-12dec` at `078b45c` (Host sign in, host announcement, Update ready pill, festive bauble tab bar, family-sheet lyrics, diagnostics fixes; cache `ckc-v16`). Smoke test: all checks pass on `wrangler dev` and `server.js`, 11 Dec. Secrets PASSCODE and HOST_KEY are already live on the Worker; `npx wrangler deploy` keeps them, so do not re-enter them or add them to `[vars]`.
 
 Run from an up-to-date `main`. Hosting: Cloudflare Workers at an unlisted workers.dev address (agreed with Eric).
 Deploy main to Cloudflare Workers from this computer. Check with Eric before each step that changes anything.
@@ -45,3 +45,9 @@ Every change bumps `VERSION` in `public/sw.js`. After a `wrangler deploy`:
 
 ## Host announcement (from ckc-v15)
 Host controls, "Announcement" fold: type up to 160 characters, tap Send. It appears as a small card under the ribbon on every open phone and as a banner on the TV. Guests can dismiss it; phones that join later see it until you tap Clear. Needs the host key. No push notifications.
+
+## Host sign in (from ckc-v16)
+- **Gate page:** a quiet "Host sign in" link under the passcode box. Family passcode plus host key (masked, Show toggle, password managers can save it). A wrong key says so and never lets the phone in as a guest.
+- **Inside the app (including the installed app):** More tab, bottom: "Host sign in" asks for the host key only. When on, it shows "Host mode is on for this phone" with Leave host mode (also still in the host panel on Now).
+- **TV page:** "Host sign in" / "Leave host mode" text link at the right of the footer.
+- The old `#host=KEY` links still work. Same server checks: wrong keys are paused after 20 a minute from one address.
