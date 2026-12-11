@@ -219,7 +219,7 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   await a.waitForSelector("#notice:not([hidden])", { timeout: 8000 }).then(() => check(true, "announcement pops up on an open phone"), () => check(false, "announcement on phone"));
   check((await a.textContent("#noticeText")).startsWith("<b>Food</b>") && !(await a.$("#noticeText b")), "announcement text is shown as text, never as HTML");
   await tv.waitForSelector("#tvNotice:not([hidden])", { timeout: 8000 }).then(() => check(true, "announcement shows on the TV"), () => check(false, "announcement on TV"));
-  await shot(tv, "tv-notice"); await shot(a, "phone-notice");
+  await a.waitForTimeout(900); await shot(tv, "tv-notice"); await shot(a, "phone-notice");
   await a.click("#noticeX");
   check(await a.isHidden("#notice"), "a guest can dismiss it");
   await a.reload(); await a.waitForTimeout(1500);
