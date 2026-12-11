@@ -1,6 +1,8 @@
 # Deploy Carols, Keys & Coals (for the Claude Code chat on Eric's computer)
 
-**Release to deploy: READY TO DEPLOY.** Branch `claude/release-12dec` at `59332c7` (cache `ckc-v24`): every screen now follows the programme's date and times (no "Now playing" before Saturday; the host's Start before the day is a practice on their phone only), plus a clearer host card (status, confirm Start, Stop, last changed) and host spacing. One new plain var, `EVENT_DAY = "2026-12-12"`, is in wrangler.toml. Includes everything in ckc-v23, v22 and v21. If ckc-v21 is not live yet, do step 4a (create the `ckc-photos` bucket) first. All suites pass on `wrangler dev` and `server.js`, including the new dates test. Secrets are already live; do not re-enter them.
+**Release to deploy: READY TO DEPLOY.** Branch `claude/release-12dec` at `d169ee2` (cache `ckc-v25`): host sign-in on its own screen (More > Hosts: sign in), a "Host mode is on" bar with Leave host mode and the host key status at the top of the Host tab, Wipe everything alone in its own red tile, and the 5-inch phone layout batch (Thanks fits one screen, compact Now header, Cheer pinned while live, photo shortcut, team buttons 2 x 2 with Team scores, larger TV, light tablets with a staff fold). Includes ckc-v24 (programme date and times; plain var `EVENT_DAY = "2026-12-12"` in wrangler.toml) and everything before. If ckc-v21 is not live yet, do step 4a (create the `ckc-photos` bucket) first. All suites pass on `wrangler dev` and `server.js`. Secrets are already live; do not re-enter them.
+
+Host playbook for the hosts (matches ckc-v25, no passcode or key in it): https://claude.ai/artifact/ESt7xXKCvsS2nGFXJPDBEd
 
 Run from an up-to-date `main`. Hosting: Cloudflare Workers at an unlisted workers.dev address (agreed with Eric).
 Deploy main to Cloudflare Workers from this computer. Check with Eric before each step that changes anything.
@@ -112,6 +114,17 @@ Each game page was driven with a pretend JasTap UHF reader (the same `window.Jas
 - No reader: every game has big on-screen buttons, and zones have a number pad.
 - No Wi-Fi: the games keep working on the tablet; cheers and quest progress send when it is back; zone surprises show on the tablet.
 - A tablet shows the passcode screen: sign in again with the passcode and Host sign in.
+
+## Host placement and 5-inch phones (ckc-v25)
+
+- Host sign in moved off More > Thanks. Guests see a quiet "Hosts: sign in" link at the top right of More; it opens Host sign in on its own screen. The gate links (`/gate#host-sign-in`, `/screen.html#host-sign-in`, `/games/index.html#host-sign-in`) still work and were checked.
+- Signed in: the Host tab opens with "Host mode is on for this phone", the host key status (accepted, not accepted, or no connection), and Leave host mode (two taps).
+- Wipe everything is alone in a red tile at the bottom of the Host tab, away from Leave and Stop. The old "Back to the start of the programme" button is gone (Stop on the run-of-show card does it).
+- 360x560 and 360x640: Thanks fits one screen (names 4 + 3); the Now masthead is slim on short screens so Let's go shows; while the recital is live, Cheer is a 56px bar pinned above the tabs on Now only, with the count inside; Take a photo shortcut on Now; team buttons 2 x 2 (4 across from 420px) with Team scores under Play > My team; Spark spreaders moved to Tree > Invite someone.
+- One name for the team board: "Team scores" on phones, the TV and the host tile.
+- TV: bigger panel text; operator buttons are faint until the screen is touched or the mouse moves.
+- Tablets: light theme on the menu and every game; sticker test, reader settings and Forget all stickers sit in a closed "Staff only" fold.
+- New test `test/small.cjs`. Before/after shots: project files `carols/v25/`.
 
 ## The programme's date and times lead (ckc-v24)
 
