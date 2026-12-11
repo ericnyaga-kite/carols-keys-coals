@@ -302,6 +302,20 @@
       <img class="foot-art" src="/art/piano-grill-t.png" width="312" height="188" alt="">
       <p class="signoff">Merry Christmas from the Kyakas!</p>
     </section>
+    <details class="hostsign" id="hostSign">
+      <summary>Host sign in</summary>
+      <form id="hostSignForm" class="card form" method="post" action="/">
+        <input class="vh" type="text" name="username" autocomplete="username" value="Carols host" readonly tabindex="-1" aria-hidden="true">
+        <label for="hsKey">Host key</label>
+        <div class="keyrow">
+          <input id="hsKey" name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+          <button type="button" class="alt small showkey" data-for="hsKey" aria-pressed="false">Show</button>
+        </div>
+        <button type="submit">Sign in as host</button>
+        <p class="formmsg" id="hsMsg" role="status" aria-live="polite"></p>
+      </form>
+    </details>
+    <p class="hoston" id="hostOn" hidden>Host mode is on for this phone. <button type="button" class="link" id="hostOff2">Leave host mode</button></p>
     <p class="row center"><button type="button" class="alt small" id="installAgain">Add to Home Screen steps</button></p>
     <footer>Carols, Keys &amp; Coals &middot; 12 December 2026<br>Facts checked against public hymn and music references. No tracking. No real names: everyone is a festive nickname, and everything shared here is cleared at the end of the day.</footer>
   </section>

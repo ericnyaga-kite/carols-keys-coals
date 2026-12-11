@@ -120,3 +120,14 @@ svg.sparkling .glow.on{animation:spk 1.1s ease-out infinite}
 @keyframes tvn{from{opacity:0;transform:translate(-50%,2vh)}to{opacity:1;transform:translate(-50%,0)}}
 @media (prefers-reduced-motion:reduce){.tvnotice.in{animation:none}}
 .tvnotice .lbl{white-space:nowrap}
+
+/* Host sign in / Leave host mode: a quiet text link in the footer */
+.foot .tvlink{background:transparent;border-color:transparent;color:var(--muted);font-weight:600;text-decoration:underline;text-underline-offset:.3vh;font-size:1.8vh}
+.vh{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);border:0;white-space:nowrap}
+.tvhostform{display:grid;gap:1.2vh;width:min(56vw,760px);text-align:left}
+.tvhostform label{font-family:var(--sans);font-weight:700;font-size:2.2vh;color:var(--green)}
+.tvhostform input{font:inherit;font-size:2.6vh;padding:1vh 1vw;border:.2vh solid var(--line);border-radius:.8vh;background:#fff;color:var(--ink);min-width:0;flex:1}
+.tvhostform input:focus{border-color:var(--green);outline:.3vh solid var(--gold)}
+.tvhostform .keyrow{display:flex;gap:1vw}
+.tvhmsg{margin:0;min-height:2.6vh;font-family:var(--sans);font-size:2vh;color:var(--red)}
+.tvhrow{display:flex;gap:1vw;justify-content:flex-end}

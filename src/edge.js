@@ -92,6 +92,13 @@ export async function edge(request, env, io) {
     let body = null; try { body = await request.json(); } catch (e) {}
     const given = normalisePasscode(body && body.passcode);
     if (!env.PASSCODE || !safeEqual(given, normalisePasscode(env.PASSCODE))) { noteFail("pass", io.ip || "?"); return json(403, { error: "passcode" }); }
+    // "Host sign in" on the gate: a wrong host key is an error, never a quiet guest join.
+    if (body && body.as === "host") {
+      if (!env.HOST_KEY || !safeEqual(String(body.host || ""), String(env.HOST_KEY))) {
+        if (failCount("host", io.ip || "?") >= 20) return json(429, { error: "slow down" });
+        noteFail("host", io.ip || "?"); return json(403, { error: "host key" });
+      }
+    }
     // Host devices (the TV, the host's phone) get a gate pass but are not counted as guests.
     if (body && body.host && !(env.HOST_KEY && safeEqual(String(body.host), String(env.HOST_KEY)))) noteFail("host", io.ip || "?");
     if (body && body.host && env.HOST_KEY && safeEqual(String(body.host), String(env.HOST_KEY))) {

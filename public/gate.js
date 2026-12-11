@@ -24,7 +24,32 @@
         msg.textContent = r.status === 429 ? "Too many tries. Wait a minute and try again." : "That passcode didn’t work. Check with the hosts.";
       }, function () { msg.classList.add("err"); msg.textContent = "No connection. Try again in a moment."; });
   }
+  /* Host sign in: passcode + host key, a wrong key is an error (never a quiet guest join) */
+  var hf = document.getElementById("hostForm"), hmsg = document.getElementById("hmsg");
+  document.querySelectorAll(".showkey").forEach(function (b) {
+    b.addEventListener("click", function () { var i = document.getElementById(b.getAttribute("data-for")); var on = i.type === "password"; i.type = on ? "text" : "password"; b.textContent = on ? "Hide" : "Show"; b.setAttribute("aria-pressed", on ? "true" : "false"); });
+  });
+  hf.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var pc = document.getElementById("hcode").value, k = document.getElementById("hkey").value.trim();
+    if (!pc.trim() || !k) return;
+    hmsg.textContent = "Checking…"; hmsg.classList.remove("err");
+    fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ passcode: pc, host: k, as: "host" }), credentials: "same-origin" })
+      .then(function (r) {
+        if (r.ok) {
+          try { localStorage.setItem("ckc-host", k); } catch (x) {}
+          var path = /^\/(gate(\.html)?)?$/.test(location.pathname) ? "/" : location.pathname;
+          history.replaceState(null, "", path + (path === "/" ? "#now" : ""));
+          location.reload(); return;
+        }
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          hmsg.classList.add("err");
+          hmsg.textContent = r.status === 429 ? "Too many tries. Wait a minute and try again." : j.error === "host key" ? "That host key didn’t work." : "That passcode didn’t work.";
+        });
+      }, function () { hmsg.classList.add("err"); hmsg.textContent = "No connection. Try again in a moment."; });
+  });
+  if (/^#host-sign-in/.test(hash)) { document.getElementById("hostSign").open = true; document.getElementById("hcode").focus(); }
   f.addEventListener("submit", function (e) { e.preventDefault(); if (code.value.trim()) go(code.value); });
   var c = param("code");
-  if (c) { code.value = c; go(c); } else code.focus();
+  if (c) { code.value = c; go(c); } else if (!/^#host-sign-in/.test(hash)) code.focus();
 })();

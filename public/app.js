@@ -559,7 +559,7 @@ if (hm) {
     function (e) { if (isNetErr(e)) { store.set("ckc-host", k); showHost(); } else { hostKey = ""; toast("That host link didn’t work."); } });
 }
 function isHost() { return !!hostKey && !!store.get("ckc-host"); }
-function showHost() { $("host").hidden = !isHost(); renderWall(); renderNotes(); renderHostGames(); if (isHost()) loadDoor(); }
+function showHost() { $("host").hidden = !isHost(); $("hostSign").hidden = isHost(); $("hostOn").hidden = !isHost(); renderWall(); renderNotes(); renderHostGames(); if (isHost()) loadDoor(); }
 function hostAct(path, body) { return post(path, body, true).catch(function (e) { toast(e.status === 403 ? "Host key not accepted." : "Couldn’t reach the server."); }); }
 var nowBusyUntil = 0;
 function setNow(v) {
@@ -593,7 +593,25 @@ function loadDoor() {
 $("doorOpen").addEventListener("click", function () { door({ minutes: 15 }); });
 $("doorClose").addEventListener("click", function () { door({ minutes: 0 }); });
 setInterval(function () { if (isHost() && doorUntil) renderDoor(); }, 10000);
-$("hostOff").addEventListener("click", function () { store.del("ckc-host"); hostKey = ""; showHost(); toast("Host mode is off on this phone."); });
+function leaveHost() { store.del("ckc-host"); hostKey = ""; showHost(); toast("Host mode is off on this phone."); }
+$("hostOff").addEventListener("click", leaveHost);
+$("hostOff2").addEventListener("click", leaveHost);
+/* Host sign in on the More tab: already in as a guest, so only the host key is asked for */
+document.querySelectorAll(".showkey").forEach(function (b) {
+  b.addEventListener("click", function () { var i = $(b.getAttribute("data-for")); var on = i.type === "password"; i.type = on ? "text" : "password"; b.textContent = on ? "Hide" : "Show"; b.setAttribute("aria-pressed", on ? "true" : "false"); });
+});
+$("hostSignForm").addEventListener("submit", function (e) {
+  e.preventDefault();
+  var k = $("hsKey").value.trim(); if (!k) return;
+  var before = hostKey; hostKey = k; formMsg("hsMsg", "Checking…");
+  post("/api/host/check", {}, true).then(function () {
+    store.set("ckc-host", k); $("hsKey").value = ""; $("hostSign").open = false; formMsg("hsMsg", "");
+    showHost(); toast("Host mode is on for this phone. The host controls are on the Now tab.");
+  }, function (err) {
+    hostKey = before;
+    formMsg("hsMsg", err.status === 429 ? "Too many tries. Wait a minute and try again." : err.status === 403 ? "That host key didn’t work." : "Couldn’t reach the server. Try again.", true);
+  });
+});
 var wipeArmed = false;
 $("hostWipe").addEventListener("click", function () {
   if (!wipeArmed) { wipeArmed = true; $("hostWipe").textContent = "Tap again to wipe everything"; setTimeout(function () { wipeArmed = false; $("hostWipe").textContent = "Wipe everything (start the day again)"; }, 4000); return; }

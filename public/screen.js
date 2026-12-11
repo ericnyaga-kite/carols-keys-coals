@@ -11,6 +11,24 @@
   var KEY = ""; try { KEY = localStorage.getItem("ckc-host") || ""; } catch (e) {}
   if (KEY) $("hostKeys").hidden = false;
 
+  /* ---------- Host sign in / Leave host mode (same server check as the phones) ---------- */
+  $("tvHostBtn").textContent = KEY ? "Leave host mode" : "Host sign in";
+  $("tvHostBtn").addEventListener("click", function () {
+    if (KEY) { try { localStorage.removeItem("ckc-host"); } catch (e) {} location.reload(); return; }
+    $("tvHostMsg").textContent = ""; $("tvHost").hidden = false; $("tvKey").focus();
+  });
+  $("tvHostCancel").addEventListener("click", function () { $("tvHost").hidden = true; $("tvKey").value = ""; });
+  $("tvShow").addEventListener("click", function () { var i = $("tvKey"), on = i.type === "password"; i.type = on ? "text" : "password"; this.textContent = on ? "Hide" : "Show"; this.setAttribute("aria-pressed", on ? "true" : "false"); });
+  $("tvHostForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var k = $("tvKey").value.trim(); if (!k) return;
+    $("tvHostMsg").textContent = "Checking…";
+    fetch("/api/host/check", { method: "POST", headers: { "Content-Type": "application/json", "X-Host-Key": k }, body: "{}", credentials: "same-origin" }).then(function (r) {
+      if (r.ok) { try { localStorage.setItem("ckc-host", k); } catch (x) {} location.reload(); return; }
+      $("tvHostMsg").textContent = r.status === 429 ? "Too many tries. Wait a minute and try again." : "That host key didn’t work.";
+    }, function () { $("tvHostMsg").textContent = "No connection. Try again in a moment."; });
+  });
+
   var S = { now: -1, cheers: 0, teams: null, moment: null, tree: {}, spark: {}, chain: [], leaders: [], guests: 0, star: null, family: [] };
   function ico(kind, px, team) { return CKCTree.icon(kind, px, team); }
   function setBtn(b, kind, text) { b.textContent = ""; b.appendChild(ico(kind, 18)); b.appendChild(document.createTextNode(text)); }

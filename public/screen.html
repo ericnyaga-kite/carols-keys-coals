@@ -63,12 +63,27 @@
     <span class="pips" id="pips" aria-hidden="true"></span>
     <button type="button" class="sound" id="soundBtn">Turn on the chimes</button>
     <span class="hostkeys" id="hostKeys" hidden><button type="button" id="tvSave">Save tree picture</button> <button type="button" id="starBtn">Star draw</button></span>
+    <button type="button" class="tvlink" id="tvHostBtn">Host sign in</button>
   </footer>
 </div>
 
 <div class="tvnotice" id="tvNotice" hidden role="status" aria-live="polite">
   <span class="lbl">From the hosts</span>
   <b id="tvNoticeText"></b>
+</div>
+
+<div class="overlay" id="tvHost" hidden>
+  <form class="mcard tvhostform" id="tvHostForm" method="post" action="/screen.html">
+    <span class="lbl">Host sign in</span>
+    <input class="vh" type="text" name="username" autocomplete="username" value="Carols host" readonly tabindex="-1" aria-hidden="true">
+    <label for="tvKey">Host key</label>
+    <div class="keyrow">
+      <input id="tvKey" name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+      <button type="button" class="showkey" id="tvShow" aria-pressed="false">Show</button>
+    </div>
+    <p class="tvhmsg" id="tvHostMsg" role="status" aria-live="polite"></p>
+    <div class="tvhrow"><button type="button" id="tvHostCancel">Cancel</button> <button type="submit" class="sound">Sign in as host</button></div>
+  </form>
 </div>
 
 <div class="overlay" id="moment" hidden>

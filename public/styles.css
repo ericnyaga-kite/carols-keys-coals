@@ -511,3 +511,15 @@ body{padding-bottom:calc(var(--tabh) + env(safe-area-inset-bottom,0px) + 2.2rem)
 .notice .nbell{flex:none;width:24px;height:24px;margin-top:.15rem;fill:#D4A23A;stroke:#8E1B24;stroke-width:1.4;stroke-linejoin:round}
 .notice .link{flex:none;font-size:1.1rem;color:var(--muted);min-width:44px;text-decoration:none}
 @media (prefers-reduced-motion:reduce){.notice.in{animation:none}}
+
+/* Host sign in: discreet, on the gate, the More tab and the TV */
+.vh{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);border:0;white-space:nowrap}
+.keyrow{display:flex;gap:.5rem;align-items:stretch}
+.keyrow input{flex:1;min-width:0}
+.keyrow .showkey{margin-top:0;flex:none;min-width:4.4rem}
+.hostsign{margin:.4rem auto 0;max-width:30rem;text-align:left}
+.hostsign>summary{list-style:none;cursor:pointer;font-family:var(--sans);font-size:.85rem;font-weight:600;color:var(--muted);text-decoration:underline;text-underline-offset:3px;min-height:44px;display:flex;align-items:center;justify-content:center}
+.hostsign>summary::-webkit-details-marker{display:none}
+.hostsign[open]>summary{color:var(--green)}
+.hostsign .form{margin-top:.2rem}
+.hoston{font-family:var(--sans);font-size:.85rem;color:var(--muted);text-align:center;margin:.4rem 0 0}
