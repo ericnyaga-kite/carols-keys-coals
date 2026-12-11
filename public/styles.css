@@ -1,8 +1,8 @@
 /* Light theme only. One narrow column like a folded programme; sticky 'playing now' ribbon; sections divided by gold rules. */
 :root{
   color-scheme:light;
-  --paper:#F8F1E0; --card:#FFFAEE; --ink:#2B2118; --muted:#5E5242;
-  --red:#7E1717; --green:#1F4D36; --gold:#B8872B; --gold-text:#7A5710; --line:#DCCBA0;
+  --paper:#F6F5F1; --card:#FCFBF8; --ink:#2B2118; --muted:#5A5246;
+  --red:#8A1B1F; --green:#25583C; --gold:#C09A45; --gold-text:#7A5710; --gold-soft:#D4B46A; --line:#DDD3B8;
   --serif:Georgia,"Iowan Old Style","Palatino Linotype",Palatino,"Times New Roman",serif;
   --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   --lyric:1.3rem;
@@ -27,20 +27,37 @@ a{color:var(--green)}
 .ribbon .label{color:#E9C76F;white-space:nowrap}
 .ribbon strong{font-size:1.1rem;font-weight:700;min-width:0;overflow-wrap:anywhere}
 .ribbon .go{margin-left:auto;font-family:var(--sans);font-size:.85rem;color:#FFF6DC;white-space:nowrap;padding:.6rem 0}
-.conn{font-family:var(--sans);font-size:.8rem;text-align:center;color:var(--muted);background:#F1E6C8;border:1px solid var(--line);border-top:0;
+.conn{font-family:var(--sans);font-size:.8rem;text-align:center;color:var(--muted);background:#EFEBDD;border:1px solid var(--line);border-top:0;
   border-radius:0 0 6px 6px;padding:.35rem .6rem}
 
 header{text-align:center;padding:2rem 0 1.5rem}
 header .label{display:block;margin-bottom:.6rem}
-h1{font-size:2.5rem;letter-spacing:-.01em}
-.sub{margin:.7rem auto 0;color:var(--muted);font-style:italic}
+h1{font-size:2.5rem}
+.sub{margin:.7rem auto 0;color:var(--gold-text);font-style:italic}
 .rule{border:0;height:0;border-top:1px solid var(--gold);margin:1.4rem auto;width:6rem}
+
+/* invite look: garland, red title with a soft gold offset shadow, gold italic subtitle, thin double frame */
+body::after{content:"";position:fixed;inset:7px;border:1.5px solid var(--green);z-index:5;pointer-events:none;
+  box-shadow:inset 0 0 0 4px var(--paper),inset 0 0 0 5px var(--gold)}
+.garland{display:block;width:min(100%,25rem);height:auto;margin:0 auto .5rem}
+.masthead{text-align:center;padding:1.6rem 0 .4rem}
+.masthead h1,.gate h1{font-size:clamp(1.7rem,8.4vw,2.6rem);text-transform:uppercase;letter-spacing:.05em;line-height:1.12;
+  text-shadow:2px 2px 0 var(--gold-soft)}
+.masthead .sub,.gate .sub{font-size:1.15rem;margin-top:.8rem}
+.masthead .label{margin-top:.9rem;margin-bottom:0}
+.orn{display:flex;align-items:center;gap:.5rem;margin:1.1rem 0 .2rem;color:var(--gold)}
+.orn::before,.orn::after{content:"";flex:1;height:5px;border-top:2px solid var(--green);border-bottom:0;
+  background:linear-gradient(var(--gold),var(--gold)) 18% 100%/82% 2px no-repeat}
+.orn::after{background-position:82% 100%}
+.orn img{display:block;height:2.6rem;width:auto}
+.foot-art{display:block;width:min(70%,14rem);height:auto;margin:0 auto .5rem}
+.greet{font-family:var(--serif);font-style:italic;font-size:1.15rem;color:var(--red);margin:.2rem 0 1rem}
 .jump{display:flex;flex-wrap:wrap;justify-content:center;gap:.4rem .5rem;font-family:var(--sans);font-size:.88rem}
 .jump a{display:inline-flex;align-items:center;min-height:40px;padding:0 .75rem;border:1px solid var(--line);border-radius:99px;background:var(--card);text-decoration:none;font-weight:600}
 
 section{padding:1.6rem 0;border-top:2px solid var(--gold)}
 section.first{border-top:0;padding-top:0}
-section>h2{font-size:1.65rem;margin-bottom:.35rem}
+section>h2{font-size:1.65rem;margin-bottom:.35rem;color:var(--green)}
 .intro{color:var(--muted);margin:0 0 1rem}
 .card{background:var(--card);border:1px solid var(--line);border-radius:6px}
 
@@ -164,11 +181,13 @@ footer{text-align:center;font-family:var(--sans);font-size:.78rem;color:var(--mu
 .toast{position:fixed;left:50%;bottom:calc(1rem + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:40;max-width:min(30rem,calc(100% - 2rem));
   background:var(--ink);color:#FFF6DC;font-family:var(--sans);font-size:.92rem;padding:.7rem 1rem;border-radius:6px;box-shadow:0 4px 18px rgba(0,0,0,.2)}
 
-@media (max-width:380px){h1{font-size:2.1rem}.day li{grid-template-columns:4.4rem minmax(0,1fr)}.carol .body{font-size:calc(var(--lyric)*.95)}.clap{min-width:7.5rem}}
+@media (max-width:380px){h1{font-size:1.9rem}.day li{grid-template-columns:4.4rem minmax(0,1fr)}.carol .body{font-size:calc(var(--lyric)*.95)}.clap{min-width:7.5rem}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
 /* passcode gate */
-.gate{padding-top:2rem}
+.gate{padding-top:1.6rem;text-align:center}
+.gate header{padding-top:.5rem}
+.gate .form{text-align:left}
 .center{text-align:center}
 
 /* play-along card (pops up under the ribbon while a question is open) */

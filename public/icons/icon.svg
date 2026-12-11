@@ -1,12 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#1F4D36"/>
-  <rect x="40" y="40" width="432" height="432" rx="28" fill="#F8F1E0"/>
-  <rect x="40" y="40" width="432" height="432" rx="28" fill="none" stroke="#B8872B" stroke-width="10"/>
-  <g transform="translate(96 250)">
-    <rect width="320" height="150" rx="10" fill="#FFFAEE" stroke="#2B2118" stroke-width="8"/>
-    <g stroke="#2B2118" stroke-width="5"><path d="M64 0v150M128 0v150M192 0v150M256 0v150"/></g>
-    <g fill="#2B2118"><rect x="44" y="0" width="38" height="92" rx="4"/><rect x="108" y="0" width="38" height="92" rx="4"/><rect x="172" y="0" width="38" height="92" rx="4"/><rect x="236" y="0" width="38" height="92" rx="4"/></g>
-  </g>
-  <path d="M256 92l16 34 37 5-27 26 7 37-33-18-33 18 7-37-27-26 37-5z" fill="#B8872B"/>
-  <text x="256" y="236" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="44" fill="#7E1717">Carols &amp; Keys</text>
+  <rect width="512" height="512" fill="#F6F5F1"/>
+  <rect x="14" y="14" width="484" height="484" rx="64" fill="none" stroke="#B8872B" stroke-width="14"/>
+  <path d="M256.0 322.0 Q238.3 313.7 190.0 324.9 Q190.1 276.4 122.2 281.0 Q137.2 219.0 81.2 213.0 Q90.7 155.9 55.7 130.9 Q58.9 107.9 47.2 90.1 Q59.6 99.2 86.9 102.8 Q104.1 135.8 165.9 136.7 Q162.0 188.7 229.2 184.6 Q213.5 247.2 265.8 256.7 Q245.6 299.0 256.0 322.0Z" fill="#2F6B47" stroke="#1F4D36" stroke-width="9" stroke-linejoin="round"/><path d="M249.3 314.6 L79.3 125.8" stroke="#A9CBAF" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M256.0 322.0 Q262.4 303.5 246.2 256.7 Q294.5 251.7 282.8 184.6 Q346.0 193.1 346.1 136.7 Q403.9 140.3 425.1 102.8 Q448.4 103.6 464.8 90.1 Q457.1 103.4 456.3 130.9 Q425.3 151.5 430.8 213.0 Q378.8 214.6 389.8 281.0 Q325.9 271.9 322.0 324.9 Q277.7 309.3 256.0 322.0Z" fill="#2F6B47" stroke="#1F4D36" stroke-width="9" stroke-linejoin="round"/><path d="M262.7 314.6 L432.7 125.8" stroke="#A9CBAF" stroke-width="7" stroke-linecap="round" fill="none"/>
+  <circle cx="226" cy="338" r="34" fill="#B3262B" stroke="#7E1717" stroke-width="8"/><circle cx="216" cy="327" r="8" fill="#F2B8B4"/><circle cx="286" cy="338" r="34" fill="#B3262B" stroke="#7E1717" stroke-width="8"/><circle cx="276" cy="327" r="8" fill="#F2B8B4"/><circle cx="256" cy="382" r="34" fill="#B3262B" stroke="#7E1717" stroke-width="8"/><circle cx="246" cy="371" r="8" fill="#F2B8B4"/>
 </svg>

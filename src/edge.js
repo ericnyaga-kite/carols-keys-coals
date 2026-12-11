@@ -40,7 +40,7 @@ function manifest(startUrl) {
     name: "Carols, Keys & Coals", short_name: "Carols & Keys",
     description: "Programme, sing-along words and Light the Spark for the Christmas piano recital, 12 December 2026.",
     id: "/", start_url: startUrl, scope: "/", display: "standalone", orientation: "portrait",
-    background_color: "#F8F1E0", theme_color: "#1F4D36",
+    background_color: "#F6F5F1", theme_color: "#25583C",
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" },

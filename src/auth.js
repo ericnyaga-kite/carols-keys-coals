@@ -10,7 +10,7 @@
 const enc = new TextEncoder();
 export const JOIN_WINDOW_MS = 45000;
 export const PUBLIC_PATHS = new Set(["/gate", "/gate.html", "/gate.js", "/styles.css", "/robots.txt", "/api/login"]);
-export function isPublicPath(p) { return PUBLIC_PATHS.has(p) || p.startsWith("/icons/") || p.startsWith("/j/") || p.startsWith("/r/"); }
+export function isPublicPath(p) { return PUBLIC_PATHS.has(p) || p.startsWith("/icons/") || p.startsWith("/art/") || p.startsWith("/j/") || p.startsWith("/r/"); }
 
 async function hmac(key, msg) {
   const k = await crypto.subtle.importKey("raw", enc.encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
