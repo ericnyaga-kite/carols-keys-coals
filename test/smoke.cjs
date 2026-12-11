@@ -104,6 +104,17 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   check((await a.$$("#pTree .starlit")).length === 1, "the star lights on phones too");
 
 
+  /* keepsake picture of the tree, with an optional family name kept on the phone */
+  await a.click('a[data-tab="tree"]');
+  await a.fill("#familyName", "The Test Family");
+  const [dl] = await Promise.all([a.waitForEvent("download", { timeout: 15000 }), a.click("#treeSave")]);
+  const pth = SHOTS ? SHOTS + "/tree-keepsake.png" : require("os").tmpdir() + "/tree-keepsake.png";
+  await dl.saveAs(pth);
+  const size = require("fs").statSync(pth).size;
+  check(size > 50000, "Save our tree makes a picture (" + Math.round(size / 1024) + " KB)");
+  const leaked = await a.evaluate(() => fetch("/api/state").then((r) => r.text()));
+  check(!/Test Family/.test(leaked), "the family name never reaches the server");
+
   /* sticker zones: pair a phone sticker and a kid's card, tablet scans pop reveals on the paired phone */
   await a.click('a[data-tab="play"]');
   await a.fill("#stickerN", "7"); await a.click("#stickerForm button");

@@ -25,6 +25,7 @@ leaderboard shows guests and teams only.
   Sticker scans at the tablet stations light the tree and give the team a point.
 - **The star.** The host runs a lucky draw: one ticket for everyone, plus one per bauble earned.
   The TV spins through names and lands on who puts the star on the tree.
+- **Keep our tree.** The Tree tab saves a picture of the tree with every bauble and nickname, your own ringed in gold, and an optional family name that stays on the phone. Hosts can save a whole-room copy from the TV.
 - **Easy to find your place.** A bottom tab bar (Now, Tree, Sing, Play, More). *Now* shows who is playing,
   their pieces and who is up next, with a one-tap strip of all seven players.
 - Programme, source-checked notes on each piece, large-print words for the public-domain carols only,

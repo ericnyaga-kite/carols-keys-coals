@@ -211,5 +211,54 @@
     var sp = s.spark || {};
     return Math.min(BULBS.length, 4 + (sp.joins || 0) * 2 + (sp.stations || 0) * 2 + (sp.answers || 0) + Math.floor((s.cheers || 0) / 15));
   }
-  window.CKCTree = { create: create, bauble: lone, lights: lights, SPOTS: SPOTS, BULBS: BULBS.length, TEAM: TEAM, chime: chime };
+  /* A keepsake picture of the tree: every bauble with its nickname, the lights, the star.
+   * opts.mine = this phone's nickname (its baubles get a gold ring); opts.family = optional name typed on this phone only.
+   * Resolves to a PNG Blob. Nothing is sent anywhere. */
+  function picture(s, opts) {
+    opts = opts || {};
+    var W = 1080, H = 1350, TW = 860, TH = Math.round(TW * 470 / 400);
+    var svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("xmlns", NS); svg.setAttribute("width", TW); svg.setAttribute("height", TH);
+    var t = create(svg, { id: "snap", names: true });
+    t.setTree(s.tree || {}, true); t.setLights(lights(s)); t.setStar(!!s.star);
+    fx.filter(function (f) { return f.s.ownerSVGElement === svg; }).forEach(function (f) { f.s.remove(); fx.splice(fx.indexOf(f), 1); });
+    var mineN = 0;
+    Object.keys(s.tree || {}).forEach(function (k) {
+      var b = s.tree[k], p = SPOTS[+k];
+      if (!p || !opts.mine || b.nick !== opts.mine) return;
+      mineN++;
+      el("circle", { cx: p[0], cy: p[1], r: R + 4.5, fill: "none", stroke: "#e0b043", "stroke-width": 2.6 }, t.fx);
+    });
+    var xml = new XMLSerializer().serializeToString(svg);
+    t.setTree({}, true); // drop the snapshot's baubles from the animation list
+    return new Promise(function (resolve, reject) {
+      var img = new Image(), url = URL.createObjectURL(new Blob([xml], { type: "image/svg+xml" }));
+      img.onload = function () {
+        var cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+        var c = cv.getContext("2d"), serif = 'Georgia,"Times New Roman",serif', sans = 'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
+        var g = c.createRadialGradient(W / 2, H * .45, 80, W / 2, H * .45, H * .75); g.addColorStop(0, "#FFFDF6"); g.addColorStop(1, "#F1E4C3");
+        c.fillStyle = g; c.fillRect(0, 0, W, H);
+        c.strokeStyle = "#B8872B"; c.lineWidth = 6; c.strokeRect(28, 28, W - 56, H - 56);
+        c.lineWidth = 1.5; c.strokeRect(42, 42, W - 84, H - 84);
+        c.textAlign = "center"; c.fillStyle = "#7A5710"; c.font = "600 26px " + sans;
+        c.fillText("SATURDAY 12 DECEMBER 2026", W / 2, 104);
+        c.fillStyle = "#7E1717"; c.font = "bold 64px " + serif; c.fillText("Carols, Keys & Coals", W / 2, 176);
+        var top = 196;
+        if (opts.family) { c.fillStyle = "#1F4D36"; c.font = "italic 40px " + serif; c.fillText(String(opts.family).slice(0, 40), W / 2, 240); top = 252; }
+        var avail = H - top - 190, sc = Math.min(1, avail / TH), dw = TW * sc, dh = TH * sc;
+        c.drawImage(img, (W - dw) / 2, top, dw, dh);
+        URL.revokeObjectURL(url);
+        var n = Object.keys(s.tree || {}).length, y = H - 150;
+        c.fillStyle = "#1F4D36"; c.font = "bold 32px " + sans;
+        c.fillText(n + (n === 1 ? " bauble" : " baubles") + " hung by the family" + (s.star ? " · ⭐ star by " + s.star.nick : ""), W / 2, y);
+        c.font = "26px " + sans; c.fillStyle = "#5E5242";
+        if (opts.mine) c.fillText(mineN ? "Ours are ringed in gold: " + opts.mine : "We were " + opts.mine, W / 2, y + 44);
+        c.font = "italic 28px " + serif; c.fillStyle = "#7E1717"; c.fillText("Merry Christmas from the Kyakas!", W / 2, y + 90);
+        if (cv.toBlob) cv.toBlob(function (b) { b ? resolve(b) : reject(new Error("blob")); }, "image/png"); else reject(new Error("toBlob"));
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("svg")); };
+      img.src = url;
+    });
+  }
+  window.CKCTree = { create: create, bauble: lone, lights: lights, picture: picture, SPOTS: SPOTS, BULBS: BULBS.length, TEAM: TEAM, chime: chime };
 })();
