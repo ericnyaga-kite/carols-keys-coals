@@ -57,6 +57,12 @@
       <p class="formmsg" id="jiMsg"></p>
     </section>
 
+    <div class="card nowsing" id="nowSing" data-in="now" hidden aria-live="polite">
+      <span class="label">Now singing</span>
+      <h2 id="nsTitle"></h2>
+      <div class="nswords" id="nsWords"></div>
+      <p class="row"><a class="btn alt" href="#sing" id="nsAll">All the carols</a></p>
+    </div>
     <article class="nowcard" id="nowCard" data-in="now">
       <span class="label" id="ncLabel">Now playing</span>
       <h2 id="ncName">Starting soon</h2>
@@ -313,6 +319,11 @@
       <div><b>Host mode is on for this phone.</b><span class="keyst" id="hostKeySt" role="status">Checking the host key…</span></div>
       <button type="button" class="alt small" id="hostOff">Leave host mode</button>
     </div>
+    <div class="card singpick" id="singPick" hidden>
+      <span class="label">Now singing</span>
+      <p class="fine">One tap moves every phone and the TV to that carol. Tap it again to clear.</p>
+      <div class="singgrid" id="singGrid"></div>
+    </div>
     <div class="card runshow">
       <p class="hsstatus idle" id="hsStatus" role="status">Not started</p>
       <span class="label" id="hsLabel">Run of show</span>
@@ -462,6 +473,7 @@
     <h2 id="rdTitle"></h2>
     <button class="alt" id="smaller" type="button" aria-label="Smaller text">A&minus;</button><button class="alt" id="bigger" type="button" aria-label="Bigger text">A+</button>
   </div>
+  <button type="button" class="singgo" id="rdGo" hidden></button>
   <div class="rdbody" id="rdBody"></div>
   <div class="rdnav">
     <button type="button" class="alt" id="rdPrev"></button>

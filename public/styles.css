@@ -805,3 +805,18 @@ body[data-stage="play"] #install{display:none!important}
 details.cantscan{margin:.2rem 0 .3rem}
 details.cantscan>summary{display:inline-block;cursor:pointer;font-family:var(--sans);font-size:.9rem;color:var(--green);text-decoration:underline;padding:.5rem 0;list-style:none}
 details.cantscan>summary::-webkit-details-marker{display:none}
+
+/* Now singing (ckc-v29) */
+.nowsing h2{font-family:var(--serif);color:var(--red);font-size:1.5rem;margin:.1rem 0 .6rem}
+.nswords{font-size:calc(var(--lyric) * 1.05);line-height:1.6}
+.nswords p{margin:0 0 1.1rem;white-space:pre-line;overflow-wrap:anywhere}
+.nswords p.ref{font-style:italic;color:var(--green);padding-left:.9rem;border-left:3px solid var(--gold)}
+.singgrid{display:grid;grid-template-columns:1fr 1fr;gap:.45rem;margin-top:.5rem}
+.singgrid .singbtn{margin:0;min-height:52px;font-size:.92rem;line-height:1.2;padding:.4rem .5rem;white-space:normal}
+.singgrid .singbtn[aria-pressed="true"]{background:var(--green);color:#fff;border-color:var(--green)}
+.carolbtn{flex-wrap:wrap}
+.carolbtn .ct{flex:1;min-width:0}
+.carolbtn.singing{border:2px solid var(--gold);background:#FFF6DC}
+.carolbtn .nowtag{flex-basis:100%;order:-1;font-family:var(--sans);font-size:.75rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--gold-text)}
+.singgo{flex:none;margin:0;border-radius:0;min-height:48px;background:#FFF6DC;color:var(--green);border:0;border-bottom:1.5px solid var(--gold);font:700 .98rem var(--sans);box-shadow:none;padding:.5rem 1rem;text-align:left}
+.singgo[hidden]{display:none}

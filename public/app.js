@@ -85,9 +85,12 @@ function showSeg(view, seg) {
   });
 });
 function refreshSegs() { if (segOf[current]) showSeg(current, segOf[current]); }
+var singShown = null;
 function show(name, anchor, seg) {
   if (VIEWS.indexOf(name) < 0) name = "now"; // "host" when signed out is the host sign-in screen
   current = name; document.body.dataset.view = name;
+  // arriving on Sing during the sing-along opens the carol everyone is singing, once per carol
+  if (name === "sing" && lastSing && singShown !== lastSing && !rdKey && !/^#carol-/.test(location.hash)) { singShown = lastSing; var sk = lastSing; setTimeout(function () { if (!rdKey && current === "sing") { rdPushed = true; location.hash = "#carol-" + sk; } }, 0); }
   [].forEach.call(document.querySelectorAll("details.tile[open]"), function (d) { d.open = false; });
   VIEWS.forEach(function (v) { $("view-" + v).hidden = v !== name; });
   showSeg(name, seg || segOf[name] || "");
@@ -174,11 +177,12 @@ function loadHostNotes() {
 }
 function apply(type, d) {
   if (type === "state" || type === "reset") {
-    S.now = d.now; S.nowAt = d.nowAt || 0; S.cheers = d.cheers || 0; S.requests = d.requests; applyNotes(d); applyGame(d); renderHostNotes();
+    S.now = d.now; S.nowAt = d.nowAt || 0; S.sing = d.sing || null; S.cheers = d.cheers || 0; S.requests = d.requests; applyNotes(d); applyGame(d); renderHostNotes();
     if (type === "reset") { shownCheers = S.cheers; myTree.setTree({}); }
     renderAll(); loadMe(); return;
   }
   if (type === "now") { S.now = d.now; S.nowAt = d.nowAt || 0; renderNow(); }
+  if (type === "sing") { S.sing = d.sing || null; renderNow(); }
   if (type === "cheers") { var up = d.cheers > S.cheers; S.cheers = d.cheers; renderCheers(); if (up) myTree.twinkle(); renderLights(); }
   if (type === "requests") { S.requests = d.requests; renderWall(); }
   if (type === "messages") { applyNotes(d); renderNotes(); renderHostNotes(); }
@@ -199,7 +203,7 @@ function stopPolling() { clearInterval(pollT); pollT = null; }
 function connect() {
   if (!("EventSource" in window)) { startPolling(); return; }
   es = new EventSource("/api/events");
-  ["state", "reset", "now", "cheers", "requests", "messages", "game", "hang", "zone", "share"].forEach(function (t) {
+  ["state", "reset", "now", "sing", "cheers", "requests", "messages", "game", "hang", "zone", "share"].forEach(function (t) {
     es.addEventListener(t, function (ev) { try { apply(t, JSON.parse(ev.data)); } catch (e) {} });
   });
   es.onopen = function () { setConn(true); stopPolling(); };
@@ -502,7 +506,7 @@ function renderNow() {
   else {
     $("ncLabel").textContent = (pr ? "Practice · " : "") + st.label; nc.textContent = st.name; $("ncNext").textContent = st.next;
     if (st.preview) scheduleList(ul); else if (st.kind === "soon") pieceList(ul, PERF[0]); else ul.textContent = "";
-    if (st.kind === "sing") { var a = el("a", "btn", "Open the words"); a.href = "#sing"; $("ncNext").appendChild(a); }
+    if (st.kind === "sing" && !(S.sing && HAS[S.sing])) { var a = el("a", "btn", "Open the words"); a.href = "#sing"; $("ncNext").appendChild(a); }
     if (st.kind === "end") { var r = el("p", "row"); var t1 = el("a", "btn", "Save our tree"); t1.href = "#keepTree"; var t2 = el("a", "btn alt", "Read your notes"); t2.href = "#keepsakes"; r.appendChild(t1); r.appendChild(t2); $("ncNext").appendChild(r); }
   }
   $("hsLabel").textContent = $("ncLabel").textContent; $("hsNow").textContent = nc.textContent; $("hsNext").textContent = st.kind === "play" ? $("ncNext").textContent : st.next || "";
@@ -521,7 +525,49 @@ function renderNow() {
   $("stopNow").hidden = idx < 0;
   $("stopNow").textContent = aStop ? "Tap again: back to not started" : pr ? "Stop the practice" : "Stop, back to not started";
   $("stopNow").classList.toggle("armed", aStop);
-  renderPick();
+  renderPick(); renderSing(st);
+}
+/* ---------- now singing: the host picks the carol, every phone and the TV follow ---------- */
+var lastSing = null, singBuilt = false;
+function renderSing(st) {
+  var k = st.kind === "sing" && S.sing && HAS[S.sing] ? S.sing : null, prev = lastSing; lastSing = k;
+  // host picker, only during the sing-along
+  $("singPick").hidden = st.kind !== "sing";
+  if (!singBuilt && st.kind === "sing") {
+    singBuilt = true;
+    LYR.forEach(function (L) {
+      var c = L[0], b = el("button", "alt singbtn", PIECE[c].t); b.type = "button"; b.dataset.k = c;
+      b.addEventListener("click", function () {
+        var nk = S.sing === c ? null : c; S.sing = nk; renderNow();
+        post("/api/host/sing", { k: nk }, true).catch(function () { toast("Couldn’t reach the server. Try again."); });
+      });
+      $("singGrid").appendChild(b);
+    });
+  }
+  [].forEach.call(document.querySelectorAll(".singbtn"), function (b) { b.setAttribute("aria-pressed", String(b.dataset.k === S.sing)); });
+  // the Now card with the words open and large
+  var ns = $("nowSing"); ns.hidden = !k; $("nowCard").hidden = !!k; // the words take the place of the sing-along card
+  if (k && ns.dataset.k !== k) {
+    ns.dataset.k = k; $("nsTitle").textContent = PIECE[k].t; var w = $("nsWords"); w.textContent = "";
+    LYR.filter(function (x) { return x[0] === k; })[0][1].forEach(function (v) { w.appendChild(el("p", v[1] ? "ref" : "", v[0])); });
+  }
+  // the Sing list marks it
+  [].forEach.call(document.querySelectorAll(".carolbtn"), function (b) {
+    var on = b.dataset.k === k, tag = b.querySelector(".nowtag"); b.classList.toggle("singing", on);
+    if (on && !tag) b.insertBefore(el("span", "nowtag", "Now singing"), b.firstChild); else if (!on && tag) tag.remove();
+  });
+  // follow the host: move along unless this guest is reading a different carol of their own choosing
+  if (k && k !== prev) {
+    if (rdKey && rdKey !== prev && rdKey !== k) { /* leave them be: the chip below offers the way there */ }
+    else if (rdKey) { history.replaceState(null, "", "#carol-" + k); openCarol(k); }
+    else if (current === "sing") { singShown = k; rdPushed = true; location.hash = "#carol-" + k; }
+  }
+  singChip();
+}
+$("nsAll").addEventListener("click", function () { singShown = lastSing; });
+function singChip() {
+  var k = lastSing, g = $("rdGo"), show = !!(k && rdKey && rdKey !== k);
+  g.hidden = !show; if (show) g.textContent = "Now singing: " + PIECE[k].t + ". Go there ›";
 }
 setInterval(function () { var g = C.stage(S.now); if (S.now < 0 || g.kind !== "play" || nowKey.indexOf(g.kind + "|" + g.ribbon + "|") !== 0) renderNow(); }, 60000);
 
@@ -900,7 +946,8 @@ function renderHostGames() {
 try { history.scrollRestoration = "manual"; } catch (e) {}
 var cbox = $("carols"), KEYS = LYR.map(function (L) { return L[0]; }), rdKey = null, rdPushed = false, wake = null;
 LYR.forEach(function (L) {
-  var li = el("li"), b = el("button", "carolbtn", PIECE[L[0]].t); b.type = "button"; b.dataset.k = L[0]; b.id = "carol-" + L[0];
+  var li = el("li"), b = el("button", "carolbtn"); b.type = "button"; b.dataset.k = L[0]; b.id = "carol-" + L[0];
+  b.appendChild(el("span", "ct", PIECE[L[0]].t));
   b.addEventListener("click", function () { rdPushed = true; location.hash = "#carol-" + L[0]; });
   li.appendChild(b); cbox.appendChild(li);
 });
@@ -919,7 +966,7 @@ function openCarol(k) {
   if (pv) $("rdPrev").textContent = "\u2039 " + PIECE[pv].t;
   if (nx) $("rdNext").textContent = PIECE[nx].t + " \u203a";
   $("reader").hidden = false; document.body.classList.add("reading"); body.scrollTop = 0;
-  lockScreen();
+  lockScreen(); singChip();
 }
 function closeCarol() {
   if (!rdKey) return;
@@ -936,6 +983,7 @@ $("rdClose").addEventListener("click", leaveReader);
 document.addEventListener("keydown", function (e) { if (e.key === "Escape" && rdKey) leaveReader(); });
 function stepCarol(d) { var k = KEYS[KEYS.indexOf(rdKey) + d]; if (k) { history.replaceState(null, "", "#carol-" + k); openCarol(k); } }
 $("rdPrev").addEventListener("click", function () { stepCarol(-1); });
+$("rdGo").addEventListener("click", function () { if (lastSing) { history.replaceState(null, "", "#carol-" + lastSing); openCarol(lastSing); } });
 $("rdNext").addEventListener("click", function () { stepCarol(1); });
 var size = 1.3, sv = parseFloat(store.get("ckc-size")); if (sv >= 1 && sv <= 2) size = sv;
 function applySize() { document.documentElement.style.setProperty("--lyric", size + "rem"); store.set("ckc-size", size); }

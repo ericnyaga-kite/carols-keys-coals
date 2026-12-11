@@ -164,7 +164,7 @@ export function notesPayload(s) {
   return { messages: s.notesOpen ? s.messages : [], notes: { open: !!s.notesOpen, count: s.messages.length, counts } };
 }
 export function publicState(s) {
-  return Object.assign({ rev: s.rev, now: s.now, nowAt: s.nowAt || 0, cheers: s.cheers, requests: s.requests }, notesPayload(s), gameState(s));
+  return Object.assign({ rev: s.rev, now: s.now, nowAt: s.nowAt || 0, sing: s.sing || null, cheers: s.cheers, requests: s.requests }, notesPayload(s), gameState(s));
 }
 export function me(s, gid) {
   const g = s.guests[gid];
@@ -483,6 +483,11 @@ export function handle(s, method, path, body, ctx) {
       if (v >= 0 && ctx.today && ctx.eventDay && ctx.today < ctx.eventDay) return { status: 409, body: { error: "practice", practice: true, eventDay: ctx.eventDay } };
       s.now = v; s.nowAt = Date.now();
       return changed("now", { now: s.now, nowAt: s.nowAt }, { ok: true, now: s.now, nowAt: s.nowAt });
+    }
+    if (path === "/api/host/sing") { // the carol everyone is singing now: {k: carol key} or {k: null} to clear
+      const k = typeof body.k === "string" && /^[a-z][a-z-]{0,23}$/.test(body.k) ? body.k : null;
+      s.sing = k; s.singAt = Date.now();
+      return changed("sing", { sing: s.sing, singAt: s.singAt }, { ok: true, sing: s.sing });
     }
     if (path === "/api/host/acts") { // switch activities on or off: {stickers|quest|tune|charades|cheer|zones: bool}
       const a = actsOf(s);

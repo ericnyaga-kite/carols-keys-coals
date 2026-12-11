@@ -52,7 +52,8 @@
       $("nowNext").textContent = i + 1 < N ? "Up next: " + PERF[i + 1].name : "Up next: the carol sing-along";
     } else {
       $("nowLbl").textContent = st.label; $("nowName").textContent = st.name;
-      $("nowNext").textContent = st.preview ? C.scheduleLine() : st.kind === "sing" ? "Words are on the Sing tab of your phone" : st.kind === "end" ? "Save your tree picture on your phone: Tree tab" : st.next;
+      if (st.kind === "sing" && S.sing && PIECE[S.sing]) { $("nowLbl").textContent = "Now singing"; $("nowName").textContent = PIECE[S.sing].t; }
+      $("nowNext").textContent = st.preview ? C.scheduleLine() : st.kind === "sing" ? (S.sing && PIECE[S.sing] ? "The words are open on your phone" : "Words are on the Sing tab of your phone") : st.kind === "end" ? "Save your tree picture on your phone: Tree tab" : st.next;
     }
   }
   setInterval(renderNow, 60000); // the clock leads before the start and after the day, so keep it current
@@ -269,8 +270,9 @@
   function applyGame(d) { ["teams", "moment", "quest", "tree", "spark", "chain", "leaders", "guests", "star", "family", "notice", "shares"].forEach(function (k) { if (d[k] !== undefined) S[k] = d[k]; }); renderNotice(); }
   function all() { renderNow(); checkStar(); renderTree(); renderBoards(); renderMoment(); checkGen(); slidesGate(); }
   function apply(type, d) {
-    if (type === "state" || type === "reset") { S.now = d.now; S.cheers = d.cheers || 0; applyGame(d); if (type === "reset") { first = true; tree.setTree({}, true); starAt = null; celebrated = 1; } all(); return; }
+    if (type === "state" || type === "reset") { S.now = d.now; S.sing = d.sing || null; S.cheers = d.cheers || 0; applyGame(d); if (type === "reset") { first = true; tree.setTree({}, true); starAt = null; celebrated = 1; } all(); return; }
     if (type === "now") { S.now = d.now; renderNow(); }
+    if (type === "sing") { S.sing = d.sing || null; renderNow(); }
     if (type === "share") { S.shares = d.shares || S.shares; shareSpark(); if (d.cheers > S.cheers) { S.cheers = d.cheers; renderCheers(); renderTree(); } renderBoards(); }
     if (type === "cheers") { var up = d.cheers > S.cheers; S.cheers = d.cheers; renderCheers(); if (up) tree.twinkle(); renderTree(); }
     if (type === "game" || type === "hang" || type === "zone") { applyGame(d); checkStar(); renderTree(); renderBoards(); renderMoment(); checkGen(); }
@@ -279,7 +281,7 @@
   function connect() {
     if (!window.EventSource) return startPoll();
     es = new EventSource("/api/events");
-    ["state", "reset", "now", "cheers", "game", "hang", "zone", "share"].forEach(function (t) { es.addEventListener(t, function (e) { try { apply(t, JSON.parse(e.data)); } catch (x) {} }); });
+    ["state", "reset", "now", "sing", "cheers", "game", "hang", "zone", "share"].forEach(function (t) { es.addEventListener(t, function (e) { try { apply(t, JSON.parse(e.data)); } catch (x) {} }); });
     es.onopen = function () { $("tvConn").hidden = true; stopPoll(); };
     es.onerror = function () { $("tvConn").hidden = false; startPoll(); };
   }
