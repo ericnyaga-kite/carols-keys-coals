@@ -62,7 +62,11 @@ function show(name, anchor) {
   if (VIEWS.indexOf(name) < 0) name = "now";
   current = name;
   VIEWS.forEach(function (v) { $("view-" + v).hidden = v !== name; });
-  [].forEach.call(document.querySelectorAll("#tabs a"), function (a) { var on = a.dataset.tab === name; a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  [].forEach.call(document.querySelectorAll("#tabs a"), function (a) {
+    var on = a.dataset.tab === name, was = a.classList.contains("on");
+    a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    if (on && !was) { a.classList.remove("sel"); void a.offsetWidth; a.classList.add("sel"); clearTimeout(a.selT); a.selT = setTimeout(function () { a.classList.remove("sel"); }, 1200); }
+  });
   if (anchor && $(anchor)) $(anchor).scrollIntoView({ block: "start" }); else window.scrollTo(0, 0);
   if (name === "tree") { $("treeDot").hidden = true; refreshQr(); }
 }

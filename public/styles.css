@@ -434,3 +434,60 @@ body{padding-bottom:calc(var(--tabh) + env(safe-area-inset-bottom,0px) + 2.2rem)
 .tabs::before{height:14px;background:linear-gradient(var(--green),var(--green)) 0 calc(100% - 5px)/100% 1.5px no-repeat,linear-gradient(var(--gold),var(--gold)) 0 100%/100% 1.5px no-repeat,var(--paper)}
 .tabs .ti{filter:saturate(.9) opacity(.92)}
 .tabs a[aria-current="page"] .ti{filter:none}
+
+/* ===== selected tab: a lit bauble with a gold rim, fairy lights, and a little motion =====
+   transform and opacity only, so it stays cheap on old phones. */
+.tabs .tic{overflow:visible}
+.tabs .glint,.tabs .fl{display:none}
+.tabs a[aria-current="page"]{color:#8E1B24}
+.tabs a[aria-current="page"] .tic{width:3.15rem;height:3.15rem;border-radius:50%;margin-top:-1.05rem;
+  background:radial-gradient(circle at 35% 30%,#C8323C 0%,#8E1B24 55%,#5E0F15 100%);
+  box-shadow:inset 0 0 0 2.5px #D9AE4E,inset 0 0 0 4px rgba(94,15,21,.6),0 4px 10px rgba(94,15,21,.35),0 0 18px rgba(255,196,80,.45);
+  transform:translateY(-2px)}
+.tabs a[data-tab="sing"][aria-current="page"] .tic,.tabs a[data-tab="play"][aria-current="page"] .tic{
+  background:radial-gradient(circle at 35% 30%,#3E7D58 0%,#1E4A33 55%,#123122 100%)}
+/* gold cap and hook, like a bauble */
+.tabs a[aria-current="page"] .tic::before{content:"";position:absolute;top:-.42rem;left:50%;width:.9rem;height:.5rem;margin-left:-.45rem;border-radius:.15rem .15rem .1rem .1rem;
+  background:linear-gradient(90deg,#B8872B,#F2D27A 45%,#B8872B)}
+.tabs a[aria-current="page"] .ti{width:32px;height:32px;filter:none;transform:none}
+/* small cream backing so dark details read on the bauble */
+.tabs a[aria-current="page"] .tic::after{content:"";position:absolute;inset:22%;border-radius:50%;background:rgba(255,248,230,.16)}
+/* fairy lights: a short string over the bauble */
+.tabs a[aria-current="page"] .fl{display:block;position:absolute;left:-.55rem;right:-.55rem;top:-.95rem;height:.9rem;pointer-events:none;
+  background:
+    radial-gradient(circle,#FFE38A 0 2.2px,transparent 3px) 4% 85%/.7rem .7rem no-repeat,
+    radial-gradient(circle,#FF9A9A 0 2.2px,transparent 3px) 24% 35%/.7rem .7rem no-repeat,
+    radial-gradient(circle,#A8E3FF 0 2.2px,transparent 3px) 76% 35%/.7rem .7rem no-repeat,
+    radial-gradient(circle,#FFE38A 0 2.2px,transparent 3px) 96% 85%/.7rem .7rem no-repeat;
+  animation:flt 3.2s ease-in-out infinite alternate}
+@keyframes flt{from{opacity:.65}to{opacity:1}}
+/* an occasional glint across the bauble, about every 12 s */
+.tabs a[aria-current="page"] .glint{display:block;position:absolute;inset:0;border-radius:50%;overflow:hidden;pointer-events:none}
+.tabs a[aria-current="page"] .glint::before{content:"";position:absolute;top:-20%;bottom:-20%;left:0;width:40%;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:translateX(-160%) skewX(-12deg);
+  animation:glint 12s ease-in-out 2s infinite}
+@keyframes glint{0%,90%{transform:translateX(-160%) skewX(-12deg)}97%,100%{transform:translateX(330%) skewX(-12deg)}}
+
+/* one-off motion when a tab is chosen */
+.tabs .ti *{transform-box:fill-box;transform-origin:center}
+.tabs a.sel .tic{animation:lift .55s cubic-bezier(.3,1.6,.5,1)}
+@keyframes lift{from{transform:translateY(6px) scale(.8)}to{transform:translateY(-2px) scale(1)}}
+.tabs a.sel .k1{animation:key .5s .05s ease-out}.tabs a.sel .k2{animation:key .5s .18s ease-out}.tabs a.sel .k3{animation:key .5s .31s ease-out}
+@keyframes key{40%{transform:translateY(2px) scaleY(.85)}}
+.tabs a.sel .lt{animation:twk .9s ease-in-out}.tabs a.sel .l2{animation-delay:.15s}.tabs a.sel .l3{animation-delay:.3s}.tabs a.sel .l4{animation-delay:.45s}
+.tabs a.sel .st{animation:twk .9s ease-in-out .2s}
+@keyframes twk{0%,100%{opacity:1;transform:scale(1)}30%{opacity:.25;transform:scale(.7)}60%{opacity:1;transform:scale(1.35)}}
+.tabs a.sel .nt{animation:hop .7s cubic-bezier(.3,1.5,.5,1)}
+@keyframes hop{30%{transform:translateY(-4px) rotate(-6deg)}60%{transform:translateY(0) rotate(3deg)}}
+.tabs a.sel .lid{transform-origin:20% 100%;animation:lidpop .8s cubic-bezier(.3,1.5,.5,1)}
+@keyframes lidpop{35%{transform:translateY(-5px) rotate(-14deg)}70%{transform:translateY(0) rotate(2deg)}}
+.tabs a.sel .hrt{animation:beat .9s ease-in-out}
+@keyframes beat{15%{transform:scale(1.3)}30%{transform:scale(1)}45%{transform:scale(1.22)}60%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.tabs a .fl,.tabs a .glint::before,.tabs a.sel .tic,.tabs a.sel .ti *{animation:none!important}}
+/* readable medallion inside the bauble; keep the bauble within the bar's top rule */
+.tabs a[aria-current="page"] .tic{width:3rem;height:3rem;margin-top:-.5rem}
+.tabs a[aria-current="page"] .tic::after{inset:15%;background:radial-gradient(circle at 40% 35%,#FFFDF4,#F6E7BF);box-shadow:inset 0 0 0 1px rgba(184,135,43,.5)}
+.tabs a[aria-current="page"] .ti{position:relative;z-index:1;width:27px;height:27px}
+.tabs a[aria-current="page"] .glint{z-index:2}
+.tabs a[aria-current="page"] .fl{top:-.55rem;height:.7rem;left:-.35rem;right:-.35rem}
+.tabs a[aria-current="page"] .tic::before{top:-.36rem}
