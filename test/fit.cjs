@@ -84,9 +84,10 @@ const EAT = (d, hm) => new Date(d + "T" + hm + ":00+03:00");
     let m = await measure(p);
     await record("size-bigtext", "Screen sizes", "Large system text (130%) 360: Now", p, [[m.over <= 1, "sideways scroll " + m.over + "px (" + m.offenders.join(",") + ")"], [m.tabsOk, "tab bar off screen"]]);
     for (const t of ["play", "sing", "more"]) {
-      await tab(p, t); if (t === "sing") { await p.locator("#carols summary").first().click(); await p.click("#bigger"); await p.click("#bigger"); }
+      await tab(p, t); if (t === "sing") { await p.locator("#carols .carolbtn").first().click(); await p.waitForSelector("#reader:not([hidden])"); await p.click("#bigger"); await p.click("#bigger"); }
       m = await measure(p);
       await record("size-bigtext-" + t, "Screen sizes", "Large system text (130%) 360: " + t, p, [[m.over <= 1, "sideways scroll " + m.over + "px (" + m.offenders.join(",") + ")"], [m.tabsOk, "tab bar off screen"]]);
+      if (t === "sing") await p.click("#rdClose");
     }
     await p.context().close();
   }
@@ -202,11 +203,16 @@ const EAT = (d, hm) => new Date(d + "T" + hm + ":00+03:00");
   {
     const p = await phone({ viewport: { width: 320, height: 640 } });
     await tab(p, "sing");
-    const n = await p.locator("#carols summary").count();
-    for (let i = 0; i < n; i++) await p.locator("#carols summary").nth(i).click();
+    const n = await p.locator("#carols .carolbtn").count();
+    await p.locator("#carols .carolbtn").last().click(); await p.waitForSelector("#reader:not([hidden])");
     for (let i = 0; i < 6; i++) await p.click("#bigger");
-    const m = await measure(p);
-    await record("lyrics-320", "Edge cases", "All " + n + " carols open, biggest words, 320 phone", p, [[m.over <= 1, "sideways scroll " + m.over + "px (" + m.offenders.join(",") + ")"]]);
+    const over = [];
+    for (let i = 0; i < n; i++) { // walk back through every carol with Previous, biggest words
+      const o = await p.evaluate(() => { const b = document.getElementById("rdBody"), r = document.getElementById("reader").getBoundingClientRect(); return { over: b.scrollWidth - b.clientWidth, full: r.top <= 0 && r.bottom >= innerHeight && r.width >= innerWidth, t: document.getElementById("rdTitle").textContent }; });
+      if (o.over > 1 || !o.full) over.push(o.t + (o.full ? "" : " not full screen") + (o.over > 1 ? " sideways " + o.over + "px" : ""));
+      if (i < n - 1) await p.click("#rdPrev");
+    }
+    await record("lyrics-320", "Edge cases", "All " + n + " carols in the reader, biggest words, 320 phone", p, [[!over.length, over.join(", ")]]);
     await p.context().close();
   }
 

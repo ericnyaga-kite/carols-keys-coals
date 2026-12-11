@@ -15,7 +15,7 @@
       .then(function (r) {
         if (r.ok) {
           // keep the page they asked for (e.g. /screen.html) and anything else in the hash, minus the passcode
-          var rest = hash.replace(/(?:^#|&)code=[^&]+/, "").replace(/^#?&?/, "").replace(/^(expired|busy|closed)$/, "");
+          var rest = hash.replace(/(?:^#|&)code=[^&]+/, "").replace(/^#?&?/, "").replace(/^(expired|busy|closed|host-sign-in)$/, "");
           var path = /^\/(gate(\.html)?)?$/.test(location.pathname) ? "/" : location.pathname;
           history.replaceState(null, "", path + location.search + (rest ? "#" + rest : (path === "/" ? "#welcome" : "")));
           location.reload(); return;
@@ -48,7 +48,18 @@
         });
       }, function () { hmsg.classList.add("err"); hmsg.textContent = "No connection. Try again in a moment."; });
   });
-  if (/^#host-sign-in/.test(hash)) { document.getElementById("hostSign").open = true; document.getElementById("hcode").focus(); }
+  /* the host link shows only the host form; "Joining as a guest?" switches back */
+  function setMode(hostMode, focus) {
+    document.body.classList.toggle("hostmode", hostMode);
+    document.getElementById("guestPane").hidden = hostMode;
+    document.getElementById("hostPane").hidden = !hostMode;
+    window.scrollTo(0, 0);
+    if (focus) document.getElementById(hostMode ? "hcode" : "code").focus();
+  }
+  document.getElementById("toHost").addEventListener("click", function (e) { e.preventDefault(); history.replaceState(null, "", location.pathname + location.search + "#host-sign-in"); hash = location.hash; setMode(true, true); });
+  document.getElementById("toGuest").addEventListener("click", function (e) { e.preventDefault(); history.replaceState(null, "", location.pathname + location.search); hash = ""; setMode(false, true); });
+  if (/^#host-sign-in/.test(hash)) setMode(true, false);
+  window.addEventListener("hashchange", function () { hash = location.hash; setMode(/^#host-sign-in/.test(hash), false); });
   f.addEventListener("submit", function (e) { e.preventDefault(); if (code.value.trim()) go(code.value); });
   var c = param("code");
   if (c) { code.value = c; go(c); } else if (!/^#host-sign-in/.test(hash)) code.focus();

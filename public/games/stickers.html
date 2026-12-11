@@ -15,28 +15,40 @@
   <span class="pill" id="pill">…</span>
 </header>
 <main>
-  <div class="card">
-    <p class="sub">Do this once, before the night, on any one tablet. Hold each sticker or card to the tablet in order of the number printed on it. The list is shared with the other tablets through the recital server.</p>
-    <div class="row mt">
-      <label>Next number <input type="number" id="next" min="1" max="199"></label>
-      <button class="btn alt" id="phones">Phone stickers start at 1</button>
-      <button class="btn alt" id="cards">Kids' cards start at 101</button>
-    </div>
-  </div>
-  <div class="card mt center">
+  <div class="card center" id="stage">
+    <div class="sub" id="what">Sticker number</div>
     <div class="huge" id="bignum">1</div>
-    <div class="sub" id="last">Hold sticker number 1 to the tablet.</div>
+    <button class="btn" id="read">Read this sticker</button>
+    <div class="sub mt" id="last" role="status" aria-live="polite">Hold sticker number 1 against the reader after you press.</div>
     <div class="row mt centerrow">
-      <button class="btn alt" id="undo">Undo last</button>
+      <button class="btn alt" id="redo" hidden>Redo</button>
       <button class="btn alt" id="sync">Share with other tablets</button>
     </div>
     <p class="hint" id="syncmsg"></p>
+  </div>
+  <div class="card mt">
+    <p class="sub">Do this once, before the day, on any one tablet. Take one sticker or card at a time, keep the rest of the roll away from the tablet, press <b>Read this sticker</b> and hold it against the reader. The numbers are shared with the other tablets through the recital server.</p>
+    <div class="row mt">
+      <label>Number <input type="number" id="next" min="1" max="199"></label>
+      <button class="btn alt" id="phones">Phone stickers start at 1</button>
+      <button class="btn alt" id="cards">Kids' cards start at 101</button>
+    </div>
   </div>
   <div class="card mt">
     <h3>Numbered so far: <span id="count">0</span></h3>
     <p class="sub" id="list"></p>
     <button class="btn alt mt" id="wipe">Forget all numbers on this tablet</button>
   </div>
+  <details class="card mt">
+    <summary>Reader settings for numbering</summary>
+    <p class="sub">While reading, the reader is turned down and only a sticker right against it counts. Turn power up if a sticker held flat is not read; down if two stickers are often both read.</p>
+    <div class="row mt">
+      <label>Power (dBm) <input type="number" id="ePower" min="5" max="30"></label>
+      <label>Closest signal needed (dBm) <input type="number" id="eFloor" min="-70" max="-20"></label>
+      <label>Must beat the next sticker by (dB) <input type="number" id="eMargin" min="3" max="20"></label>
+    </div>
+    <p class="hint" id="eLast"></p>
+  </details>
 </main>
 <script src="/live.js"></script>
 <script src="rfid.js"></script>

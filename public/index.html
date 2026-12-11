@@ -49,11 +49,6 @@
       <button type="button" id="wOk">Let’s go</button>
     </div>
 
-    <div class="card install" id="install" data-in="now" hidden>
-      <div class="installhead"><b>Keep this on your Home Screen</b><button type="button" class="link" id="installX" aria-label="Hide install steps">Not now</button></div>
-      <ol id="installSteps"></ol>
-      <button type="button" id="installBtn" hidden>Install the app</button>
-    </div>
 
     <section class="joinin" id="joinin" data-in="now" hidden aria-live="polite" aria-labelledby="jiTitle">
       <span class="label" id="jiTitle">Play along</span>
@@ -72,6 +67,11 @@
     <div class="cheer card" data-in="now">
       <button type="button" class="cheerbtn" id="cheerBtn">Cheer</button>
       <p class="fine" id="cheerText">Every cheer twinkles the lights on the TV tree.</p>
+    </div>
+    <div class="card install" id="install" data-in="now" hidden>
+      <div class="installhead"><b>Keep this on your Home Screen</b><button type="button" class="link" id="installX" aria-label="Hide install steps">Not now</button></div>
+      <ol id="installSteps"></ol>
+      <button type="button" id="installBtn" hidden>Install the app</button>
     </div>
 
     <h3 class="minihead" id="programme" data-in="prog">The players</h3>
@@ -137,9 +137,7 @@
   <!-- ============ SING ============ -->
   <section class="view" id="view-sing" data-view="sing" hidden>
     <h2 class="vh">Sing along</h2>
-    <p class="intro">Tap a carol for the words. Hold your phone at arm's length and sing loudly.</p>
-    <div class="sizer"><span>Text size</span><button class="alt" id="smaller" type="button" aria-label="Smaller text">A&minus;</button><button class="alt" id="bigger" type="button" aria-label="Bigger text">A+</button></div>
-    <div id="carols"></div>
+    <ul class="carollist" id="carols" aria-label="Carols"></ul>
     <p class="nocopy">Words for Somewhere in My Memory and Have Yourself a Merry Little Christmas are not printed here because they are still under copyright. They are played, not sung along.</p>
     <p class="nocopy">More lyrics are in the shared folder on the More tab.</p>
   </section>
@@ -373,6 +371,18 @@
   <a href="#more" data-tab="more"><span class="tic"><i class="glint" aria-hidden="true"></i><i class="fl" aria-hidden="true"></i><svg class="ti" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="3" y="8" width="26" height="18" rx="2.5" fill="#FFF8E6" stroke="#25583C" stroke-width="2"/><path d="M4 9.5l12 9 12-9" fill="none" stroke="#25583C" stroke-width="2" stroke-linejoin="round"/><path class="hrt" d="M16 25.5s-5-3-5-6.6a2.8 2.8 0 015-1.7 2.8 2.8 0 015 1.7c0 3.6-5 6.6-5 6.6z" fill="#A3242C"/></svg></span>More</a>
   <a href="#host" data-tab="host" hidden><span class="tic"><i class="glint" aria-hidden="true"></i><i class="fl" aria-hidden="true"></i><svg class="ti" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="7" y="5" width="18" height="23" rx="2.5" fill="#FFF8E6" stroke="#25583C" stroke-width="2"/><rect x="12" y="3" width="8" height="5" rx="1.5" fill="#D4A23A" stroke="#25583C" stroke-width="1.5"/><path d="M11 14l2.2 2.2L17 12.4M11 21.5h10" fill="none" stroke="#A3242C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Host</a>
 </nav>
+<div class="reader" id="reader" hidden role="dialog" aria-modal="true" aria-labelledby="rdTitle">
+  <div class="rdbar">
+    <button type="button" class="rdx" id="rdClose" aria-label="Close the words">&#x2715;</button>
+    <h2 id="rdTitle"></h2>
+    <button class="alt" id="smaller" type="button" aria-label="Smaller text">A&minus;</button><button class="alt" id="bigger" type="button" aria-label="Bigger text">A+</button>
+  </div>
+  <div class="rdbody" id="rdBody"></div>
+  <div class="rdnav">
+    <button type="button" class="alt" id="rdPrev"></button>
+    <button type="button" class="alt" id="rdNext"></button>
+  </div>
+</div>
 <div class="reveal" id="reveal" hidden role="dialog" aria-modal="true" aria-labelledby="rvTitle">
   <div class="rvcard">
     <div class="rvicon" id="rvIcon" aria-hidden="true"></div>

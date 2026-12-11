@@ -720,16 +720,47 @@ function renderHostGames() {
   })(i);
 }
 
-/* ---------- carols ---------- */
-var cbox = $("carols");
+/* ---------- carols: a list, and a full-screen reader for the words ---------- */
+try { history.scrollRestoration = "manual"; } catch (e) {}
+var cbox = $("carols"), KEYS = LYR.map(function (L) { return L[0]; }), rdKey = null, rdPushed = false, wake = null;
 LYR.forEach(function (L) {
-  var d = el("details", "carol"); d.id = "carol-" + L[0];
-  d.appendChild(el("summary", null, PIECE[L[0]].t));
-  var b = el("div", "body");
-  L[1].forEach(function (s) { b.appendChild(el("p", s[1] ? "ref" : "", s[0])); });
-  d.appendChild(b); cbox.appendChild(d);
+  var li = el("li"), b = el("button", "carolbtn", PIECE[L[0]].t); b.type = "button"; b.dataset.k = L[0]; b.id = "carol-" + L[0];
+  b.addEventListener("click", function () { rdPushed = true; location.hash = "#carol-" + L[0]; });
+  li.appendChild(b); cbox.appendChild(li);
 });
-function openCarol(k) { var d = $("carol-" + k); if (!d) return; d.open = true; d.scrollIntoView({ block: "start" }); }
+function lockScreen() { // keep the screen on while the words are up, where the phone allows it
+  if (!navigator.wakeLock || wake || document.hidden) return;
+  navigator.wakeLock.request("screen").then(function (w) { wake = w; w.addEventListener("release", function () { wake = null; }); }, function () {});
+}
+document.addEventListener("visibilitychange", function () { if (!document.hidden && rdKey) lockScreen(); });
+function openCarol(k) {
+  var L = LYR.filter(function (x) { return x[0] === k; })[0]; if (!L) return;
+  rdKey = k; $("rdTitle").textContent = PIECE[k].t;
+  var body = $("rdBody"); body.textContent = "";
+  L[1].forEach(function (s) { body.appendChild(el("p", s[1] ? "ref" : "", s[0])); });
+  var i = KEYS.indexOf(k), pv = KEYS[i - 1], nx = KEYS[i + 1];
+  $("rdPrev").hidden = !pv; $("rdNext").hidden = !nx;
+  if (pv) $("rdPrev").textContent = "\u2039 " + PIECE[pv].t;
+  if (nx) $("rdNext").textContent = PIECE[nx].t + " \u203a";
+  $("reader").hidden = false; document.body.classList.add("reading"); body.scrollTop = 0;
+  lockScreen();
+}
+function closeCarol() {
+  if (!rdKey) return;
+  rdKey = null; $("reader").hidden = true; document.body.classList.remove("reading");
+  if (wake) { wake.release().catch(function () {}); wake = null; }
+  window.scrollTo(0, 0); setTimeout(function () { window.scrollTo(0, 0); }, 0); // after the browser's own Back scroll
+}
+function leaveReader() { // Close: same as Back when we opened it, otherwise just tidy the address
+  if (rdPushed && /^#carol-/.test(location.hash)) { rdPushed = false; history.back(); }
+  else { history.replaceState(null, "", "#sing"); closeCarol(); }
+}
+window.addEventListener("hashchange", function () { if (!/^#carol-/.test(location.hash)) { rdPushed = false; closeCarol(); } });
+$("rdClose").addEventListener("click", leaveReader);
+document.addEventListener("keydown", function (e) { if (e.key === "Escape" && rdKey) leaveReader(); });
+function stepCarol(d) { var k = KEYS[KEYS.indexOf(rdKey) + d]; if (k) { history.replaceState(null, "", "#carol-" + k); openCarol(k); } }
+$("rdPrev").addEventListener("click", function () { stepCarol(-1); });
+$("rdNext").addEventListener("click", function () { stepCarol(1); });
 var size = 1.3, sv = parseFloat(store.get("ckc-size")); if (sv >= 1 && sv <= 2) size = sv;
 function applySize() { document.documentElement.style.setProperty("--lyric", size + "rem"); store.set("ckc-size", size); }
 $("bigger").addEventListener("click", function () { size = Math.min(2, size + .15); applySize(); });

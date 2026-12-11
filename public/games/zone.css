@@ -5,7 +5,7 @@
 .zones{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
 .zones button{padding:1.4rem;border-radius:var(--r);background:#ffffff12;color:var(--cream);border:2px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:.4rem;font-size:1.3rem;font-weight:800}
 .zones button span{font-size:3rem}
-.pulse{font-size:3rem;margin-top:1rem;animation:pulse 1.6s ease-in-out infinite}
+.pulse{font-size:3rem;margin:1rem auto 0;width:max-content;animation:pulse 1.6s ease-in-out infinite}
 @keyframes pulse{50%{transform:scale(1.25);opacity:.5}}
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;margin-top:.8rem;max-width:420px}
 .pad button{min-height:64px;font-size:1.6rem;font-weight:800;background:#ffffff1c;color:var(--cream)}

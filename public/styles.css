@@ -409,8 +409,8 @@ body{padding-bottom:calc(6.6rem + env(safe-area-inset-bottom,0px))}
 /* ===== tab bar, final: docked like the foot of the invite card =====
    The frame stops above it, nothing is covered, and the active tab sits on a gold "ornament". */
 :root{--tabh:4.6rem}
-body::after{bottom:calc(var(--tabh) + env(safe-area-inset-bottom,0px) + 7px)}
-body{padding-bottom:calc(var(--tabh) + env(safe-area-inset-bottom,0px) + 2.2rem)}
+body:has(.tabs)::after{bottom:calc(var(--tabh) + env(safe-area-inset-bottom,0px) + 7px)}
+body:has(.tabs){padding-bottom:calc(var(--tabh) + env(safe-area-inset-bottom,0px) + 2.2rem)}
 .toast{bottom:calc(var(--tabh) + env(safe-area-inset-bottom,0px) + .8rem)}
 .tabs{left:0;right:0;bottom:0;max-width:none;margin:0;border:0;border-radius:0;overflow:visible;z-index:61;
   display:flex;justify-content:center;gap:0;padding:0 max(8px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(8px,env(safe-area-inset-left,0px));
@@ -599,3 +599,39 @@ body:has(details.tile[open]){overflow:hidden}
 @media (max-height:500px){.segs{padding-block:.3rem}.segs button{min-height:34px}}
 .annbox>.label{display:block;margin-bottom:.2rem}
 #view-host{padding-top:.8rem}
+
+/* ===== the invite frame wraps the page and scrolls with it (v20) =====
+   It used to be fixed to the screen, so it cut across forms while scrolling. Now it is drawn around the whole
+   page, and on the app it stops above the tab bar at the end of the page. */
+body{position:relative;min-height:100vh;min-height:100dvh;box-sizing:border-box}
+body::after{position:absolute;top:calc(env(safe-area-inset-top,0px) + 7px)}
+/* passcode gate: one form at a time; the host link shows only the host form, compact enough for 360x640 */
+.gate{padding-top:calc(1.6rem + 7px)}
+.gate .switch{font-family:var(--sans);font-size:.9rem;text-align:center;margin:.2rem 0 .6rem}
+.gate .switch a{display:inline-flex;align-items:center;min-height:44px;font-weight:600;text-underline-offset:3px}
+#hostPane h2{text-align:center;font-size:1.5rem;margin:.2rem 0 .6rem}
+body.hostmode .gate{padding-top:calc(1rem + 7px);padding-bottom:1rem}
+body.hostmode .gate header .garland,body.hostmode .gate header .sub,body.hostmode .gate header .orn,body.hostmode .gate header .label,
+body.hostmode .gate .foot-art,body.hostmode .gate .greet,body.hostmode .gate>.fine{display:none}
+body.hostmode .gate header h1{font-size:1.25rem}
+body.hostmode .gate .form{padding-top:.6rem;padding-bottom:.6rem}
+/* ===== songs: a plain list, and a full-screen reader (v20) ===== */
+.carollist{list-style:none;margin:0 0 1rem;padding:0;display:grid;gap:.5rem}
+.carolbtn{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:56px;margin:0;padding:.7rem 1rem;text-align:left;
+  background:var(--card);color:var(--red);border:1px solid var(--line);border-radius:8px;box-shadow:none;font-family:var(--serif);font-size:1.2rem;font-weight:700}
+.carolbtn::after{content:"\203A";font-family:var(--sans);color:var(--green);font-size:1.6rem;line-height:1;margin-left:.6rem}
+.reader{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;background:var(--paper)}
+.reader[hidden]{display:none}
+.rdbar{flex:none;display:flex;align-items:center;gap:.4rem;padding:calc(env(safe-area-inset-top,0px) + .4rem) max(10px,env(safe-area-inset-right,0px)) .4rem max(10px,env(safe-area-inset-left,0px));
+  background:var(--green);color:#FFF8E6;box-shadow:0 2px 8px rgba(43,33,24,.18)}
+.rdbar h2{flex:1;min-width:0;color:#FFF8E6;font-size:1.1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rdbar button{flex:none;min-height:44px;min-width:48px;margin:0;padding:.2rem .5rem;font-size:1rem;background:rgba(255,248,230,.12);color:#FFF8E6;border:1px solid rgba(255,248,230,.45);box-shadow:none}
+.rdbar .rdx{font-size:1.2rem;min-width:44px}
+.rdbody{flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:1rem max(18px,env(safe-area-inset-left,0px)) 2rem;font-size:var(--lyric);line-height:1.6}
+.rdbody p{max-width:36rem;margin:0 auto 1.2rem;overflow-wrap:anywhere;white-space:pre-line}
+.rdbody p.ref{font-style:italic;color:var(--green);padding-left:.9rem;border-left:3px solid var(--gold)}
+.rdnav{flex:none;display:flex;gap:.5rem;padding:.5rem max(10px,env(safe-area-inset-left,0px)) calc(.5rem + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--card)}
+.rdnav button{flex:1 1 0;min-width:0;min-height:48px;margin:0;font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rdnav #rdNext{margin-left:auto}
+body.reading{overflow:hidden}
+body.reading .tabs{display:none}

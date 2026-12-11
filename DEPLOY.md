@@ -1,6 +1,6 @@
 # Deploy Carols, Keys & Coals (for the Claude Code chat on Eric's computer)
 
-**Release to deploy: READY TO DEPLOY.** Branch `claude/release-12dec` at `f5e2fef` (cache `ckc-v19`): tab redesign (one job per screen, a Host tab that only shows in host mode), plus everything in `1b45994` (tablet games offline, sealed notes, family cards and stickers, simpler forms, host sign in, announcement, Update ready pill). All suites pass on `wrangler dev` and `server.js`, 11 Dec: smoke, workability, fit and games. Secrets PASSCODE and HOST_KEY are already live on the Worker; `npx wrangler deploy` keeps them, so do not re-enter them or add them to `[vars]`.
+**Release to deploy: READY TO DEPLOY.** Branch `claude/release-12dec` at `SHA_HERE` (cache `ckc-v20`): one release for 12 Dec with the passcode page fix (host link shows only the host form), the frame and layout sweep, the full-screen song reader, deliberate sticker and card numbering, and a dress rehearsal of the whole day; plus everything in `f5e2fef` (tab redesign). Pass/fail with screenshots: https://claude.ai/artifact/Mf92uchxyJwDVnBEAWTsVP . All suites pass on `wrangler dev` and `server.js`, 11 Dec. Secrets PASSCODE and HOST_KEY are already live on the Worker; `npx wrangler deploy` keeps them, so do not re-enter them or add them to `[vars]`.
 
 Run from an up-to-date `main`. Hosting: Cloudflare Workers at an unlisted workers.dev address (agreed with Eric).
 Deploy main to Cloudflare Workers from this computer. Check with Eric before each step that changes anything.
@@ -98,9 +98,9 @@ Each game page was driven with a pretend JasTap UHF reader (the same `window.Jas
 ## Tablet setup checklist (one page, for the owner)
 **The day before**
 1. Charge the three tablets and power banks. Install the reader app on each (see "Carols Games tablet app" below, or the existing JasTap bridge).
-2. On any one tablet, open the games menu and sign in: passcode, then **Host sign in** with the host key. Tap **Number the stickers**: press *Phone stickers start at 1*, hold the phone stickers in printed order; press *Kids' cards start at 101*, hold the cards in order; tap **Share with other tablets**.
+2. On any one tablet, open the games menu and sign in: passcode, then **Host sign in** with the host key. Tap **Number the stickers**. Keep the roll away from the tablet. Press *Phone stickers start at 1*, then for each sticker press **Read sticker N** and hold that one sticker against the reader. It shows the number large when saved; if it says *More than one sticker is close*, move the others away and press again; **Redo** reads the last number again. Press *Kids' cards start at 101* and do the same for the cards. Tap **Share with other tablets**.
 3. On the menu, **Test a sticker**: stick one on a phone case and check it reads at a hand's length. If not, swap to an on-metal tag. Adjust the signal floor there if reads are too eager or too shy.
-4. Quest: in *Set up*, choose the carol, press **Scan all in order** and tap the 6 star cards. Name That Tune: set the team cards the same way. Charades: optionally set the 3 deck cards.
+4. Quest: in *Set up*, choose the carol, then press **Read** on each star row and hold that one star card to the reader. Name That Tune: the team cards the same way. Charades: optionally the 3 deck cards.
 
 **On the day, per tablet**
 5. Piano corner: open *Sticker zones* → *Piano*. Garden: *Garden*. Coals: *Coals*. Each remembers its zone.
@@ -111,6 +111,34 @@ Each game page was driven with a pretend JasTap UHF reader (the same `window.Jas
 - No reader: every game has big on-screen buttons, and zones have a number pad.
 - No Wi-Fi: the games keep working on the tablet; cheers and quest progress send when it is back; zone surprises show on the tablet.
 - A tablet shows the passcode screen: sign in again with the passcode and Host sign in.
+
+## Release for 12 December (ckc-v20): checks
+Screenshots of every page and state, and of the dress rehearsal: https://claude.ai/artifact/Mf92uchxyJwDVnBEAWTsVP
+
+| Suite | What | Node | Wrangler |
+|---|---|---|---|
+| `test/rehearsal.cjs` | The whole day in order: host, TV, 3 guest phones, numbering, zone and applause tablets, clock set to each moment | PASS 12/12 | PASS 12/12 |
+| `test/frames.cjs` | 86 page states at phone sizes, top, half-scrolled and keyboard open: frame, sideways spill, covered controls | PASS 86/86 | PASS 86/86 |
+| `test/smoke.cjs` | Basics, host sign in, sealed notes, family numbers | PASS | PASS |
+| `test/workability.cjs` | 25 activities, including the song reader | PASS | PASS |
+| `test/fit.cjs` | 52 size and time-of-day checks | PASS | PASS |
+| `test/games.cjs` | Every game page, numbering with several stickers close, offline | PASS | PASS |
+
+What changed:
+- Passcode page: `#host-sign-in` shows only the host form with a heading, fits 360x640, "Joining as a guest?" switches back. The invite frame now wraps the page and scrolls with it everywhere (it was fixed to the screen).
+- Song reader: tap any carol and the words fill the screen, with a bar (close, title, A-, A+) and Previous/Next. Back or Close returns to the top of the list. The screen stays on where the phone allows it. Text size and the intro left the list.
+- Sticker numbering and team, star and deck cards: one **Read** per number or row. The reader is turned down (20 dBm), listens about a second, and saves only if one sticker is at least -42 dBm and 8 dB stronger than any other; otherwise nothing is saved and it says why. Redo also removes the wrong sticker from the server. Reader power is put back after.
+- Fixes found by the sweep and rehearsal: the zone pages spilled sideways on every size; the install tip pushed "Playing now" off the first screen; Back from the words could land mid-list.
+
+Needs real hardware: the numbering levels (-42 dBm floor, 8 dB margin at 20 dBm) are estimates; try a few stickers and adjust under "Reader settings for numbering" on the stickers page. A real phone keyboard and notch were simulated, not used. Screen wake lock is not offered by every browser (nothing breaks without it).
+
+### Still needs the owner
+1. Deploy this release from the desktop (`npx wrangler deploy` from `main` after merging `claude/release-12dec`).
+2. Number the sticker roll and kids' cards on one tablet, one Read each, then Share. Try three stickers first and adjust the reader settings if needed.
+3. Open each zone tablet once on Wi-Fi after numbering, so it keeps its own copy (the server copy is cleared at midnight and by Wipe; tablets share theirs back when opened).
+4. Set up the team, star and deck cards on their tablets, one Read per row.
+5. Check the shared Google Drive folder is restricted to the family (S10, still open).
+6. Charge the tablets, and print or place the zone signs with their typed codes (PIANO, STAR, COALS).
 
 ## Tab redesign (from ckc-v19)
 Guest tabs keep their names (Now, Tree, Sing, Play, More). A tab with more than one job has a strip of buttons at the top that stays put: Now (Now, Players, The day), Tree (Tree, Pass it on, Leaders, Picture), Play (Sticker zones, Requests, My team), More (Notes, Keepsakes, Photos, Thanks). Sing is one list. Explanations are folded under "How it works" style links. In host mode a sixth tab, Host, holds the run of show (Back, Next player) and the announcement on one screen; Door, Name That Tune, Team points, Star draw, Notes to players and Wipe are tiles that open as a sheet from the bottom. Before/after screenshots with scroll heights per tab and role: https://claude.ai/artifact/RN5C9QG9UL3k4J9TK9uD1R

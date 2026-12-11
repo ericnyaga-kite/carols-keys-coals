@@ -36,6 +36,12 @@ const FAKE_BRIDGE = () => {
     return p;
   }
   const uhf = (p, epc, rssi) => p.evaluate(([e, r]) => window.onUHFTagScanned(e, r), [epc, rssi == null ? -30 : rssi]);
+  /* one deliberate read: press the button, then the reader reports these tags during the listening second */
+  const readWith = async (p, btn, reads) => {
+    await p.click(btn); await p.waitForTimeout(420);
+    for (const [e, r] of reads) await uhf(p, e, r);
+    await p.waitForFunction(() => !(window.CKC && window.CKC.isCapturing && window.CKC.isCapturing()), null, { timeout: 4000 }); await p.waitForTimeout(80);
+  };
   const typed = async (p, id) => { await p.locator("body").click({ position: { x: 5, y: 5 } }).catch(() => {}); await p.keyboard.type(id, { delay: 15 }); await p.keyboard.press("Enter"); };
   const fit = async (p, label) => { const o = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); check(o <= 1, label + ": no sideways scroll (" + o + "px)"); };
 
@@ -99,9 +105,10 @@ const FAKE_BRIDGE = () => {
   {
     const p = await tablet("tune.html", LANDSCAPE, "tune");
     await p.click("#reset");
-    await p.click("#enrol button[data-a=all]");
-    for (let i = 1; i <= 4; i++) await uhf(p, "E280000" + i, -30);
-    check((await p.locator("#enrol .slot.ok").count()) === 4, "Scan all in order sets up 4 team cards");
+    await readWith(p, "#enrol button[data-i='0']", [["E2800001", -30], ["E2800002", -34]]);
+    check((await p.locator("#enrol .slot.ok").count()) === 0 && /More than one/.test(await p.textContent("#enrol")), "two team cards close together: nothing is set, and it says to move the others away");
+    for (let i = 1; i <= 4; i++) await readWith(p, "#enrol button[data-i='" + (i - 1) + "']", [["E280000" + i, -30], ["E2800009", -58]]);
+    check((await p.locator("#enrol .slot.ok").count()) === 4, "Read on each row sets up 4 team cards, one at a time, a far card ignored");
     await p.click("#next");
     await soft(ph.waitForSelector("#jiOpts button", { timeout: 8000 }), "Next tune puts a 4-way question on the phones");
     await uhf(p, "E2800002", -30);                       // team 2 card buzzes
@@ -123,8 +130,7 @@ const FAKE_BRIDGE = () => {
   act("Christmas Charades");
   {
     const p = await tablet("charades.html", PORTRAIT, "charades");
-    await p.click("#enrol button[data-a=all]");
-    for (let i = 5; i <= 7; i++) await uhf(p, "E280000" + i, -30);
+    for (let i = 5; i <= 7; i++) await readWith(p, "#enrol button[data-i='" + (i - 5) + "']", [["E280000" + i, -30]]);
     await uhf(p, "E2800006", -30);                       // the "Big kids" deck card
     check(!(await p.isHidden("#secret")) && /act/i.test(await p.textContent("#how")), "a deck card draws a secret card for that age group");
     await p.click("#go");
@@ -147,10 +153,9 @@ const FAKE_BRIDGE = () => {
   {
     const p = await tablet("quest.html", PORTRAIT, "quest");
     await p.selectOption("#preset", "Silent Night");
-    await p.click("#enrol button[data-a=all]");
     const stars = ["A1", "A2", "A3", "A4", "A5", "A6"].map((x) => "E28100" + x);
-    for (const s of stars) await uhf(p, s, -30);
-    check((await p.locator("#enrol .slot.ok").count()) === 6, "6 star cards set up in order");
+    for (let i = 0; i < 6; i++) await readWith(p, "#enrol button[data-i='" + i + "']", [[stars[i], -30]]);
+    check((await p.locator("#enrol .slot.ok").count()) === 6, "6 star cards set up, one Read each");
     await uhf(p, stars[0], -60); await p.waitForTimeout(600);
     check(/Chilly|warmer/i.test(await p.textContent("#heat")), "a far star warms the meter");
     await uhf(p, stars[0], -33); await p.waitForTimeout(600);
@@ -174,15 +179,32 @@ const FAKE_BRIDGE = () => {
     const p = await tablet("stickers.html", PORTRAIT, "stickers");
     await p.click("#wipe"); await p.click("#wipe");
     await p.click("#phones");
-    for (let i = 1; i <= 3; i++) await uhf(p, "E29000000" + i, -30);
-    await uhf(p, "E290000001", -30);
-    check(/already number 1/.test(await p.textContent("#last")), "a sticker read twice keeps its number");
+    const count = async () => (await p.textContent("#count")).trim();
+    await uhf(p, "E290000001", -30); await p.waitForTimeout(200);
+    check(await count() === "0", "a sticker read without pressing Read is not numbered");
+    await p.evaluate(() => { window.__uhf.length = 0; });
+    await readWith(p, "#read", [["E290000001", -30], ["E290000002", -33], ["E290000003", -36]]);
+    check(await count() === "0" && /More than one sticker is close/.test(await p.textContent("#last")) && (await p.textContent("#bignum")).trim() === "1", "three stickers close together: nothing saved, still on number 1, says to move the others away");
+    const pw = await p.evaluate(() => window.__uhf.filter((c) => c[0] === "setPower").map((c) => c[1]));
+    check(pw.length >= 2 && pw[0] < 30 && pw[pw.length - 1] === 30, "reader power turned down to read, and back up after (" + pw.join(" → ") + " dBm)");
+    await readWith(p, "#read", []);
+    check(await count() === "0" && /Nothing read/.test(await p.textContent("#last")), "no sticker: says nothing was read");
+    await readWith(p, "#read", [["E290000001", -50]]);
+    check(await count() === "0" && /Too far/.test(await p.textContent("#last")), "a sticker not held close: too far, nothing saved");
+    await readWith(p, "#read", [["E290000001", -30], ["E290000002", -52], ["E290000003", -60]]);
+    check(await count() === "1" && (await p.textContent("#bignum")).trim() === "1" && /Saved/.test(await p.textContent("#what")), "one sticker clearly closest: saved as number 1, shown large");
+    check(await p.isVisible("#redo") && /Read sticker 2/.test(await p.textContent("#read")), "with Redo, and Read moves on to 2 only now");
+    await readWith(p, "#read", [["E290000001", -29]]);
+    check(await count() === "1" && /already number 1/.test(await p.textContent("#last")) && /Read sticker 2/.test(await p.textContent("#read")), "the same sticker again: already number 1, does not move on");
+    await readWith(p, "#read", [["E290000009", -30]]);
+    check(await count() === "2", "sticker 2 saved");
+    await readWith(p, "#redo", [["E290000002", -30]]);
+    const m = await p.evaluate(() => window.CKCNumbers.map);
+    check(m.E290000002 === 2 && !m.E290000009 && await count() === "2", "Redo forgets the wrong sticker and reads number 2 again " + JSON.stringify(m) + " " + await p.textContent("#last"));
+    await readWith(p, "#read", [["E290000003", -31]]);
     await p.click("#cards");
-    await typed(p, "E290000101");
-    await p.click("#undo");
-    check((await p.textContent("#bignum")).trim() === "101", "Undo gives the number back");
-    await uhf(p, "E290000101", -30);
-    check((await p.textContent("#count")).trim() === "4", "3 phone stickers and 1 kid's card numbered");
+    await p.click("#read"); await p.waitForTimeout(150); await typed(p, "E290000101"); await p.waitForTimeout(200);
+    check(await count() === "4" && (await p.textContent("#bignum")).trim() === "101", "a typed reader during Read numbers kid's card 101 at once " + await count() + " " + await p.textContent("#bignum") + " " + await p.textContent("#last"));
     await p.click("#sync");
     await soft(p.waitForFunction(() => /Shared/.test(document.getElementById("syncmsg").textContent), null, { timeout: 8000 }), "Share sends the numbers to the server");
     const tags = await H("/api/host/tags", {});

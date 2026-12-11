@@ -56,6 +56,8 @@
     if (!id) return;
     // every UHF read, near or far, for games that use signal strength
     if (source === 'uhf') signalFns.forEach(function (fn) { try { fn(id, rssi); } catch (e) {} });
+    // numbering a sticker or card: every read goes to the deliberate capture, near or far
+    if (capturing) { capturing(id, rssi, source); return; }
     // Far-away UHF reads are ignored, so a bag of stickers near the
     // tablet does not set things off. Taps and NFC are always "close".
     var floor = CKC.cfg.minRssi + (CKC.floorOffset || 0);
@@ -157,51 +159,94 @@
     document.body.appendChild(bar);
   });
 
+  /* ---------- deliberate capture: number exactly one sticker ----------
+   * CKC.capture(cb) turns the reader down, listens for about a second, then calls
+   * cb({ok:true, id, rssi}) only if one sticker clearly stands out by signal, or
+   * cb({ok:false, why:"none"|"far"|"many"|"busy"}) and assigns nothing. Power is put back after.
+   * A typed (keyboard) reader or NFC tap is one deliberate read, so it is taken at once.
+   * Tunable per tablet in CKC.cfg: enrolPower (dBm), enrolFloor (dBm), enrolMargin (dB). */
+  var capturing = null;
+  CKC.enrolCfg = function () {
+    return { power: CKC.cfg.enrolPower || 20, floor: CKC.cfg.enrolFloor != null ? CKC.cfg.enrolFloor : -42, margin: CKC.cfg.enrolMargin || 8, ms: 1000 };
+  };
+  CKC.isCapturing = function () { return !!capturing; };
+  CKC.capture = function (cb) {
+    if (capturing) { cb({ ok: false, why: 'busy' }); return; }
+    var c = CKC.enrolCfg(), reads = {}, prev = null, done = false, settle = CKC.hasBridge ? 300 : 0, listening = !settle, timer;
+    if (settle) setTimeout(function () { listening = true; }, settle);
+    if (CKC.hasBridge) {
+      var st = CKC.bridge.status(); prev = st && st.power ? st.power : 30;
+      try { JasTapUHF.setPower(c.power); JasTapUHF.clearDedupeCache(); JasTapUHF.startScan(); } catch (e) {}
+    }
+    function finish(res) {
+      if (done) return; done = true; capturing = null; clearTimeout(timer);
+      if (CKC.hasBridge && prev) { try { JasTapUHF.setPower(prev); JasTapUHF.clearDedupeCache(); } catch (e) {} }
+      res.cfg = c; cb(res);
+    }
+    capturing = function (id, rssi, source) {
+      if (source !== 'uhf' || typeof rssi !== 'number') { finish({ ok: true, id: id, source: source }); return; }
+      if (!listening) return; // reads from before the power came down
+      var r = reads[id] || (reads[id] = { id: id, best: -999, n: 0 });
+      r.n++; if (rssi > r.best) r.best = rssi;
+    };
+    timer = setTimeout(function () {
+      var list = Object.keys(reads).map(function (k) { return reads[k]; }).sort(function (a, b) { return b.best - a.best; });
+      if (!list.length) return finish({ ok: false, why: 'none' });
+      var top = list[0], second = list[1];
+      if (top.best < c.floor) return finish({ ok: false, why: 'far', rssi: top.best });
+      if (second && top.best - second.best < c.margin) return finish({ ok: false, why: 'many', count: list.length, rssi: top.best, next: second.best });
+      finish({ ok: true, id: top.id, rssi: top.best, source: 'uhf', others: list.length - 1 });
+    }, settle + c.ms);
+  };
+  CKC.captureMsg = function (r) {
+    return r.why === 'many' ? 'More than one sticker is close: move the others away, then press again.'
+      : r.why === 'far' ? 'Too far away. Hold it right against the reader, then press again.'
+      : r.why === 'none' ? 'Nothing read. Hold the sticker flat against the reader, then press again.'
+      : r.why === 'busy' ? 'Still reading the last one…' : '';
+  };
+
   /* ---------- sticker setup list ----------
    * CKC.enrolList(el, 'station', [{slot:1,label:'Star 1 🔔'}, ...], onChange)
    * Shows one row per slot. "Set" waits for the next sticker; "Scan all in
    * order" walks down the list so you can just tap stickers one by one. */
   CKC.enrolList = function (el, kind, slots, onChange) {
-    var waiting = null, chain = false, taken = {};
-    function stop() { waiting = null; chain = false; taken = {}; CKC.enrolling = null; paint(); }
-    function wait(i) {
-      waiting = i;
-      CKC.enrolling = function (id) {
-        // A sticker still near the reader gets read again after the dedupe
-        // window; don't let it walk down the list into the next slot.
-        if (taken[id]) return;
-        taken[id] = 1;
-        var s = slots[waiting];
-        CKC.setTag(id, { kind: kind, slot: s.slot, label: s.label });
-        CKC.beep(1175, 120);
-        if (onChange) onChange();
-        if (chain && waiting + 1 < slots.length) { wait(waiting + 1); } else stop();
-      };
-      paint();
+    // one row per slot; "Read" listens for one sticker, deliberately, and never moves on by itself
+    var reading = null, msg = {};
+    function stop() { reading = null; paint(); }
+    function read(i) {
+      if (reading !== null) return;
+      reading = i; delete msg[i]; paint();
+      CKC.capture(function (r) {
+        var s = slots[i];
+        if (r.ok) {
+          var had = CKC.tagInfo(r.id);
+          CKC.setTag(r.id, { kind: kind, slot: s.slot, label: s.label });
+          CKC.beep(1175, 120);
+          msg[i] = { ok: true, t: had && (had.kind !== kind || had.slot !== s.slot) ? 'Set (it was ' + had.label + ' before)' : 'Set' };
+          if (onChange) onChange();
+        } else { CKC.beep(330, 200); msg[i] = { ok: false, t: CKC.captureMsg(r) }; }
+        reading = null; paint();
+      });
     }
     function paint() {
-      var h = '<div class="row mb">' +
-        '<button class="btn alt" data-a="all">Scan all in order</button>' +
-        (waiting !== null ? '<button class="btn red" data-a="stop">Stop</button>' : '') +
-        '<button class="btn alt" data-a="clear">Forget these</button></div>';
+      var h = '<p class="hint">Press Read on a row, then hold that one card or sticker against the reader. Keep the others away.</p>' +
+        '<div class="row mb"><button class="btn alt" data-a="clear">Forget these</button></div>';
       slots.forEach(function (s, i) {
-        var id = CKC.findTag(kind, s.slot);
-        h += '<div class="slot ' + (waiting === i ? 'wait' : id ? 'ok' : '') + '">' +
+        var id = CKC.findTag(kind, s.slot), m = msg[i];
+        h += '<div class="slot ' + (reading === i ? 'wait' : m && !m.ok ? 'bad' : id ? 'ok' : '') + '">' +
           '<span class="nm">' + CKC.esc(s.label) + '</span>' +
-          '<span class="st">' + (waiting === i ? 'Hold the sticker near the tablet…' : id ? 'set · …' + CKC.esc(id.slice(-6)) : 'not set') + '</span>' +
-          '<button class="btn alt small" data-i="' + i + '">Set</button></div>';
+          '<span class="st">' + (reading === i ? 'Reading… hold it still' : m ? CKC.esc(m.t) + (m.ok && id ? ' · …' + CKC.esc(id.slice(-6)) : '') : id ? 'set · …' + CKC.esc(id.slice(-6)) : 'not set') + '</span>' +
+          '<button class="btn alt small" data-i="' + i + '"' + (reading !== null ? ' disabled' : '') + '>' + (id ? 'Redo' : 'Read') + '</button></div>';
       });
       el.innerHTML = h;
     }
     el.onclick = function (e) {
       var b = e.target.closest('button'); if (!b) return;
-      if (b.dataset.a === 'all') { chain = true; wait(0); }
-      else if (b.dataset.a === 'stop') stop();
-      else if (b.dataset.a === 'clear') { CKC.clearKind(kind); stop(); if (onChange) onChange(); }
-      else if (b.dataset.i) { chain = false; wait(+b.dataset.i); }
+      if (b.dataset.a === 'clear') { CKC.clearKind(kind); msg = {}; stop(); if (onChange) onChange(); }
+      else if (b.dataset.i) read(+b.dataset.i);
     };
     paint();
-    return { stop: stop, paint: paint, setSlots: function (s) { slots = s; stop(); } };
+    return { stop: stop, paint: paint, setSlots: function (s) { slots = s; msg = {}; stop(); } };
   };
 
   /* ---------- live link to guests' phones (optional) ----------

@@ -42,7 +42,7 @@ const IPHONE = devices["iPhone 13"]; // 390px
   act("Host sign in (gate)");
   const host = await page(IPHONE, "host");
   await host.goto(BASE + "/");
-  await host.click("#hostSign summary"); await host.fill("#hcode", CODE); await host.fill("#hkey", KEY);
+  await host.click("#toHost"); await host.fill("#hcode", CODE); await host.fill("#hkey", KEY);
   await Promise.all([host.waitForNavigation(), host.click("#hostForm button[type=submit]")]);
   await soft(host.waitForSelector("#host:not([hidden])", { timeout: 10000 }), "host phone gets the host controls");
 
@@ -141,13 +141,19 @@ const IPHONE = devices["iPhone 13"]; // 390px
 
   act("Sing (lyrics)");
   await tab(A, "sing");
-  const firstCarol = A.locator("#carols summary").first();
-  await firstCarol.click();
-  check(await A.locator("#carols details[open]").count() >= 1, "a carol opens");
+  await A.locator("#carols .carolbtn").last().click(); await A.waitForSelector("#reader:not([hidden])", { timeout: 5000 }).catch(() => {});
+  check(await A.isVisible("#reader") && await A.evaluate(() => { const r = document.getElementById("reader").getBoundingClientRect(); return r.top <= 0 && r.bottom >= innerHeight; }), "a carol, even the last, opens full screen");
+  check(await A.isHidden("#rdNext") && await A.isVisible("#rdPrev"), "the last carol offers Previous, not Next");
+  await A.click("#rdPrev"); check(await A.isVisible("#rdNext"), "Previous moves to the carol before");
   const fs0 = await A.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--lyric"));
   await A.click("#bigger");
   check(fs0 !== await A.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--lyric")), "words get bigger");
   await shot(A, "sing-360");
+  await A.goBack(); await A.waitForSelector("#reader", { state: "hidden", timeout: 5000 }).catch(() => {}); await A.waitForTimeout(300);
+  const bk = await A.evaluate(() => ({ r: document.getElementById("reader").hidden, y: scrollY, h: location.hash }));
+  check(bk.r && await A.isVisible("#carols") && bk.y === 0, "Back closes the words and returns to the top of the list " + JSON.stringify(bk));
+  await A.locator("#carols .carolbtn").nth(2).click(); await A.click("#rdClose"); await A.waitForTimeout(300);
+  check(await A.isHidden("#reader") && await A.evaluate(() => scrollY === 0 && location.hash === "#sing"), "Close does the same");
 
   act("Sticker zones");
   await tab(A, "play");

@@ -247,9 +247,9 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   /* Host sign in: gate page, inside the app, and the TV; old links keep working */
   const hg = await (await browser.newContext({ ...devices["iPhone 13"] })).newPage(); watch(hg, "host-gate");
   await hg.goto(BASE + "/");
-  await hg.waitForSelector("#hostSign summary");
-  check((await hg.textContent("#hostSign summary")).trim() === "Host sign in", "gate page has a Host sign in link");
-  await hg.click("#hostSign summary");
+  await hg.waitForSelector("#toHost");
+  check((await hg.textContent("#toHost")).trim() === "Host sign in", "gate page has a Host sign in link");
+  await hg.click("#toHost"); check(await hg.isHidden("#code") && /Host sign in/.test(await hg.textContent("#hostTitle")), "the host link shows only the host form, with a heading");
   check(await hg.getAttribute("#hkey", "type") === "password" && await hg.getAttribute("#hkey", "autocomplete") === "current-password" && await hg.getAttribute("#hostForm input[autocomplete=username]", "name") === "username", "host key is masked and password-manager friendly");
   await hg.click("#hostForm .showkey");
   check(await hg.getAttribute("#hkey", "type") === "text", "Show reveals the host key");

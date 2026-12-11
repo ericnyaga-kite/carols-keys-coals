@@ -21,14 +21,17 @@
     <div class="orn" aria-hidden="true"><img src="/art/orn-clef.png" alt="" width="108" height="74"></div>
     <span class="label">Saturday 12 December 2026</span>
   </header>
-  <form id="gate" class="card form" autocomplete="off">
-    <label for="code">Family passcode</label>
-    <input id="code" name="code" enterkeyhint="go" autocapitalize="none" autocorrect="off" spellcheck="false" required placeholder="Ask the Kyakas">
-    <button type="submit">Come in</button>
-    <p class="formmsg" id="msg" role="status" aria-live="polite"></p>
-  </form>
-  <details class="hostsign" id="hostSign">
-    <summary>Host sign in</summary>
+  <section id="guestPane" aria-label="Join as a guest">
+    <form id="gate" class="card form" autocomplete="off">
+      <label for="code">Family passcode</label>
+      <input id="code" name="code" enterkeyhint="go" autocapitalize="none" autocorrect="off" spellcheck="false" required placeholder="Ask the Kyakas">
+      <button type="submit">Come in</button>
+      <p class="formmsg" id="msg" role="status" aria-live="polite"></p>
+    </form>
+    <p class="switch"><a href="#host-sign-in" id="toHost">Host sign in</a></p>
+  </section>
+  <section id="hostPane" aria-labelledby="hostTitle" hidden>
+    <h2 id="hostTitle">Host sign in</h2>
     <form id="hostForm" class="card form" method="post" action="/gate.html">
       <input class="vh" type="text" name="username" autocomplete="username" value="Carols host" readonly tabindex="-1" aria-hidden="true">
       <label for="hcode">Family passcode</label>
@@ -41,7 +44,8 @@
       <button type="submit">Sign in as host</button>
       <p class="formmsg" id="hmsg" role="status" aria-live="polite"></p>
     </form>
-  </details>
+    <p class="switch"><a href="#" id="toGuest">Joining as a guest?</a></p>
+  </section>
   <p class="fine center">This page is just for the family on the day.</p>
   <img class="foot-art" src="/art/piano-grill-t.png" width="312" height="188" alt="">
   <p class="greet center">Merry Christmas from the Kyakas!</p>
