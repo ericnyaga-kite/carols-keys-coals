@@ -719,3 +719,21 @@ body.phopen{overflow:hidden}
 .spiritcard .fine{margin:.5rem 0 0}
 .rvspirit{font-weight:700;color:var(--green)}
 .runshow #hsLabel{display:block}
+
+/* host sign in on its own screen, the host-mode banner, and Wipe on its own (v25) */
+.hostentry{text-align:right;margin:.1rem 0 -.2rem;font-family:var(--sans);font-size:.8rem}
+.hostentry a{color:var(--muted);text-underline-offset:3px;display:inline-block;min-height:32px;line-height:32px;padding:0 .2rem}
+.hostsignin{max-width:30rem;margin:0 auto;padding:.4rem 0 1rem}
+.hostsignin h2{margin:.2rem 0 .3rem;color:var(--green)}
+.hostsignin p{font-family:var(--sans);font-size:.9rem;color:var(--muted)}
+.hostbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem .8rem;margin:0 0 .9rem;padding:.7rem 1rem;border:1px solid #2E7D4F;border-radius:6px;background:#EEF6F1;font-family:var(--sans);font-size:.9rem;color:#1F5C39}
+.hostbar>div{flex:1 1 12rem}
+.hostbar b{display:block;color:#1F5C39}
+.hostbar .keyst{display:block;font-size:.82rem;color:var(--muted);margin-top:.1rem}
+.hostbar .keyst.ok{color:#1F5C39}
+.hostbar .keyst.bad{color:#9B1C1C;font-weight:700}
+.hostbar button{margin:0;flex:none}
+#view-host .host p.hsstatus{margin-bottom:.5rem}
+.tiles>details.tile.danger{grid-column:1/-1;margin-top:1rem;border:1.5px solid #9B1C1C}
+.tiles>details.tile.danger>summary{color:#9B1C1C}
+button.danger{background:#9B1C1C;border-color:#9B1C1C;color:#fff}

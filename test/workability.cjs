@@ -223,14 +223,15 @@ const IPHONE = devices["iPhone 13"]; // 390px
 
   /* ---------- Leave host mode ---------- */
   act("Leave host mode");
-  await tab(host, "more"); await host.click("#hostOff2");
+  await tab(host, "host"); await host.click("#hostOff"); await host.click("#hostOff");
   check(await host.isHidden("#host") && !(await host.evaluate(() => localStorage.getItem("ckc-host"))), "Leave host mode hides the controls and forgets the key");
-  await host.click("#hostSign summary"); await host.fill("#hsKey", KEY); await host.click("#hostSignForm button[type=submit]");
-  await soft(host.waitForSelector("#host:not([hidden])", { state: "attached", timeout: 8000 }), "signing back in from More works");
+  await tab(host, "more"); await host.click("#hostEntry"); await host.fill("#hsKey", KEY); await host.click("#hostSignForm button[type=submit]");
+  await soft(host.waitForSelector("#host:not([hidden])", { state: "attached", timeout: 8000 }), "signing back in from More > Hosts: sign in works");
 
   /* ---------- wipe ---------- */
   act("Wipe");
   await tab(host, "now"); await fold(host, "Wipe");
+  check(await host.locator("#wipeTile button").count() === 2 && await host.locator("#wipeTile #hostOff, #wipeTile #stopNow, #wipeTile #next").count() === 0, "Wipe everything has its own tile, away from Leave host mode and Stop");
   await host.click("#hostWipe"); await host.click("#hostWipe");
   await soft(tv.waitForFunction(() => fetch("/api/state").then((r) => r.json()).then((s) => s.cheers === 0 && s.notes.count === 0 && s.guests <= 4), null, { timeout: 8000, polling: 500 }), "the TV starts again (open phones re-join with fresh nicknames)");
   await soft(A.waitForFunction(() => document.getElementById("ncName").textContent.length && !document.querySelector("#wall .vote"), null, { timeout: 8000 }), "phones clear the wall live");

@@ -86,7 +86,7 @@ function showSeg(view, seg) {
 });
 function refreshSegs() { if (segOf[current]) showSeg(current, segOf[current]); }
 function show(name, anchor, seg) {
-  if (VIEWS.indexOf(name) < 0 || (name === "host" && !isHost())) name = "now";
+  if (VIEWS.indexOf(name) < 0) name = "now"; // "host" when signed out is the host sign-in screen
   current = name; document.body.dataset.view = name;
   [].forEach.call(document.querySelectorAll("details.tile[open]"), function (d) { d.open = false; });
   VIEWS.forEach(function (v) { $("view-" + v).hidden = v !== name; });
@@ -712,8 +712,20 @@ if (hm) {
     function (e) { if (isNetErr(e)) { store.set("ckc-host", k); showHost(); } else { hostKey = ""; toast("That host link didn’t work."); } });
 }
 function isHost() { return !!hostKey && !!store.get("ckc-host"); }
-function showHost() { $("host").hidden = !isHost(); document.querySelector('#tabs a[data-tab="host"]').hidden = !isHost(); document.body.classList.toggle("ishost", isHost()); if (!isHost() && current === "host") show("now"); $("hostSign").hidden = isHost(); $("hostOn").hidden = !isHost(); if (isHost()) { loadDoor(); loadHostNotes(); } else if (!S.notes.open) S.messages = []; renderWall(); renderNotes(); renderHostGames(); renderHostNotes(); }
-function hostAct(path, body) { return post(path, body, true).catch(function (e) { toast(e.status === 403 ? "Host key not accepted." : "Couldn’t reach the server."); }); }
+function showHost() {
+  var on = isHost();
+  $("host").hidden = !on; $("hostSign").hidden = on; document.querySelector('#tabs a[data-tab="host"]').hidden = !on; document.body.classList.toggle("ishost", on);
+  $("hostEntry").textContent = on ? "Host controls" : "Hosts: sign in";
+  if (on) { loadDoor(); loadHostNotes(); checkKey(); } else if (!S.notes.open) S.messages = [];
+  renderWall(); renderNotes(); renderHostGames(); renderHostNotes();
+}
+/* the banner at the top of the Host tab says whether the server accepts this phone's host key */
+function keyState(ok, why) {
+  var st = $("hostKeySt"); st.className = "keyst " + (ok === true ? "ok" : ok === false ? "bad" : "");
+  st.textContent = ok === true ? "Host key accepted (checked " + clockText(Date.now()) + ")." : ok === false ? "Host key not accepted. Leave host mode and sign in again with the key from the owner." : why || "Couldn’t check the host key: no connection. Controls will work once the wifi is back.";
+}
+function checkKey() { $("hostKeySt").textContent = "Checking the host key…"; post("/api/host/check", {}, true).then(function () { keyState(true); }, function (e) { keyState(e.status === 403 ? false : null); }); }
+function hostAct(path, body) { return post(path, body, true).catch(function (e) { if (e.status === 403) keyState(false); toast(e.status === 403 ? "Host key not accepted." : "Couldn’t reach the server."); }); }
 var nowBusyUntil = 0;
 function setNow(v) {
   if (performance.now() < nowBusyUntil) return; // a double tap is one step
@@ -727,7 +739,7 @@ function setNow(v) {
   }
   var before = S.now; S.now = v; renderNow();
   post("/api/host/now", { now: v }, true).then(function (j) { if (j && j.nowAt) { S.nowAt = j.nowAt; renderNow(); } $("hostNote").textContent = "Moves the marker on every phone and the TV."; }, function (e) {
-    if (e.status === 403) { S.now = before; renderNow(); toast("Host key not accepted."); return; }
+    if (e.status === 403) { S.now = before; renderNow(); keyState(false); toast("Host key not accepted."); return; }
     if (e.status === 409) { S.now = before; renderNow(); $("hostNote").textContent = "The server says it isn’t 12 December yet in Nairobi, so guests weren’t moved. Check this phone’s date."; return; }
     $("hostNote").textContent = "Couldn’t reach the server. The marker moved on this phone only.";
   });
@@ -744,7 +756,6 @@ $("stopNow").addEventListener("click", function () {
   if (!(armed.stop && performance.now() - armed.stop < 4000)) { arm("stop"); return; }
   setNow(-1);
 });
-$("reset").addEventListener("click", function () { setNow(-1); });
 /* the printed code: on for a short while, then people come in by a friend's spark */
 var doorUntil = 0;
 function renderDoor() {
@@ -764,8 +775,12 @@ $("doorOpen").addEventListener("click", function () { door({ minutes: 15 }); });
 $("doorClose").addEventListener("click", function () { door({ minutes: 0 }); });
 setInterval(function () { if (isHost() && doorUntil) renderDoor(); }, 10000);
 function leaveHost() { store.del("ckc-host"); hostKey = ""; showHost(); toast("Host mode is off on this phone."); }
-$("hostOff").addEventListener("click", leaveHost);
-$("hostOff2").addEventListener("click", leaveHost);
+var leaveArm = 0;
+$("hostOff").addEventListener("click", function () { // a second tap within 4 seconds, so a stray tap never drops the controls
+  var b = this;
+  if (!(leaveArm && performance.now() - leaveArm < 4000)) { leaveArm = performance.now(); b.textContent = "Tap again to leave"; setTimeout(function () { leaveArm = 0; b.textContent = "Leave host mode"; }, 4000); return; }
+  leaveArm = 0; b.textContent = "Leave host mode"; leaveHost();
+});
 /* Host sign in on the More tab: already in as a guest, so only the host key is asked for */
 document.querySelectorAll(".showkey").forEach(function (b) {
   b.addEventListener("click", function () { var i = $(b.getAttribute("data-for")); var on = i.type === "password"; i.type = on ? "text" : "password"; b.textContent = on ? "Hide key" : "Show key"; b.setAttribute("aria-pressed", on ? "true" : "false"); });
@@ -775,8 +790,8 @@ $("hostSignForm").addEventListener("submit", function (e) {
   var k = $("hsKey").value.trim(); if (!k) return;
   var before = hostKey; hostKey = k; formMsg("hsMsg", "Checking…");
   post("/api/host/check", {}, true).then(function () {
-    store.set("ckc-host", k); $("hsKey").value = ""; $("hostSign").open = false; formMsg("hsMsg", "");
-    showHost(); toast("Host mode is on for this phone. The host controls are on the Host tab.");
+    store.set("ckc-host", k); $("hsKey").value = ""; formMsg("hsMsg", "");
+    showHost(); show("host"); toast("Host mode is on for this phone.");
   }, function (err) {
     hostKey = before;
     formMsg("hsMsg", err.status === 429 ? "Too many tries. Wait a minute and try again." : err.status === 403 ? "That host key didn’t work." : "Couldn’t reach the server. Try again.", true);
@@ -1181,7 +1196,7 @@ function revealEl(e) {
   if (!e || !e.closest) return false;
   var v = e.closest(".view"); if (!v) return false;
   var seg = e.closest("[data-in]"), name = v.dataset.view;
-  if (name === "host" && !isHost()) return false;
+  if (name === "host" && !isHost() && !e.closest("#hostSign")) return false;
   if (current !== name || (seg && segOf[name] !== seg.dataset.in)) show(name, null, seg ? seg.dataset.in : segOf[name]);
   var tile = e.closest("details.tile");
   [].forEach.call(document.querySelectorAll("details.tile[open]"), function (d) { if (d !== tile) d.open = false; });

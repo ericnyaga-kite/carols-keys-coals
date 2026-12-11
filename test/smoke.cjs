@@ -263,17 +263,21 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   await hg.waitForSelector("#host:not([hidden])", { timeout: 10000 }).then(() => check(true, "passcode + host key on the gate opens the host controls"), () => check(false, "gate host sign in"));
   await shot(hg, "host-signed-in");
 
-  await b.evaluate(() => { location.hash = "#more"; });
-  await b.click("#hostSign summary");
-  check(await b.isHidden("#host") && await b.getAttribute("#hsKey", "type") === "password", "a guest sees Host sign in on More, key masked");
+  await b.evaluate(() => { location.hash = "#more"; }); await b.waitForTimeout(200);
+  check(await b.isVisible("#hostEntry") && await b.isHidden('#tabs a[data-tab="host"]'), "a guest sees a quiet Hosts: sign in link on More, and no Host tab");
+  await b.click("#hostEntry"); await b.waitForTimeout(200);
+  check(await b.isVisible("#hostSign h2") && await b.isHidden("#host") && await b.getAttribute("#hsKey", "type") === "password", "it opens Host sign in on its own screen, key masked");
   await shot(b, "host-sign-in-more");
   await b.fill("#hsKey", "wrong-key-123"); await b.click("#hostSignForm button[type=submit]");
   await b.waitForFunction(() => /didn’t work|Too many/.test(document.getElementById("hsMsg").textContent), null, { timeout: 8000 }).then(() => check(true, "a wrong host key is refused in the app"), () => check(false, "wrong key in app"));
   check(await b.isHidden("#host"), "no host controls after a wrong key");
   await b.fill("#hsKey", KEY); await b.click("#hostSignForm button[type=submit]");
   await b.waitForSelector("#host:not([hidden])", { state: "attached", timeout: 8000 }).then(() => check(true, "a guest already in signs in with only the host key"), () => check(false, "in-app host sign in"));
-  check(await b.isVisible("#hostOn") && await b.isHidden("#hostSign"), "More shows Host mode is on, with Leave host mode");
-  await b.click("#hostOff2");
+  check(await b.isVisible("#hostOn") && await b.isHidden("#hostSign"), "the Host tab opens with Host mode is on and Leave host mode at the top");
+  await b.waitForFunction(() => /Host key accepted/.test(document.getElementById("hostKeySt").textContent), null, { timeout: 8000 }).then(() => check(true, "it says the host key was accepted"), () => check(false, "key accepted line"));
+  await b.click("#hostOff");
+  check(await b.isVisible("#host") && /Tap again/.test(await b.textContent("#hostOff")), "Leave host mode asks for a second tap");
+  await b.click("#hostOff"); await b.waitForTimeout(200);
   check(await b.isHidden("#host") && await b.isVisible("#hostSign") && !(await b.evaluate(() => localStorage.getItem("ckc-host"))), "Leave host mode turns it off and forgets the key");
 
   const tv2 = await (await browser.newContext({ viewport: { width: 1920, height: 1080 } })).newPage(); watch(tv2, "tv2");
