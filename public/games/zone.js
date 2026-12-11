@@ -45,8 +45,8 @@ function result(n,j,localK){
   var r=Z.reveal(zone,n,k,ctx());
   $('who').textContent=(Z.isCard(n)?'Card ':'Sticker ')+n;
   $('ricon').textContent=r.icon;$('rtitle').textContent=r.title;$('rbody').textContent=r.body;
-  $('link').textContent=Z.isCard(n)?'Grown-ups: add card '+n+' on the Play tab of the recital app to see this on your phone too.':
-    'Tip: in the recital app, open Play and choose "I have sticker '+n+'", and next time this shows on your phone.';
+  $('link').textContent=(j&&j.nick)?'This also popped up on '+j.nick+'’s phone.':
+    'Tip: add number '+n+' under Sticker zones on the Play tab of the recital app, and next time this pops up on your phone too.';
   $('cover').classList.toggle('hidden',!r.secret);$('rv').classList.toggle('hidden',!!r.secret);
   screen('show');CKC.cheer();later(r.secret?30000:20000);
 }

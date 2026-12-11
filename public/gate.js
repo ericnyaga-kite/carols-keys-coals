@@ -17,7 +17,7 @@
           // keep the page they asked for (e.g. /screen.html) and anything else in the hash, minus the passcode
           var rest = hash.replace(/(?:^#|&)code=[^&]+/, "").replace(/^#?&?/, "").replace(/^(expired|busy|closed)$/, "");
           var path = /^\/(gate(\.html)?)?$/.test(location.pathname) ? "/" : location.pathname;
-          history.replaceState(null, "", path + (rest ? "#" + rest : (path === "/" ? "#welcome" : "")));
+          history.replaceState(null, "", path + location.search + (rest ? "#" + rest : (path === "/" ? "#welcome" : "")));
           location.reload(); return;
         }
         msg.classList.add("err");
@@ -39,7 +39,7 @@
         if (r.ok) {
           try { localStorage.setItem("ckc-host", k); } catch (x) {}
           var path = /^\/(gate(\.html)?)?$/.test(location.pathname) ? "/" : location.pathname;
-          history.replaceState(null, "", path + (path === "/" ? "#now" : ""));
+          history.replaceState(null, "", path + location.search + (path === "/" ? "#now" : ""));
           location.reload(); return;
         }
         return r.json().catch(function () { return {}; }).then(function (j) {

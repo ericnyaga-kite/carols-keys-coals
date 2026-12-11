@@ -215,4 +215,10 @@
   CKC.esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   CKC.shuffle = function (a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
   CKC.load = load; CKC.save = save;
+
+  /* keep the games on the tablet: the recital app's offline cache also holds every game page,
+     so a tablet can reopen them when the Wi-Fi or the server is down */
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    try { navigator.serviceWorker.register('/sw.js').catch(function () {}); } catch (e) {}
+  }
 })();
