@@ -405,3 +405,32 @@ body{padding-bottom:calc(6.6rem + env(safe-area-inset-bottom,0px))}
   .orn{margin:.5rem 0 .1rem}.orn img{height:1.9rem}
 }
 .rvsvg{width:3.4rem;height:3.4rem;fill:#FCEFC7;stroke:var(--gold-text);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+
+/* ===== tab bar, final: docked like the foot of the invite card =====
+   The frame stops above it, nothing is covered, and the active tab sits on a gold "ornament". */
+:root{--tabh:4.6rem}
+body::after{bottom:calc(var(--tabh) + env(safe-area-inset-bottom,0px) + 7px)}
+body{padding-bottom:calc(var(--tabh) + env(safe-area-inset-bottom,0px) + 2.2rem)}
+.toast{bottom:calc(var(--tabh) + env(safe-area-inset-bottom,0px) + .8rem)}
+.tabs{left:0;right:0;bottom:0;max-width:none;margin:0;border:0;border-radius:0;overflow:visible;z-index:61;
+  display:flex;justify-content:center;gap:0;padding:0 max(8px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(8px,env(safe-area-inset-left,0px));
+  background:var(--card);box-shadow:0 -1px 0 var(--gold),0 -5px 0 var(--card),0 -6.5px 0 var(--green),0 -10px 22px rgba(43,33,24,.10)}
+.tabs a{flex:1 1 0;max-width:7.2rem;min-height:var(--tabh);gap:.2rem;padding:.35rem 0 .3rem;background:none!important;color:var(--muted);
+  font-size:.74rem;letter-spacing:.02em;-webkit-tap-highlight-color:transparent;transition:color .2s}
+.tabs a::before{display:none!important;content:none}
+.tabs .tic{position:relative;display:grid;place-items:center;width:3.1rem;height:2.35rem;border-radius:1.2rem;transition:background .25s,box-shadow .25s,transform .2s}
+.tabs .ti{width:30px;height:30px;fill:initial;stroke:none;filter:saturate(.55) opacity(.82);transition:filter .2s,transform .25s cubic-bezier(.3,1.6,.5,1)}
+.tabs a[aria-current="page"]{color:var(--green)}
+.tabs a[aria-current="page"] .tic{background:radial-gradient(circle at 50% 35%,#FFF6D6,#F5E1A6);box-shadow:inset 0 0 0 1.5px var(--gold),0 2px 6px rgba(184,135,43,.35)}
+.tabs a[aria-current="page"] .ti{filter:none;transform:translateY(-1px) scale(1.08)}
+.tabs a:active .tic{transform:scale(.9)}
+.tabs a:active{transform:none}
+.tabs .dot{top:.3rem;right:calc(50% - 1.75rem)}
+@media (max-width:360px){:root{--tabh:4.2rem}.tabs a{font-size:.68rem}.tabs .tic{width:2.7rem;height:2.1rem}.tabs .ti{width:26px;height:26px}}
+@media (prefers-reduced-motion:reduce){.tabs .ti,.tabs .tic{transition:none}}
+/* paper behind the bar reaches up to the frame's foot, so nothing peeks through the gap */
+.tabs::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:calc(7px + 6.5px);background:var(--paper);z-index:-1}
+.tabs{box-shadow:0 -8px 20px rgba(43,33,24,.08)}
+.tabs::before{height:14px;background:linear-gradient(var(--green),var(--green)) 0 calc(100% - 5px)/100% 1.5px no-repeat,linear-gradient(var(--gold),var(--gold)) 0 100%/100% 1.5px no-repeat,var(--paper)}
+.tabs .ti{filter:saturate(.9) opacity(.92)}
+.tabs a[aria-current="page"] .ti{filter:none}

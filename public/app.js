@@ -356,7 +356,7 @@ function renderCheers() {
   $("cheerText").textContent = shownCheers ? "The room has cheered " + shownCheers.toLocaleString() + " times. Every cheer twinkles the TV tree." : "Every cheer twinkles the lights on the TV tree.";
 }
 
-(function () { var K = { now: "piano", tree: "tree", sing: "notes", play: "dice", more: "letter" }; [].forEach.call(document.querySelectorAll(".tabs a[data-tab] span"), function (sp) { var k = K[sp.parentNode.getAttribute("data-tab")]; if (k) { sp.textContent = ""; sp.appendChild(ico(k, 24)); } }); })();
+// tab icons are drawn in index.html (coloured, festive)
 (function () { var b = $("cheerBtn"); b.textContent = ""; b.appendChild(ico("cheer", 26)); b.appendChild(document.createTextNode("Cheer")); })();
 
 /* ---------- the tree on the phone: hang your baubles ---------- */
