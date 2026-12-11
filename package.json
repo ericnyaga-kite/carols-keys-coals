@@ -1,0 +1,15 @@
+{
+  "name": "carols-keys-coals",
+  "private": true,
+  "type": "module",
+  "description": "Phone companion for the Carols, Keys & Coals Christmas piano recital, 12 December 2026.",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node test/smoke.cjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

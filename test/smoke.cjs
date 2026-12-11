@@ -1,0 +1,144 @@
+/* End-to-end check of Light the Spark: the TV, an iPhone guest and an Android guest who joins from the iPhone's code.
+ *   node test/smoke.cjs http://127.0.0.1:8787 "silent night" testhostkey123
+ * Needs Playwright with Chromium. Wipes the live data first. */
+const { chromium, devices } = require("playwright");
+const [BASE = "http://127.0.0.1:8787", CODE = "silent night", KEY = "testhostkey123"] = process.argv.slice(2);
+const SHOTS = process.env.SHOTS || "";
+let fails = 0;
+const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (!ok) fails++; };
+(async () => {
+  const browser = await chromium.launch();
+  const errs = [];
+  const watch = (p, tag) => {
+    p.on("pageerror", (e) => errs.push(tag + ": " + e.message));
+    p.on("console", (m) => { if (m.type() === "error" && !/40[13459]|429|ERR_INTERNET_DISCONNECTED/.test(m.text())) errs.push(tag + ": " + m.text()); });
+  };
+  const shot = (p, name) => SHOTS ? p.screenshot({ path: SHOTS + "/" + name + ".png" }) : null;
+
+  /* TV logs in with passcode + host key and is not counted as a guest */
+  const tv = await (await browser.newContext({ viewport: { width: 1920, height: 1080 } })).newPage(); watch(tv, "tv");
+  await tv.goto(BASE + "/screen.html#code=" + encodeURIComponent(CODE) + "&host=" + KEY);
+  await tv.waitForSelector("#tvQr svg", { timeout: 15000 });
+  const H = (p, body) => tv.evaluate(([p, body, k]) => fetch(p, { method: "POST", headers: { "X-Host-Key": k, "Content-Type": "application/json" }, body: JSON.stringify(body) }).then((r) => r.json()), [p, body, KEY]);
+  await H("/api/host/wipe", {});
+  await tv.waitForTimeout(800);
+  check(/Waiting/.test(await tv.textContent("#tvGuests")), "TV shows the join code and counts no guests after a wipe");
+  check(!(await tv.$("#hostKeys[hidden]")), "TV shows the star draw button for the host");
+
+  /* iPhone: types the passcode link, gets a festive nickname and iPhone install steps */
+  const a = await (await browser.newContext({ ...devices["iPhone 13"] })).newPage(); watch(a, "iphone");
+  await a.goto(BASE + "/#code=" + encodeURIComponent(CODE));
+  await a.waitForSelector("#welcome:not([hidden])", { timeout: 10000 });
+  const nickA = (await a.textContent("#wNick")).trim();
+  check(/^[A-Z][a-z]+ [A-Z][a-z]+/.test(nickA), "iPhone gets a festive nickname: " + nickA);
+  check(/Share/.test(await a.textContent("#installSteps")) && /Add to Home Screen/.test(await a.textContent("#installSteps")), "iPhone sees Safari Share > Add to Home Screen steps");
+  check(/^\/r\//.test(await a.evaluate(() => fetch("/manifest.webmanifest").then((r) => r.json()).then((j) => j.start_url))), "installed app starts from this phone's own resume link");
+  await shot(a, "iphone-now");
+  await a.click("#wOk");
+  await a.click('a[data-tab="tree"]');
+  await a.waitForSelector("#myQr svg", { timeout: 8000 });
+  const qr = await a.evaluate(() => fetch("/api/qr").then((r) => r.json()));
+  check(/\/j\/[a-z0-9]+\/[A-Za-z0-9_-]+$/.test(qr.url) && qr.expires > qr.now, "iPhone has its own rotating join code");
+
+  /* Android joins through the iPhone's code: inviter earns a bauble */
+  const b = await (await browser.newContext({ ...devices["Pixel 7"] })).newPage(); watch(b, "android");
+  await b.goto(qr.url.replace(/^https?:\/\/[^/]+/, BASE));
+  await b.waitForSelector("#welcome:not([hidden])", { timeout: 10000 });
+  const nickB = (await b.textContent("#wNick")).trim();
+  check(nickB && nickB !== nickA, "Android gets a different nickname: " + nickB);
+  check((await b.textContent("#wBy")).includes(nickA), "Android is told who passed the spark");
+  check(/menu|Install/.test(await b.textContent("#installSteps")), "Android sees Chrome install steps");
+  await b.click("#wOk");
+  const meA = await a.evaluate(() => fetch("/api/me").then((r) => r.json()));
+  check(meA.invites === 1 && meA.baubles === 1, "iPhone earned a bauble for the invite");
+  const again = await (await browser.newContext()).newPage();
+  await again.goto(BASE + "/j/tv/zz-abcdefabcdef");
+  check(/expired/.test(again.url()) && /changed/.test(await again.textContent("#msg")), "an old or forged join code is turned away kindly");
+
+  /* one shared cheer total */
+  for (let i = 0; i < 20; i++) await b.click("#cheerBtn");
+  await tv.waitForFunction(() => /20 cheers/.test(document.getElementById("tvCheers").textContent), null, { timeout: 8000 }).then(() => check(true, "20 cheers from a phone reach the TV as one room total"), () => check(false, "cheers reach the TV"));
+
+  /* hang a bauble by tapping a glowing spot */
+  await a.waitForSelector("#tray:not([hidden])", { timeout: 8000 });
+  await a.locator("#pTree .spot").nth(20).click();
+  await a.waitForFunction(() => /Hung/.test(document.getElementById("hangMsg").textContent), null, { timeout: 8000 });
+  await tv.waitForFunction((n) => [...document.querySelectorAll("#tvTree .tag")].some((t) => t.textContent === n), nickA, { timeout: 8000 })
+    .then(() => check(true, "bauble hung on the phone appears on the TV with its nickname"), () => check(false, "bauble appears on the TV"));
+
+  /* host moves the programme and asks a question; right answer earns a bauble */
+  await H("/api/host/now", { now: 1 });
+  await b.waitForFunction(() => /Sifu/.test(document.getElementById("nowText").textContent), null, { timeout: 8000 });
+  check(/Sifu/.test(await tv.textContent("#nowName")), "Next player moves the phones and the TV");
+  await H("/api/host/moment", { game: "tune", title: "Name That Tune", prompt: "Which carol is this?", options: ["Silent Night", "Joy to the World", "The First Noel", "Away in a Manger"], answer: 0 });
+  await b.waitForSelector("#joinin:not([hidden])", { timeout: 8000 });
+  check(await tv.isVisible("#moment"), "question shows on the TV");
+  await b.locator("#jiOpts button").first().click();
+  await tv.waitForFunction(() => /1 phone has answered/.test(document.getElementById("mFoot").textContent), null, { timeout: 8000 }).then(() => check(true, "TV counts answers live"), () => check(false, "TV counts answers"));
+  await H("/api/host/moment/close", {});
+  await tv.waitForSelector("#mOpts li.right", { timeout: 8000 });
+  await shot(tv, "tv-reveal");
+  await H("/api/host/moment/clear", {});
+  const meB = await b.evaluate(() => fetch("/api/me").then((r) => r.json()));
+  check(meB.baubles === 1 && meB.unhung === 1, "right answer earned the Android a bauble");
+
+  /* a sticker scanned at a station lights the tree and gives a team point */
+  const lit0 = await tv.$$eval("#tvTree .bulb.on", (x) => x.length);
+  await H("/api/host/station", { team: 1 });
+  await tv.waitForTimeout(800);
+  const sc = await a.evaluate(() => fetch("/api/state").then((r) => r.json()));
+  const lit1 = await tv.$$eval("#tvTree .bulb.on", (x) => x.length);
+  check(lit1 > lit0 && sc.teams.score[1] >= 1, "station scan lights more bulbs (" + lit0 + " -> " + lit1 + ") and gives a team point");
+
+  /* nothing rates a player */
+  const st = await a.evaluate(() => fetch("/api/state").then((r) => r.json()));
+  check(st.claps === undefined && typeof st.cheers === "number", "state has one cheer total and no per-player claps");
+
+  /* star lucky draw from the TV (two taps) */
+  await tv.click("#starBtn"); await tv.click("#starBtn");
+  await tv.waitForSelector("#drawName.win", { timeout: 10000 });
+  const winner = (await tv.textContent("#drawName")).replace("⭐", "").trim();
+  check([nickA, nickB].includes(winner), "star draw lands on a guest: " + winner);
+  await shot(tv, "tv-star");
+  await a.waitForTimeout(400);
+  check((await a.$$("#pTree .starlit")).length === 1, "the star lights on phones too");
+
+
+  /* sticker zones: pair a phone sticker and a kid's card, tablet scans pop reveals on the paired phone */
+  await a.click('a[data-tab="play"]');
+  await a.fill("#stickerN", "7"); await a.click("#stickerForm button");
+  await a.waitForFunction(() => /Sticker 7/.test(document.getElementById("zoneMsg").textContent), null, { timeout: 8000 });
+  await b.click('a[data-tab="play"]');
+  await b.fill("#cardN", "150"); await b.click("#cardForm button");
+  await b.waitForSelector("#cardChips button", { timeout: 8000 });
+  check(true, "a phone pairs sticker 7 and another follows kid's card 150");
+  const z1 = await H("/api/host/zone", { zone: "piano", n: 7 });
+  check(z1.k === 1 && z1.nick === nickA, "tablet scan of sticker 7 at the piano is visit 1 for " + nickA);
+  await a.waitForSelector("#reveal:not([hidden])", { timeout: 8000 }).then(() => check(true, "the paired phone shows a reveal"), () => check(false, "the paired phone shows a reveal"));
+  check(await b.isHidden("#reveal"), "other phones show nothing");
+  await shot(a, "iphone-reveal");
+  await a.click("#rvOk");
+  const z2 = await H("/api/host/zone", { zone: "piano", n: 7 });
+  check(z2.k === 2, "a second scan at the same zone counts k = 2");
+  await a.waitForSelector("#reveal:not([hidden])", { timeout: 8000 }); await a.click("#rvOk");
+  await H("/api/host/zone", { zone: "garden", n: 150 });
+  await b.waitForSelector("#reveal:not([hidden])", { timeout: 8000 }).then(() => check(true, "a scan of card 150 pops up on the phone that follows it"), () => check(false, "card reveal"));
+  await b.click("#rvOk");
+  await b.fill("#zoneCode", "coals"); await b.click("#codeForm button");
+  await b.waitForSelector("#reveal:not([hidden])", { timeout: 8000 }).then(() => check(true, "typed code COALS works without a tablet"), () => check(false, "typed code"));
+  await b.click("#rvOk");
+  await b.fill("#zoneCode", "nope"); await b.click("#codeForm button");
+  await b.waitForFunction(() => document.getElementById("zoneMsg").classList.contains("err"), null, { timeout: 8000 });
+  check(true, "a wrong code gets a kind error");
+  await b.fill("#stickerN", "7"); await b.click("#stickerForm button");
+  await b.waitForFunction(() => /Sticker 7/.test(document.getElementById("zoneMsg").textContent), null, { timeout: 8000 });
+  const meA2 = await a.evaluate(() => fetch("/api/me").then((r) => r.json()));
+  check(meA2.sticker === null, "re-pairing sticker 7 moves it to the new phone");
+  const t1 = await H("/api/host/tags", { set: { "E2801160600002": 7, "E2801160600003": 150 } });
+  const t2 = await H("/api/host/tags", {});
+  check(t1.tags.E2801160600002 === 7 && t2.tags.E2801160600003 === 150, "tablets share one sticker-roll map");
+  check(errs.length === 0, "no page errors" + (errs.length ? ": " + errs.join(" | ") : ""));
+  await browser.close();
+  console.log(fails ? fails + " check(s) failed" : "All checks passed");
+  process.exit(fails ? 1 : 0);
+})().catch((e) => { console.error("FAIL", e.message); process.exit(1); });

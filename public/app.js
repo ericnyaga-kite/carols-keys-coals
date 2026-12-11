@@ -1,0 +1,721 @@
+(function () {
+"use strict";
+var C = window.CKC, PERF = C.PERF, PIECE = C.PIECE, LYR = C.LYR, N = PERF.length;
+var $ = function (id) { return document.getElementById(id); };
+function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+var store = {
+  get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+  del: function (k) { try { localStorage.removeItem(k); } catch (e) {} },
+  json: function (k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
+};
+
+/* ---------- nothing kept past the day ---------- */
+function todayKey() { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+var PERSONAL = ["ckc-cheers", "ckc-outbox", "ckc-seen", "ckc-voted", "ckc-host", "ckc-day", "ckc-install", "ckc-welcomed", "ckc-cid", "ckc-team", "ckc-claps", "ckc-name"];
+(function cleanup() {
+  var day = store.get("ckc-day"), t = todayKey();
+  if (t > C.EVENT_DAY || (day && day !== t)) PERSONAL.forEach(store.del);
+  store.set("ckc-day", t);
+})();
+
+var toastT;
+function toast(msg) { var t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, 3200); }
+function formMsg(id, msg, err) { var p = $(id); p.textContent = msg; p.classList.toggle("err", !!err); }
+
+/* ---------- network ---------- */
+var hostKey = store.get("ckc-host") || "";
+function post(path, body, host) {
+  var h = { "Content-Type": "application/json" };
+  if (host) h["X-Host-Key"] = hostKey;
+  return fetch(path, { method: "POST", headers: h, body: JSON.stringify(body || {}), cache: "no-store", credentials: "same-origin" }).then(function (r) {
+    if (r.status === 401) { location.reload(); throw Object.assign(new Error("passcode"), { status: 401 }); }
+    return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.error || ("HTTP " + r.status)); e.status = r.status; throw e; } return j; });
+  });
+}
+function getJSON(path, host) {
+  var h = {}; if (host) h["X-Host-Key"] = hostKey;
+  return fetch(path, { cache: "no-store", headers: h, credentials: "same-origin" }).then(function (r) { if (!r.ok) { var e = new Error("HTTP " + r.status); e.status = r.status; throw e; } return r.json(); });
+}
+function isNetErr(e) { return !e.status || e.status >= 500; }
+function retryable(e) { return isNetErr(e) || e.status === 429; }
+
+var outbox = store.json("ckc-outbox", []);
+function saveOutbox() { if (outbox.length) store.set("ckc-outbox", JSON.stringify(outbox)); else store.del("ckc-outbox"); }
+function queue(path, body) { if (outbox.length < 30) { outbox.push({ path: path, body: body }); saveOutbox(); } }
+var flushing = false;
+function flushOutbox() {
+  if (flushing || !outbox.length) return;
+  flushing = true;
+  var item = outbox[0];
+  post(item.path, item.body).then(function () { outbox.shift(); saveOutbox(); flushing = false; if (!outbox.length) toast("Your saved notes and requests have been sent."); flushOutbox(); },
+    function (e) { if (!retryable(e)) { outbox.shift(); saveOutbox(); } flushing = false; });
+}
+setInterval(function () { if (live) flushOutbox(); }, 15000);
+
+/* ---------- views: one screen at a time, tabs at the bottom ---------- */
+var VIEWS = ["now", "tree", "sing", "play", "more"];
+var ANCHOR = { requests: "play", notes: "more", photos: "more", thanks: "more", programme: "now" };
+var current = "now";
+function show(name, anchor) {
+  if (VIEWS.indexOf(name) < 0) name = "now";
+  current = name;
+  VIEWS.forEach(function (v) { $("view-" + v).hidden = v !== name; });
+  [].forEach.call(document.querySelectorAll("#tabs a"), function (a) { var on = a.dataset.tab === name; a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  if (anchor && $(anchor)) $(anchor).scrollIntoView({ block: "start" }); else window.scrollTo(0, 0);
+  if (name === "tree") { $("treeDot").hidden = true; refreshQr(); }
+}
+function route() {
+  var h = location.hash.replace(/^#/, "");
+  if (/^host=|code=/.test(h)) return;
+  if (h === "welcome") { showWelcome = true; history.replaceState(null, "", "#now"); h = "now"; }
+  if (ANCHOR[h]) show(ANCHOR[h], h); else if (h.indexOf("carol-") === 0) { show("sing"); openCarol(h.slice(6)); } else show(h || "now");
+}
+window.addEventListener("hashchange", route);
+
+/* ---------- live state ---------- */
+var S = { now: -1, cheers: 0, requests: [], messages: [], teams: null, moment: null, quest: null, tree: {}, spark: {}, chain: [], leaders: [], guests: 0 };
+var ME = null, live = false, everLive = false, showWelcome = false;
+function setConn(ok) {
+  live = ok; if (ok) everLive = true;
+  var c = $("conn");
+  if (ok) { c.hidden = true; flushOutbox(); flushCheers(); return; }
+  c.hidden = false;
+  c.textContent = everLive ? "Reconnecting… your taps are kept and will send when you’re back." : "Live features are offline. The programme and words still work.";
+}
+function applyGame(d) {
+  var before = S.star ? S.star.at : 0;
+  ["teams", "moment", "quest", "tree", "spark", "chain", "leaders", "guests", "star"].forEach(function (k) { if (d[k] !== undefined) S[k] = d[k]; });
+  if (S.star && S.star.at !== before && ME && S.star.nick === ME.nick) toast("⭐ The star draw picked you! Go and put the star on the tree.");
+}
+function apply(type, d) {
+  if (type === "state" || type === "reset") {
+    S.now = d.now; S.cheers = d.cheers || 0; S.requests = d.requests; S.messages = d.messages; applyGame(d);
+    if (type === "reset") { shownCheers = S.cheers; myTree.setTree({}); }
+    renderAll(); loadMe(); return;
+  }
+  if (type === "now") { S.now = d.now; renderNow(); }
+  if (type === "cheers") { var up = d.cheers > S.cheers; S.cheers = d.cheers; renderCheers(); if (up) myTree.twinkle(); renderLights(); }
+  if (type === "requests") { S.requests = d.requests; renderWall(); }
+  if (type === "messages") { S.messages = d.messages; renderNotes(); }
+  if (type === "zone") { applyGame(d); renderGames(); renderTree(); if (ME && (ME.sticker === d.n || (ME.cards || []).indexOf(d.n) >= 0)) { showReveal(d.zone, d.n, d.k); loadMeSoon(); } return; }
+  if (type === "game" || type === "hang") { applyGame(d); renderGames(); renderTree(); loadMeSoon(); }
+}
+var es = null, pollT = null;
+function poll() {
+  getJSON("/api/state").then(function (d) { apply("state", d); setConn(true); }, function (e) { if (e.status === 401) location.reload(); setConn(false); });
+}
+function startPolling() { if (!pollT) { poll(); pollT = setInterval(poll, 6000); } }
+function stopPolling() { clearInterval(pollT); pollT = null; }
+function connect() {
+  if (!("EventSource" in window)) { startPolling(); return; }
+  es = new EventSource("/api/events");
+  ["state", "reset", "now", "cheers", "requests", "messages", "game", "hang", "zone"].forEach(function (t) {
+    es.addEventListener(t, function (ev) { try { apply(t, JSON.parse(ev.data)); } catch (e) {} });
+  });
+  es.onopen = function () { setConn(true); stopPolling(); };
+  es.onerror = function () { setConn(false); startPolling(); };
+}
+window.addEventListener("online", function () { if (es && es.readyState === 2) { es.close(); connect(); } poll(); });
+
+/* ---------- me: nickname, team, baubles ---------- */
+var meT;
+function loadMeSoon() { clearTimeout(meT); meT = setTimeout(loadMe, 250); }
+function loadMe() {
+  getJSON("/api/me").then(function (m) {
+    var had = ME && ME.unhung;
+    ME = m; renderMe(); checkVisits();
+    if (m.unhung > 0 && !had && current !== "tree") { $("treeDot").hidden = false; toast("You earned a bauble! Hang it on the Tree tab."); }
+  }, function () { ME = null; renderMe(); });
+}
+function teamLabel(i) { var t = S.teams; return t && i >= 0 ? t.emoji[i] + " " + t.names[i] : ""; }
+function renderMe() {
+  var chip = $("meChip");
+  chip.hidden = !ME;
+  if (ME) chip.textContent = (S.teams ? S.teams.emoji[ME.team] + " " : "") + ME.nick;
+  if (ME && showWelcome && !store.get("ckc-welcomed")) {
+    $("welcome").hidden = false; $("wNick").textContent = ME.nick; $("wTeam").textContent = teamLabel(ME.team);
+    $("wBy").textContent = ME.by && ME.by !== "the TV" ? ME.by + " passed the spark to you. Pass it on from the Tree tab!" : "Pass the spark on from the Tree tab: each phone that joins through you earns you a bauble.";
+  }
+  $("passon").hidden = !ME;
+  if (ME) {
+    $("myStats").textContent = ME.invites ? "You’ve brought in " + ME.invites + (ME.invites === 1 ? " phone" : " phones") + " and earned " + ME.baubles + (ME.baubles === 1 ? " bauble." : " baubles.") : (ME.baubles ? "You’ve earned " + ME.baubles + (ME.baubles === 1 ? " bauble." : " baubles.") : "");
+    $("myTeam").textContent = "You’re " + ME.nick + ", playing for " + teamLabel(ME.team) + ". Tap to switch:";
+  } else $("myTeam").textContent = "Join from a QR code to pick a team.";
+  renderTray(); teamChips(); renderZones();
+}
+$("wOk").addEventListener("click", function () { $("welcome").hidden = true; store.set("ckc-welcomed", "1"); });
+
+/* ---------- sticker zones: pair numbers, typed codes, reveals ---------- */
+var ZONE_NAME = { piano: "At the piano", garden: "In the garden", coals: "By the coals" };
+var ZONE_ICON = { piano: "🎹", garden: "🌟", coals: "🔥" };
+// reveal content lives in /zones.js (games branch); load it only if it is there, otherwise use a plain reveal
+fetch("/zones.js", { method: "HEAD", credentials: "same-origin" }).then(function (r) {
+  if (r.ok && /javascript/.test(r.headers.get("Content-Type") || "")) { var sc = document.createElement("script"); sc.src = "/zones.js"; document.body.appendChild(sc); }
+}, function () {});
+function seenSet() { try { return JSON.parse(store.get("ckc-seen") || "{}"); } catch (e) { return {}; } }
+function markSeen(key) { var s = seenSet(); s[key] = 1; store.set("ckc-seen", JSON.stringify(s)); }
+function showReveal(zone, n, k) {
+  var key = n + "|" + zone + "|" + k; markSeen(key);
+  var r = null;
+  try { if (window.CKCZones && CKCZones.reveal) r = CKCZones.reveal(zone, n, k, { now: S.now, PERF: PERF, PIECE: PIECE }); } catch (e) { r = null; }
+  if (!r) r = { icon: ZONE_ICON[zone] || "✨", title: k > 1 ? "Back again!" : "You found a zone!", body: (ZONE_NAME[zone] || "A zone") + ": your scan lit a light on the tree." };
+  $("rvIcon").textContent = r.icon || ZONE_ICON[zone] || "✨";
+  $("rvZone").textContent = (ZONE_NAME[zone] || "") + (n && n !== "me" ? " · No. " + n : "");
+  $("rvTitle").textContent = r.title || ""; $("rvBody").textContent = r.body || "";
+  $("rvSecret").hidden = !r.secret; $("rvSecret").textContent = r.secret || "";
+  $("reveal").hidden = false; $("rvOk").focus();
+  if (navigator.vibrate) try { navigator.vibrate([20, 40, 20]); } catch (e) {}
+}
+$("rvOk").addEventListener("click", function () { $("reveal").hidden = true; });
+function checkVisits() {
+  // catches scans missed while offline or polling: show the newest one not seen yet
+  if (!ME || !ME.visits) return;
+  var seen = seenSet(), latest = null;
+  Object.keys(ME.visits).forEach(function (n) {
+    ME.visits[n].forEach(function (v) { var key = n + "|" + v.zone + "|" + v.k; if (!seen[key]) { seen[key] = 1; if (!latest || v.at > latest.at) latest = { n: n === "me" ? "me" : +n, zone: v.zone, k: v.k, at: v.at }; } });
+  });
+  store.set("ckc-seen", JSON.stringify(seen));
+  if (latest && $("reveal").hidden) showReveal(latest.zone, latest.n, latest.k);
+}
+function renderZones() {
+  $("zonesCard").hidden = !ME;
+  if (!ME) return;
+  if (document.activeElement !== $("stickerN")) $("stickerN").value = ME.sticker || "";
+  var box = $("cardChips"); box.textContent = "";
+  (ME.cards || []).forEach(function (n) {
+    var b = el("button", null, "Card " + n + " ✕"); b.type = "button"; b.setAttribute("aria-label", "Stop following card " + n);
+    b.addEventListener("click", function () { zonePost("/api/me/card", { n: n, remove: true }, "Card " + n + " removed."); });
+    box.appendChild(b);
+  });
+}
+function zonePost(path, body, okMsg) {
+  return post(path, body).then(function (r) {
+    if (r.me) { ME = r.me; Object.keys(ME.visits || {}).forEach(function (n) { ME.visits[n].forEach(function (v) { markSeen(n + "|" + v.zone + "|" + v.k); }); }); renderMe(); }
+    formMsg("zoneMsg", okMsg); return r;
+  }, function (e) { formMsg("zoneMsg", isNetErr(e) ? "That didn’t send. Try again when you have signal." : e.message, true); throw e; });
+}
+$("stickerForm").addEventListener("submit", function (e) {
+  e.preventDefault(); var n = parseInt($("stickerN").value, 10);
+  if (!(n >= 1 && n <= 99)) { formMsg("zoneMsg", "Phone stickers are numbered 1 to 99.", true); return; }
+  zonePost("/api/me/sticker", { n: n }, "Sticker " + n + " is now this phone. Tap it on a tablet!").catch(function () {});
+});
+$("cardForm").addEventListener("submit", function (e) {
+  e.preventDefault(); var n = parseInt($("cardN").value, 10);
+  if (!(n >= 101 && n <= 199)) { formMsg("zoneMsg", "Kids’ cards are numbered 101 to 199.", true); return; }
+  zonePost("/api/me/card", { n: n }, "Card " + n + " added. Its surprises pop up on this phone.").then(function () { $("cardN").value = ""; }, function () {});
+});
+$("codeForm").addEventListener("submit", function (e) {
+  e.preventDefault(); var c = $("zoneCode").value.trim(); if (!c) return;
+  post("/api/me/zone", { code: c }).then(function (r) {
+    $("zoneCode").value = ""; formMsg("zoneMsg", "");
+    var n = r.n || "me"; showReveal(r.zone, n, r.k); loadMeSoon();
+  }, function (e) { formMsg("zoneMsg", isNetErr(e) ? "That didn’t send. Try again when you have signal." : e.message, true); });
+});
+
+/* ---------- Add to Home Screen, matched to the phone ---------- */
+var ua = navigator.userAgent;
+var isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+var isAndroid = /Android/.test(ua);
+var standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+var inApp = /FBAN|FBAV|Instagram|Line\/|WhatsApp|Snapchat|GSA\//.test(ua);
+var deferredPrompt = null;
+window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); deferredPrompt = e; renderInstall(); });
+window.addEventListener("appinstalled", function () { store.set("ckc-install", "done"); $("install").hidden = true; toast("Installed. Find Carols & Keys on your Home Screen."); });
+function renderInstall(force) {
+  var box = $("install"), ol = $("installSteps"), btn = $("installBtn");
+  if (standalone || (!force && store.get("ckc-install"))) { box.hidden = true; return; }
+  var steps = [];
+  btn.hidden = true;
+  if (isIOS && inApp) steps = ["Tap ••• or the compass icon and choose Open in Safari.", "In Safari, tap the Share button (the square with an arrow).", "Scroll down and tap Add to Home Screen, then Add."];
+  else if (isIOS && /CriOS|FxiOS|EdgiOS/.test(ua)) steps = ["Tap the Share button (the square with an arrow) in the address bar.", "Tap Add to Home Screen, then Add.", "Don’t see it? Open this page in Safari and add it from there."];
+  else if (isIOS) steps = ["Tap the Share button at the bottom of Safari (the square with an arrow).", "Scroll down and tap Add to Home Screen.", "Tap Add. Open Carols & Keys from your Home Screen."];
+  else if (isAndroid && deferredPrompt) { steps = ["Tap Install the app below. It takes a second and uses almost no space."]; btn.hidden = false; }
+  else if (isAndroid) steps = ["Tap the ⋮ menu at the top right of Chrome.", "Tap Install app or Add to Home screen.", "Tap Install, then open Carols & Keys from your Home Screen."];
+  else { box.hidden = true; return; }
+  ol.textContent = ""; steps.forEach(function (s) { ol.appendChild(el("li", null, s)); });
+  box.hidden = false;
+}
+$("installBtn").addEventListener("click", function () {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(function (c) { if (c.outcome === "accepted") store.set("ckc-install", "done"); deferredPrompt = null; renderInstall(); });
+});
+$("installX").addEventListener("click", function () { store.set("ckc-install", "later"); $("install").hidden = true; });
+$("installAgain").addEventListener("click", function () { store.del("ckc-install"); show("now"); renderInstall(true); if ($("install").hidden) toast(standalone ? "You’re already using the app." : "Open this page on your phone to add it."); });
+
+/* ---------- now playing, one tap to any player ---------- */
+var HAS = {}; LYR.forEach(function (l) { HAS[l[0]] = 1; });
+function pieceList(ul, P) {
+  ul.textContent = "";
+  P.p.forEach(function (k) {
+    var d = PIECE[k], li = el("li", "piece"), det = el("details"), sm = el("summary");
+    sm.appendChild(el("span", "t", d.t + ((P.v && P.v[k]) || ""))); det.appendChild(sm);
+    det.appendChild(el("p", "story", d.s));
+    if (HAS[k]) { var a = el("a", "words", "Read the words"); a.href = "#carol-" + k; det.appendChild(a); }
+    else det.appendChild(el("p", "nolyr", "Played only. Words not printed (copyright)."));
+    li.appendChild(det); ul.appendChild(li);
+  });
+}
+var chips = [];
+PERF.forEach(function (P, i) {
+  var b = el("button", "pchip"); b.type = "button";
+  b.appendChild(el("span", "n", P.n)); b.appendChild(el("span", null, P.name));
+  b.setAttribute("aria-label", "Player " + P.n + ", " + P.name);
+  b.addEventListener("click", function () { picked = picked === i ? -1 : i; renderPick(); });
+  $("strip").appendChild(b); chips.push(b);
+});
+var picked = -1;
+function renderPick() {
+  var box = $("pick");
+  chips.forEach(function (c, i) { c.setAttribute("aria-pressed", picked === i ? "true" : "false"); c.classList.toggle("now", i === S.now); c.classList.toggle("done", i < S.now); });
+  box.hidden = picked < 0; if (picked < 0) return;
+  var P = PERF[picked]; box.textContent = "";
+  var h = el("div", "perf-head"); h.appendChild(el("span", "num", P.n + ".")); h.appendChild(el("h3", null, P.name));
+  h.appendChild(el("span", "badge" + (picked === S.now ? " on" : ""), picked === S.now ? "Playing now" : picked === S.now + 1 ? "Up next" : picked < S.now ? "Played" : ""));
+  box.appendChild(h);
+  var ul = el("ul", "pieces"); pieceList(ul, P); box.appendChild(ul);
+  if (P.note) box.appendChild(el("p", "story", P.note));
+  var a = el("a", "words", "Write " + P.name + " a kind note"); a.href = "#notes";
+  a.addEventListener("click", function () { setTimeout(function () { $("noteTo").value = String(picked); }, 0); });
+  box.appendChild(a);
+}
+function renderNow() {
+  var idx = S.now;
+  $("nowText").textContent = idx < 0 ? "Starting soon" : idx >= N ? "Carol sing-along" : PERF[idx].n + ". " + PERF[idx].name;
+  var nc = $("ncName"), ul = $("ncPieces");
+  if (idx < 0) { $("ncLabel").textContent = "The recital starts at 3:00 PM"; nc.textContent = "First up: " + PERF[0].name; pieceList(ul, PERF[0]); $("ncNext").textContent = "Grab a seat near the piano."; }
+  else if (idx >= N) { $("ncLabel").textContent = "Now"; nc.textContent = "The grand carol sing-along"; ul.textContent = ""; $("ncNext").textContent = ""; var a = el("a", "btn", "Open the words"); a.href = "#sing"; $("ncNext").appendChild(a); }
+  else { $("ncLabel").textContent = "Playing now · " + PERF[idx].n; nc.textContent = PERF[idx].name; pieceList(ul, PERF[idx]); $("ncNext").textContent = idx + 1 < N ? "Up next: " + PERF[idx + 1].n + ". " + PERF[idx + 1].name : "Up next: the carol sing-along"; }
+  $("prev").disabled = idx < 0; $("next").disabled = idx >= N;
+  $("next").textContent = idx < 0 ? "Start recital" : idx === N - 1 ? "To the sing-along" : "Next player";
+  renderPick();
+}
+
+/* ---------- one shared cheer (never per player) ---------- */
+var pendingCheers = Math.min(300, +store.get("ckc-cheers") || 0), shownCheers = 0, cheerSending = false;
+function saveCheers() { if (pendingCheers > 0) store.set("ckc-cheers", String(pendingCheers)); else store.del("ckc-cheers"); }
+$("cheerBtn").addEventListener("click", function () {
+  if (pendingCheers < 300) { pendingCheers++; saveCheers(); }
+  shownCheers++; renderCheers(); myTree.twinkle();
+  var b = $("cheerBtn"); b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop");
+  if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) {}
+});
+function flushCheers() {
+  if (cheerSending || !live || pendingCheers <= 0) return;
+  var n = Math.min(30, pendingCheers); pendingCheers -= n; cheerSending = true;
+  post("/api/cheer", { n: n }).then(function () { cheerSending = false; saveCheers(); }, function (e) { cheerSending = false; if (retryable(e)) pendingCheers += n; saveCheers(); });
+}
+setInterval(flushCheers, 700);
+function renderCheers() {
+  shownCheers = Math.max(shownCheers, S.cheers + pendingCheers);
+  $("cheerText").textContent = shownCheers ? "The room has cheered " + shownCheers.toLocaleString() + " times. Every cheer twinkles the TV tree." : "Every cheer twinkles the lights on the TV tree.";
+}
+
+/* ---------- the tree on the phone: hang your baubles ---------- */
+var myTree = CKCTree.create($("pTree"), { id: "ph", names: false });
+function renderLights() { myTree.setLights(CKCTree.lights(S)); myTree.setStar(!!S.star); }
+function renderTree() { myTree.setTree(S.tree); renderLights(); myTree.setPick(!!(ME && ME.unhung > 0), hangAt); }
+function renderTray() {
+  var tray = $("tray"), n = ME ? ME.unhung : 0;
+  tray.textContent = ""; tray.hidden = n <= 0;
+  myTree.setPick(n > 0, hangAt);
+  if (n <= 0) return;
+  var s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  s.setAttribute("class", "grab"); s.setAttribute("aria-hidden", "true");
+  CKCTree.bauble(s, "tr", ME.team); tray.appendChild(s);
+  tray.appendChild(el("span", null, n === 1 ? "Drag your bauble onto a glowing spot, or tap a spot." : "You have " + n + " baubles. Drag one onto a glowing spot, or tap a spot."));
+  s.addEventListener("pointerdown", startDrag);
+}
+var hanging = false;
+function hangAt(spot) {
+  if (hanging || !ME || ME.unhung <= 0) return;
+  hanging = true;
+  post("/api/hang", { spot: spot }).then(function (r) {
+    hanging = false; ME = r.me; renderMe(); formMsg("hangMsg", "Hung! Look at the TV. 🎉");
+  }, function (e) { hanging = false; formMsg("hangMsg", isNetErr(e) ? "That didn’t send. Try again when you have signal." : e.message, true); loadMe(); });
+}
+var drag = null;
+function startDrag(e) {
+  e.preventDefault();
+  var gh = document.createElementNS("http://www.w3.org/2000/svg", "svg"); gh.setAttribute("class", "ghost"); CKCTree.bauble(gh, "gh", ME.team); document.body.appendChild(gh);
+  drag = { gh: gh, lastX: e.clientX, vx: 0, near: -1 }; e.currentTarget.style.opacity = .25;
+  moveDrag(e); addEventListener("pointermove", moveDrag); addEventListener("pointerup", endDrag, { once: true }); addEventListener("pointercancel", endDrag, { once: true });
+}
+function moveDrag(e) {
+  if (!drag) return;
+  drag.vx = drag.vx * .7 + (e.clientX - drag.lastX) * .3; drag.lastX = e.clientX;
+  drag.gh.style.transform = "translate(" + (e.clientX - 36) + "px," + (e.clientY - 20) + "px) rotate(" + Math.max(-25, Math.min(25, -drag.vx * 2.5)) + "deg)";
+  var n = myTree.nearest(e.clientX, e.clientY);
+  if (n !== drag.near) { drag.near = n; myTree.highlight(n); if (n >= 0 && navigator.vibrate) try { navigator.vibrate(8); } catch (x) {} }
+}
+function endDrag() {
+  removeEventListener("pointermove", moveDrag); if (!drag) return;
+  var near = drag.near; drag.gh.remove(); drag = null;
+  var g = document.querySelector("#tray .grab"); if (g) g.style.opacity = "";
+  if (near >= 0) hangAt(near);
+}
+
+/* ---------- pass it on: my rotating QR ---------- */
+var qrT = null, qrExp = 0, qrSkew = 0;
+function drawQr(box, url) {
+  var q = qrcode(0, "M"); q.addData(url); q.make();
+  var n = q.getModuleCount(), m = 2, d = "";
+  for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (q.isDark(r, c)) d += "M" + (c + m) + " " + (r + m) + "h1v1h-1z";
+  box.innerHTML = '<svg viewBox="0 0 ' + (n + 2 * m) + " " + (n + 2 * m) + '" shape-rendering="crispEdges" role="img" aria-label="Join code"><rect width="100%" height="100%" fill="#fff"/><path d="' + d + '" fill="#1b1712"/></svg>';
+}
+function refreshQr() {
+  if (!ME) return;
+  clearTimeout(qrT);
+  getJSON("/api/qr").then(function (j) {
+    qrSkew = j.now - Date.now(); qrExp = j.expires; drawQr($("myQr"), j.url);
+    qrT = setTimeout(refreshQr, Math.max(2000, qrExp - (Date.now() + qrSkew) + 300));
+  }, function () { qrT = setTimeout(refreshQr, 5000); });
+}
+setInterval(function () { if (!qrExp) return; var left = Math.max(0, qrExp - (Date.now() + qrSkew)); $("qrBar").style.width = (left / 45000 * 100).toFixed(1) + "%"; }, 500);
+document.addEventListener("visibilitychange", function () { if (!document.hidden && current === "tree") refreshQr(); });
+
+/* ---------- leaderboard: guests and teams only ---------- */
+function renderGames() {
+  var t = S.teams, sc = $("scores"); sc.textContent = "";
+  if (t) {
+    var order = []; for (var k = 0; k < t.n; k++) order.push(k);
+    order.sort(function (a, b) { return t.score[b] - t.score[a] || a - b; });
+    order.forEach(function (i) {
+      var li = el("li", ME && ME.team === i ? "mine" : "");
+      li.appendChild(el("span", "em", t.emoji[i])); li.appendChild(el("span", null, t.names[i])); li.appendChild(el("span", "pts", String(t.score[i]))); sc.appendChild(li);
+    });
+  }
+  var lb = $("leaders"); lb.textContent = "";
+  (S.leaders || []).forEach(function (g) {
+    var li = el("li", ME && ME.nick === g.nick ? "mine" : "");
+    li.appendChild(el("span", "em", t ? t.emoji[g.team] : "")); li.appendChild(el("span", null, g.nick)); li.appendChild(el("span", "pts", g.baubles + " 🎄")); lb.appendChild(li);
+  });
+  $("leadersEmpty").hidden = (S.leaders || []).length > 0;
+  $("treeIntro").textContent = (S.guests ? S.guests + (S.guests === 1 ? " phone has" : " phones have") + " joined. " : "") + "Every phone that joins, every cheer and every right answer lights the tree on the TV.";
+  renderMoment(); renderQuest(); teamChips(); renderHostGames(); renderMe0();
+}
+function renderMe0() { var chip = $("meChip"); if (ME && S.teams) chip.textContent = S.teams.emoji[ME.team] + " " + ME.nick; }
+function teamChips() {
+  var box = $("teamChips"); box.textContent = "";
+  var t = S.teams; if (!t || !ME) return;
+  for (var i = 0; i < t.n; i++) (function (i) {
+    var b = el("button", null, teamLabel(i)); b.type = "button";
+    b.setAttribute("aria-pressed", ME.team === i ? "true" : "false");
+    b.addEventListener("click", function () { post("/api/me/team", { team: i }).then(function (r) { ME = r.me; renderMe(); renderGames(); }, function () { toast("Couldn’t switch teams just now."); }); });
+    box.appendChild(b);
+  })(i);
+}
+function renderQuest() {
+  var q = S.quest; $("quest").hidden = !q;
+  if (!q) return;
+  $("questCount").textContent = q.found + " of " + q.total + " stars found in the garden" + (q.found >= q.total ? ". Every star found!" : ".");
+  $("questStars").textContent = Array(q.found + 1).join("★") + Array(Math.max(0, q.total - q.found) + 1).join("☆");
+  var ql = $("questLines"); ql.textContent = "";
+  for (var j = 0; j < q.total; j++) ql.appendChild(q.lines[j] ? el("li", null, q.lines[j]) : el("li", "hidden-line", "Still hidden…"));
+}
+
+/* ---------- play-along question (pops up on Now) ---------- */
+var myAnswers = {}, lastMomentId = null;
+function answer(choice) {
+  var m = S.moment; if (!m || !m.open) return;
+  myAnswers[m.id] = choice; renderMoment();
+  post("/api/answer", { moment: m.id, choice: choice }).then(function () {
+    formMsg("jiMsg", "Got it. You can change your answer until the host reveals it.");
+  }, function (e) {
+    if (e.status === 409) formMsg("jiMsg", e.message, true);
+    else { delete myAnswers[m.id]; renderMoment(); formMsg("jiMsg", "That didn’t send. Tap your answer again.", true); }
+  });
+}
+function renderMoment() {
+  var m = S.moment, box = $("joinin");
+  box.hidden = !m;
+  if (!m) return;
+  if (m.id !== lastMomentId) { lastMomentId = m.id; formMsg("jiMsg", ""); if (m.open) { if (current !== "now") toast(m.title + ": a question is open on the Now tab."); if (navigator.vibrate) try { navigator.vibrate([30, 60, 30]); } catch (e) {} } }
+  $("jiTitle").textContent = m.title + (m.open ? " · play along" : " · answer");
+  $("jiPrompt").textContent = m.prompt;
+  var opts = $("jiOpts"); opts.textContent = "";
+  var mine = myAnswers[m.id];
+  m.options.forEach(function (o, i) {
+    var b = el("button", null, o); b.type = "button";
+    b.setAttribute("aria-pressed", mine === i ? "true" : "false");
+    if (!m.open) {
+      b.disabled = true;
+      if (m.reveal === i) b.classList.add("right"); else if (m.reveal != null && m.reveal >= 0) b.classList.add("wrong");
+      if (m.tally) b.appendChild(el("span", "tally", m.tally[i] + (m.tally[i] === 1 ? " guess" : " guesses")));
+    } else b.addEventListener("click", function () { answer(i); });
+    opts.appendChild(b);
+  });
+  if (m.open) { if (mine == null) formMsg("jiMsg", m.answered ? m.answered + (m.answered === 1 ? " phone has" : " phones have") + " answered." : "Tap your answer."); }
+  else if (m.reveal != null && m.reveal >= 0) {
+    var msg = mine == null ? "The answer was " + m.options[m.reveal] + "." : mine === m.reveal ? "You got it! A bauble is yours: hang it on the Tree tab. 🎉" : "So close! It was " + m.options[m.reveal] + ".";
+    formMsg("jiMsg", msg);
+  } else formMsg("jiMsg", "Answers are closed.");
+}
+
+/* ---------- host mode: open the page once with #host=KEY ---------- */
+var hm = location.hash.match(/(?:^#|&)host=([A-Za-z0-9_-]{4,64})/);
+if (hm) {
+  var k = hm[1]; history.replaceState(null, "", location.pathname + "#now"); hostKey = k;
+  post("/api/host/check", {}, true).then(function () { store.set("ckc-host", k); showHost(); toast("Host mode is on for this phone."); },
+    function (e) { if (isNetErr(e)) { store.set("ckc-host", k); showHost(); } else { hostKey = ""; toast("That host link didn’t work."); } });
+}
+function isHost() { return !!hostKey && !!store.get("ckc-host"); }
+function showHost() { $("host").hidden = !isHost(); renderWall(); renderNotes(); renderHostGames(); }
+function hostAct(path, body) { return post(path, body, true).catch(function (e) { toast(e.status === 403 ? "Host key not accepted." : "Couldn’t reach the server."); }); }
+function setNow(v) {
+  v = Math.max(-1, Math.min(N, v));
+  var before = S.now; S.now = v; renderNow();
+  post("/api/host/now", { now: v }, true).then(function () { $("hostNote").textContent = "Moves the marker on every phone and the TV."; }, function (e) {
+    if (e.status === 403) { S.now = before; renderNow(); toast("Host key not accepted."); return; }
+    $("hostNote").textContent = "Couldn’t reach the server. The marker moved on this phone only.";
+  });
+}
+$("next").addEventListener("click", function () { setNow(S.now + 1); });
+$("prev").addEventListener("click", function () { setNow(S.now - 1); });
+$("reset").addEventListener("click", function () { setNow(-1); });
+$("hostOff").addEventListener("click", function () { store.del("ckc-host"); hostKey = ""; showHost(); toast("Host mode is off on this phone."); });
+var wipeArmed = false;
+$("hostWipe").addEventListener("click", function () {
+  if (!wipeArmed) { wipeArmed = true; $("hostWipe").textContent = "Tap again to wipe everything"; setTimeout(function () { wipeArmed = false; $("hostWipe").textContent = "Wipe everything (start the day again)"; }, 4000); return; }
+  wipeArmed = false; hostAct("/api/host/wipe", {}).then(function () { toast("Everything was wiped."); });
+});
+var hgA = $("hgAnswer");
+C.TUNES.forEach(function (tn, i) { hgA.appendChild(new Option(tn, String(i))); });
+$("hgAsk").addEventListener("click", function () {
+  var ans = C.TUNES[+hgA.value];
+  var pool = C.TUNES.filter(function (x) { return x !== ans; }).sort(function () { return Math.random() - .5; }).slice(0, 3);
+  var opts = pool.concat([ans]).sort(function () { return Math.random() - .5; });
+  hostAct("/api/host/moment", { game: "tune", title: "Name That Tune", prompt: "Which carol is the pianist playing?", options: opts, answer: opts.indexOf(ans) });
+});
+var starArmed = false;
+$("hostStar").addEventListener("click", function () {
+  if (!starArmed) { starArmed = true; $("hostStar").textContent = "Tap again to draw"; setTimeout(function () { starArmed = false; $("hostStar").textContent = "⭐ Run the star lucky draw"; }, 4000); return; }
+  starArmed = false; $("hostStar").textContent = "⭐ Run the star lucky draw";
+  hostAct("/api/host/star", {}).then(function (j) { if (j && j.star) $("starNote").textContent = "Drawn: " + j.star.nick + ". Watch the TV."; });
+});
+$("hgReveal").addEventListener("click", function () { hostAct("/api/host/moment/close", {}); });
+$("hgClear").addEventListener("click", function () { hostAct("/api/host/moment/clear", {}); });
+function renderHostGames() {
+  if (!isHost()) return;
+  var m = S.moment;
+  $("hgNote").textContent = !m ? "No question open." : m.open ? m.answered + " phones have answered." : "Answer shown on phones.";
+  var box = $("hgTeams"); box.textContent = "";
+  var t = S.teams; if (!t) return;
+  for (var i = 0; i < t.n; i++) (function (i) {
+    var row = el("div"); row.appendChild(el("span", null, teamLabel(i) + ": " + t.score[i]));
+    var minus = el("button", "alt small", "−1"), plus = el("button", "small", "+1"); minus.type = plus.type = "button";
+    minus.setAttribute("aria-label", "Take a point from " + t.names[i]); plus.setAttribute("aria-label", "Give a point to " + t.names[i]);
+    minus.addEventListener("click", function () { hostAct("/api/host/teams", { add: { team: i, points: -1 } }); });
+    plus.addEventListener("click", function () { hostAct("/api/host/teams", { add: { team: i, points: 1 } }); });
+    row.appendChild(minus); row.appendChild(plus); box.appendChild(row);
+  })(i);
+}
+
+/* ---------- carols ---------- */
+var cbox = $("carols");
+LYR.forEach(function (L) {
+  var d = el("details", "carol"); d.id = "carol-" + L[0];
+  d.appendChild(el("summary", null, PIECE[L[0]].t));
+  var b = el("div", "body");
+  L[1].forEach(function (s) { b.appendChild(el("p", s[1] ? "ref" : "", s[0])); });
+  d.appendChild(b); cbox.appendChild(d);
+});
+function openCarol(k) { var d = $("carol-" + k); if (!d) return; d.open = true; d.scrollIntoView({ block: "start" }); }
+var size = 1.3, sv = parseFloat(store.get("ckc-size")); if (sv >= 1 && sv <= 2) size = sv;
+function applySize() { document.documentElement.style.setProperty("--lyric", size + "rem"); store.set("ckc-size", size); }
+$("bigger").addEventListener("click", function () { size = Math.min(2, size + .15); applySize(); });
+$("smaller").addEventListener("click", function () { size = Math.max(1, size - .15); applySize(); });
+applySize();
+
+/* ---------- carol request wall ---------- */
+var pick = $("reqPick");
+pick.appendChild(new Option("Choose a carol…", ""));
+LYR.map(function (l) { return PIECE[l[0]].t; }).sort().forEach(function (t) { pick.appendChild(new Option(t, t)); });
+pick.appendChild(new Option("Something else…", "__other"));
+pick.addEventListener("change", function () { $("reqOtherWrap").hidden = pick.value !== "__other"; if (pick.value === "__other") $("reqOther").focus(); });
+var voted = store.json("ckc-voted", []);
+$("reqForm").addEventListener("submit", function (ev) {
+  ev.preventDefault();
+  var title = pick.value === "__other" ? $("reqOther").value.trim() : pick.value;
+  if (!title) { formMsg("reqMsg", "Pick a carol first.", true); return; }
+  var body = { title: title.slice(0, 60) };
+  post("/api/request", body).then(function (r) {
+    if (r.id && voted.indexOf(r.id) < 0) { voted.push(r.id); store.set("ckc-voted", JSON.stringify(voted)); }
+    formMsg("reqMsg", r.merged ? "Already on the wall, so we added your vote." : "Added to the wall. Thank you!");
+    pick.value = ""; $("reqOther").value = ""; $("reqOtherWrap").hidden = true;
+  }, function (e) {
+    if (isNetErr(e)) { queue("/api/request", body); formMsg("reqMsg", "Saved on this phone. It will go up when you’re back online."); pick.value = ""; }
+    else formMsg("reqMsg", e.message, true);
+  });
+});
+function renderWall() {
+  var w = $("wall"); w.textContent = "";
+  var list = S.requests.slice().sort(function (a, b) { return (a.sung - b.sung) || (b.votes - a.votes) || (a.at - b.at); });
+  $("wallEmpty").hidden = list.length > 0;
+  list.forEach(function (r) {
+    var li = el("li", "req" + (r.sung ? " sung" : ""));
+    var what = el("div", "what"); what.appendChild(el("b", null, r.title));
+    what.appendChild(el("span", null, (r.sung ? "Sung · " : "") + (r.by ? "Asked by " + r.by : "Requested")));
+    li.appendChild(what);
+    var mineVote = voted.indexOf(r.id) >= 0;
+    var v = el("button", "vote", "♥ " + r.votes); v.type = "button";
+    v.setAttribute("aria-pressed", mineVote ? "true" : "false");
+    v.setAttribute("aria-label", (mineVote ? "You voted. " : "Vote for ") + r.title + ", " + r.votes + " votes");
+    v.disabled = mineVote || r.sung;
+    v.addEventListener("click", function () {
+      voted.push(r.id); store.set("ckc-voted", JSON.stringify(voted)); r.votes++; renderWall();
+      post("/api/request/" + r.id + "/vote", {}).catch(function (e) { if (isNetErr(e)) queue("/api/request/" + r.id + "/vote", {}); });
+    });
+    li.appendChild(v);
+    if (isHost()) {
+      var hb = el("div", "hostbtns");
+      var s = el("button", "link", r.sung ? "Not sung" : "Sung"); s.type = "button";
+      s.addEventListener("click", function () { hostAct("/api/host/sung", { id: r.id }); });
+      var x = el("button", "link", "Remove"); x.type = "button";
+      x.addEventListener("click", function () { hostAct("/api/host/hide", { kind: "request", id: r.id }); });
+      hb.appendChild(s); hb.appendChild(x); li.appendChild(hb);
+    }
+    w.appendChild(li);
+  });
+}
+
+/* ---------- notes to players + keepsake ---------- */
+var to = $("noteTo");
+to.appendChild(new Option("Choose a player…", ""));
+PERF.forEach(function (P, i) { to.appendChild(new Option(P.name, String(i))); });
+$("noteText").addEventListener("input", function () { $("noteCount").textContent = $("noteText").value.length; });
+$("noteForm").addEventListener("submit", function (ev) {
+  ev.preventDefault();
+  var t = $("noteText").value.trim();
+  if (to.value === "") { formMsg("noteMsg", "Choose who the note is for.", true); return; }
+  if (!t) { formMsg("noteMsg", "Write a few words first.", true); return; }
+  var body = { to: +to.value, text: t.slice(0, 280) }, pname = PERF[+to.value].name;
+  var done = function (msg) { formMsg("noteMsg", msg); $("noteText").value = ""; $("noteCount").textContent = "0"; };
+  post("/api/message", body).then(function () { done("Sent to " + pname + ". Thank you!"); }, function (e) {
+    if (isNetErr(e)) { queue("/api/message", body); done("Saved on this phone. It will reach " + pname + " when you’re back online."); }
+    else formMsg("noteMsg", e.message, true);
+  });
+});
+var keepSel = -1, kchips = [];
+PERF.forEach(function (P, i) {
+  var b = el("button"); b.type = "button"; b.setAttribute("aria-pressed", "false");
+  b.addEventListener("click", function () { keepSel = keepSel === i ? -1 : i; renderNotes(); });
+  $("keepChips").appendChild(b); kchips.push(b);
+});
+function notesFor(i) { return S.messages.filter(function (m) { return m.to === i; }); }
+function renderNotes() {
+  kchips.forEach(function (b, i) {
+    var n = notesFor(i).length; b.textContent = PERF[i].name + " ";
+    b.appendChild(el("span", "n", "(" + n + ")"));
+    b.setAttribute("aria-pressed", keepSel === i ? "true" : "false");
+  });
+  $("keepView").hidden = keepSel < 0;
+  if (keepSel < 0) return;
+  var list = notesFor(keepSel), ul = $("keepList"); ul.textContent = "";
+  $("keepEmpty").hidden = list.length > 0;
+  $("keepSave").disabled = $("keepCopy").disabled = !list.length;
+  list.forEach(function (m) {
+    var li = el("li"); li.appendChild(el("p", null, m.text)); li.appendChild(el("span", "from", "— " + m.by));
+    if (isHost()) { var x = el("button", "link", "Remove"); x.type = "button"; x.addEventListener("click", function () { hostAct("/api/host/hide", { kind: "message", id: m.id }); }); li.appendChild(x); }
+    ul.appendChild(li);
+  });
+}
+function keepText(i) {
+  return "Notes for " + PERF[i].name + "\nCarols, Keys & Coals · 12 December 2026\n\n" +
+    notesFor(i).map(function (m) { return "“" + m.text + "”\n— " + m.by; }).join("\n\n") + "\n";
+}
+$("keepCopy").addEventListener("click", function () {
+  var t = keepText(keepSel);
+  var ok = function () { formMsg("keepMsg", "Copied. Paste it into a note or message to keep it."); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, fallback); else fallback();
+  function fallback() {
+    var ta = el("textarea"); ta.value = t; document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); ok(); } catch (e) { formMsg("keepMsg", "Couldn’t copy. Try Save as picture.", true); }
+    ta.remove();
+  }
+});
+$("keepSave").addEventListener("click", function () {
+  var i = keepSel, name = PERF[i].name;
+  drawKeepsake(i).then(function (blob) {
+    var file = "Notes-for-" + name + ".png";
+    if (navigator.canShare && window.File) {
+      var f = new File([blob], file, { type: "image/png" });
+      if (navigator.canShare({ files: [f] })) {
+        navigator.share({ files: [f], title: "Notes for " + name }).then(function () { formMsg("keepMsg", "Saved. Merry Christmas, " + name + "!"); }, function (e) { if (e && e.name !== "AbortError") download(blob, file); });
+        return;
+      }
+    }
+    download(blob, file);
+  }, function () { formMsg("keepMsg", "Couldn’t make the picture. Use Copy the words instead.", true); });
+  function download(blob, file) {
+    var url = URL.createObjectURL(blob), a = el("a"); a.href = url; a.download = file; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    formMsg("keepMsg", "Picture saved to your downloads.");
+  }
+});
+function wrap(ctx, text, maxW) {
+  var out = [];
+  String(text).split("\n").forEach(function (para) {
+    var words = para.split(/\s+/), line = "";
+    words.forEach(function (w) {
+      var test = line ? line + " " + w : w;
+      if (ctx.measureText(test).width > maxW && line) { out.push(line); line = w; } else line = test;
+      while (ctx.measureText(line).width > maxW && line.length > 1) { var cut = line.length - 1; while (cut > 1 && ctx.measureText(line.slice(0, cut)).width > maxW) cut--; out.push(line.slice(0, cut)); line = line.slice(cut); }
+    });
+    out.push(line);
+  });
+  return out;
+}
+function drawKeepsake(i) {
+  return new Promise(function (resolve, reject) {
+    var W = 1080, pad = 90, inner = W - pad * 2, serif = 'Georgia, "Times New Roman", serif', sans = "system-ui, -apple-system, Segoe UI, Roboto, sans-serif";
+    var cv = document.createElement("canvas"), ctx = cv.getContext("2d");
+    if (!ctx) return reject();
+    var notes = notesFor(i), blocks = [];
+    ctx.font = "38px " + serif;
+    notes.forEach(function (m) { blocks.push({ lines: wrap(ctx, "“" + m.text + "”", inner - 40), by: "— " + m.by }); });
+    var H = 520 + blocks.reduce(function (h, b) { return h + b.lines.length * 54 + 110; }, 0) + 160;
+    cv.width = W; cv.height = H;
+    ctx.fillStyle = "#F8F1E0"; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = "#B8872B"; ctx.lineWidth = 6; ctx.strokeRect(30, 30, W - 60, H - 60);
+    ctx.lineWidth = 2; ctx.strokeRect(46, 46, W - 92, H - 92);
+    ctx.fillStyle = "#1F4D36"; ctx.fillRect(46, 46, W - 92, 14);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#7A5710"; ctx.font = "600 28px " + sans; ctx.fillText("CAROLS, KEYS & COALS · 12 DECEMBER 2026", W / 2, 160);
+    ctx.fillStyle = "#7E1717"; ctx.font = "bold 84px " + serif; ctx.fillText("Notes for " + PERF[i].name, W / 2, 270);
+    ctx.fillStyle = "#5E5242"; ctx.font = "italic 34px " + serif; ctx.fillText("Player " + PERF[i].n + " · from the garden full of family", W / 2, 330);
+    ctx.strokeStyle = "#B8872B"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(W / 2 - 90, 385); ctx.lineTo(W / 2 + 90, 385); ctx.stroke();
+    var y = 460; ctx.textAlign = "left";
+    blocks.forEach(function (b) {
+      var h = b.lines.length * 54 + 70;
+      ctx.fillStyle = "#FFFAEE"; ctx.fillRect(pad, y - 44, inner, h); ctx.fillStyle = "#B8872B"; ctx.fillRect(pad, y - 44, 8, h);
+      ctx.fillStyle = "#2B2118"; ctx.font = "38px " + serif;
+      b.lines.forEach(function (l) { ctx.fillText(l, pad + 32, y); y += 54; });
+      ctx.fillStyle = "#1F4D36"; ctx.font = "bold 30px " + sans; ctx.fillText(b.by, pad + 32, y); y += 110;
+    });
+    ctx.textAlign = "center"; ctx.fillStyle = "#7E1717"; ctx.font = "italic 40px " + serif;
+    ctx.fillText("Merry Christmas from the Kyakas!", W / 2, H - 110);
+    if (cv.toBlob) cv.toBlob(function (b) { b ? resolve(b) : reject(); }, "image/png"); else reject();
+  });
+}
+
+
+
+
+/* ---------- photos + thanks ---------- */
+$("driveLink").href = C.DRIVE;
+var nl = $("names"); PERF.forEach(function (P) { nl.appendChild(el("li", null, P.name)); });
+$("bow").addEventListener("click", function () {
+  var items = [].slice.call(nl.children); items.forEach(function (i) { i.classList.remove("glow"); });
+  items.forEach(function (it, i) { setTimeout(function () { it.classList.add("glow"); }, i * 350); });
+});
+
+/* ---------- start ---------- */
+function renderAll() { renderNow(); renderCheers(); renderWall(); renderNotes(); renderGames(); renderTree(); }
+route(); renderAll(); showHost(); renderInstall(); loadMe();
+if (location.protocol === "file:") setConn(false); else connect();
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  window.addEventListener("load", function () { navigator.serviceWorker.register("/sw.js").catch(function () {}); });
+}
+})();

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Light the Spark · Carols, Keys &amp; Coals</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/screen.css">
+</head>
+<body>
+<div class="tv">
+  <header class="top">
+    <div class="now">
+      <span class="lbl" id="nowLbl">The recital starts at 3:00 PM</span>
+      <b id="nowName">Carols, Keys &amp; Coals</b>
+      <span class="next" id="nowNext"></span>
+    </div>
+    <div class="title"><span>Light the</span> Spark</div>
+  </header>
+
+  <main class="stage">
+    <div class="treewrap">
+      <svg id="tvTree" role="img" aria-label="The family tree"></svg>
+      <div class="lightbar"><i id="lightFill"></i></div>
+      <p class="lighttxt" id="lightTxt"></p>
+    </div>
+
+    <aside class="side">
+      <section class="panel join">
+        <div class="qr" id="tvQr"></div>
+        <div class="jointxt">
+          <h2>Scan to join</h2>
+          <p>Point your phone camera here. Then pass the spark on: your phone gets its own code.</p>
+          <div class="qrbar"><i id="tvQrBar"></i></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Team sparks</h2>
+        <ol class="teams" id="tvTeams"></ol>
+      </section>
+
+      <section class="panel">
+        <h2>Spark spreaders</h2>
+        <ol class="leaders" id="tvLeaders"></ol>
+        <p class="empty" id="tvLeadersEmpty">Scan, join, and pass it on to get the first bauble.</p>
+      </section>
+
+      <section class="panel chain">
+        <ul id="tvChain"></ul>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="foot">
+    <span id="tvGuests">Waiting for the first phone</span>
+    <span id="tvCheers"></span>
+    <button type="button" class="sound" id="soundBtn">🔔 Turn on the chimes</button>
+    <span class="hostkeys" id="hostKeys" hidden><button type="button" id="starBtn">⭐ Star draw</button></span>
+  </footer>
+</div>
+
+<div class="overlay" id="moment" hidden>
+  <div class="mcard">
+    <span class="lbl" id="mTitle">Play along</span>
+    <h2 id="mPrompt"></h2>
+    <ol class="mopts" id="mOpts"></ol>
+    <p class="mfoot" id="mFoot"></p>
+  </div>
+</div>
+
+<div class="overlay" id="draw" hidden>
+  <div class="mcard drawcard">
+    <span class="lbl">The star lucky draw</span>
+    <h2 id="drawName">…</h2>
+    <p class="mfoot" id="drawFoot">One ticket each, plus one for every bauble earned today.</p>
+  </div>
+</div>
+
+<p class="offline" id="tvConn" hidden>Reconnecting…</p>
+
+<script src="/data.js"></script>
+<script src="/tree.js"></script>
+<script src="/vendor/qrcode.js"></script>
+<script src="/screen.js"></script>
+</body>
+</html>

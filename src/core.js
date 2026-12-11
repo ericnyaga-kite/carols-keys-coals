@@ -1,0 +1,405 @@
+/*
+ * Shared live logic for Carols, Keys & Coals ("Light the Spark").
+ * Pure JavaScript; used by src/room.js on Cloudflare and on the local Node server.
+ *
+ * Nobody types a name: each phone gets a festive nickname when it joins.
+ * Nothing here scores the young performers: applause is one shared room total.
+ */
+export const PLAYERS = 7;          // keep in step with public/data.js
+export const STAGES = PLAYERS + 1; // index PLAYERS = carol sing-along
+export const SPOTS = 60;           // bauble spots on the tree (positions live in public/tree.js)
+const MAX_REQUESTS = 60;
+const MAX_MESSAGES = 400;
+const MAX_INVITE_BAUBLES = 12;
+export const ZONES = ["piano", "garden", "coals"];
+const ZONE_CODES = { PIANO: "piano", STAR: "garden", COALS: "coals" }; // typed fallback when a tablet can't read a sticker
+const MAX_CARDS = 4;     // baubles one phone can earn from bringing others in
+
+export const TEAMS = [
+  { emoji: "🔔", name: "Bells" }, { emoji: "🎄", name: "Trees" }, { emoji: "⛄", name: "Snowmen" }, { emoji: "🦌", name: "Reindeer" },
+];
+export const GAMES = { tune: "Name That Tune", charades: "Christmas Charades", quest: "Garden Carol Quest", poll: "Quick question" };
+
+const ADJ = ["Jingle", "Frosty", "Twinkly", "Merry", "Cosy", "Snowy", "Sparkly", "Jolly", "Toasty", "Glittery", "Starry", "Fuzzy", "Minty", "Gingery", "Cheery", "Sleepy", "Bouncy", "Golden"];
+const NOUN = ["Otter", "Fox", "Robin", "Penguin", "Reindeer", "Owl", "Hedgehog", "Badger", "Pudding", "Snowflake", "Mitten", "Cracker", "Bauble", "Candle", "Pinecone", "Squirrel", "Lantern", "Elf", "Bell", "Cocoa"];
+
+export function dayKey(tz, date) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: tz || "UTC", year: "numeric", month: "2-digit", day: "2-digit" }).format(date || new Date());
+}
+export function msToMidnight(tz) {
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: tz || "UTC", hour: "numeric", minute: "numeric", second: "numeric", hourCycle: "h23" }).formatToParts(new Date());
+  const g = (t) => +parts.find((p) => p.type === t).value;
+  return (86400 - (g("hour") * 3600 + g("minute") * 60 + g("second"))) * 1000 + 5000;
+}
+function text(v, max) {
+  if (typeof v !== "string") return "";
+  return v.normalize("NFC").replace(/[\u0000-\u0009\u000B-\u001F\u007F]/g, "").replace(/\n{3,}/g, "\n\n").trim().slice(0, max);
+}
+function rnd(n) { const b = new Uint32Array(1); crypto.getRandomValues(b); return b[0] % n; }
+export function newId() {
+  const b = new Uint8Array(5); crypto.getRandomValues(b);
+  return Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+}
+
+export function emptyState(day) {
+  return {
+    day, now: -1, rev: 0,
+    cheers: 0,                  // one shared applause total for the whole room
+    requests: [], messages: [],
+    teams: { names: TEAMS.map((t) => t.name), emoji: TEAMS.map((t) => t.emoji), score: [0, 0, 0, 0], n: 4 },
+    moment: null, answers: {}, quest: null,
+    guests: {},                 // gid -> {nick, team, by, at, baubles, hung, invites}
+    nicks: {},                  // nick -> gid
+    tree: {},                   // spot -> {nick, team, at}
+    spark: { joins: 0, stations: 0, answers: 0 },
+    chain: [],                  // newest first: {from, to, at}
+    stickers: {},               // phone sticker number 1..99 -> gid
+    cards: {},                  // kids' card number 101..199 -> gid of the phone that paired it
+    tags: {},                   // sticker-roll map shared by the tablets: EPC -> number
+    visits: {},                 // number (or "g:"+gid when typed without a sticker) -> [{zone, k, at}]
+    star: null,                 // the lucky-draw winner who puts the star on the tree: {nick, team, at, tickets, pool}
+  };
+}
+
+function leaders(s) {
+  return Object.values(s.guests).filter((g) => g.baubles > 0)
+    .sort((a, b) => b.baubles - a.baubles || a.at - b.at).slice(0, 6)
+    .map((g) => ({ nick: g.nick, team: g.team, baubles: g.baubles, invites: g.invites }));
+}
+function publicMoment(s) {
+  const m = s.moment;
+  if (!m) return null;
+  const out = { id: m.id, game: m.game, title: m.title, prompt: m.prompt, options: m.options, open: m.open, answered: m.answered, at: m.at };
+  if (!m.open && m.reveal != null) { out.reveal = m.reveal; out.tally = m.tally; out.teamCorrect = m.teamCorrect; out.teamAnswers = m.teamAnswers; }
+  return out;
+}
+export function gameState(s) {
+  return {
+    teams: s.teams, moment: publicMoment(s), quest: s.quest, tree: s.tree, spark: s.spark, chain: s.chain.slice(0, 8),
+    leaders: leaders(s), guests: Object.keys(s.guests).length, star: s.star || null,
+  };
+}
+export function publicState(s) {
+  return Object.assign({ rev: s.rev, now: s.now, cheers: s.cheers, requests: s.requests, messages: s.messages }, gameState(s));
+}
+export function me(s, gid) {
+  const g = s.guests[gid];
+  if (!g) return null;
+  const visits = {}, keys = (g.sticker ? [g.sticker] : []).concat(g.cards || []);
+  for (const n of keys) if (s.visits[n]) visits[n] = s.visits[n];
+  if (s.visits["g:" + gid]) visits.me = s.visits["g:" + gid];
+  return { nick: g.nick, team: g.team, baubles: g.baubles, unhung: g.baubles - g.hung, invites: g.invites, by: g.by,
+    sticker: g.sticker || null, cards: g.cards || [], visits };
+}
+
+export function makeLimiter() {
+  // Generous: a whole family on the home wifi shares one IP.
+  const buckets = new Map();
+  return function allow(ip, cost, perMin, kind) {
+    const key = (kind || "") + "|" + ip, t = Date.now();
+    if (buckets.size > 5000) for (const [k, b] of buckets) if (t - b.t > 60000) buckets.delete(k);
+    let b = buckets.get(key);
+    if (!b || t - b.t > 60000) { b = { t, used: 0 }; buckets.set(key, b); }
+    if (b.used + cost > perMin) return false;
+    b.used += cost;
+    return true;
+  };
+}
+
+function nickname(s) {
+  for (let i = 0; i < 40; i++) {
+    const n = ADJ[rnd(ADJ.length)] + " " + NOUN[rnd(NOUN.length)];
+    if (!s.nicks[n]) return n;
+  }
+  let n; do { n = ADJ[rnd(ADJ.length)] + " " + NOUN[rnd(NOUN.length)] + " " + (2 + rnd(98)); } while (s.nicks[n]);
+  return n;
+}
+function smallestTeam(s) {
+  const c = Array(s.teams.n).fill(0);
+  for (const g of Object.values(s.guests)) if (g.team < s.teams.n) c[g.team]++;
+  let best = 0; for (let i = 1; i < c.length; i++) if (c[i] < c[best]) best = i;
+  return best;
+}
+
+/*
+ * Handle one API call against state s.
+ * Returns { status, body, event?: [type, data], cheer?: true, wipe?: true }.
+ * ctx = { ip, host, gid, internal, allow }  (gid and internal are set by src/edge.js only)
+ */
+/* A scan (or typed code) in a zone. key is a sticker/card number, or "g:"+gid. First visit per zone lights the tree and helps the owner's team. */
+function visit(s, key, zone, ownerGid) {
+  const list = s.visits[key] || (s.visits[key] = []);
+  if (list.length >= 200) list.shift();
+  const k = list.filter((v) => v.zone === zone).length + 1;
+  list.push({ zone, k, at: Date.now() });
+  const owner = ownerGid ? s.guests[ownerGid] : null;
+  if (k === 1) {
+    s.spark.stations++;
+    if (owner && owner.team < s.teams.n) s.teams.score[owner.team]++;
+  }
+  return { k, nick: owner ? owner.nick : null, team: owner ? owner.team : null };
+}
+function ownerOf(s, n) { return n >= 101 ? s.cards[n] : s.stickers[n]; }
+
+export function handle(s, method, path, body, ctx) {
+  // state saved before stickers existed
+  if (!s.stickers) { s.stickers = {}; s.cards = {}; s.tags = {}; s.visits = {}; }
+  const ok = (b, extra) => Object.assign({ status: 200, body: b }, extra || {});
+  const err = (status, msg) => ({ status, body: { error: msg } });
+  const changed = (type, payload, b) => { s.rev++; return ok(b || { ok: true }, { event: [type, Object.assign({ rev: s.rev }, payload)] }); };
+  const game = (b) => changed("game", gameState(s), b);
+  const guest = ctx.gid ? s.guests[ctx.gid] : null;
+
+  if (method === "GET" && path === "/api/state") return ok(publicState(s));
+  if (method === "GET" && path === "/api/me") return guest ? ok(me(s, ctx.gid)) : err(404, "not joined");
+  if (method !== "POST") return err(405, "method");
+  if (!body || typeof body !== "object") return err(400, "bad json");
+
+  /* ---- joining (called by the edge after it checked the QR token or passcode) ---- */
+  if (path === "/api/join") {
+    if (!ctx.internal) return err(403, "internal");
+    if (body.gid && s.guests[body.gid]) return ok({ gid: body.gid, existing: true });   // one count per device
+    if (!ctx.allow(ctx.ip, 1, 240, "join")) return err(429, "slow down");
+    const gid = newId(), nick = nickname(s), ref = typeof body.ref === "string" ? body.ref : "";
+    const parent = s.guests[ref];
+    s.guests[gid] = { nick, team: smallestTeam(s), by: parent ? parent.nick : (ref === "tv" ? "the TV" : ""), at: Date.now(), baubles: 0, hung: 0, invites: 0 };
+    s.nicks[nick] = gid;
+    s.spark.joins++;
+    if (parent) {
+      parent.invites++;
+      if (parent.invites <= MAX_INVITE_BAUBLES) parent.baubles++;
+      s.chain.unshift({ from: parent.nick, to: nick, at: Date.now() });
+      s.chain.length = Math.min(s.chain.length, 40);
+    }
+    return game({ gid, nick, existing: false });
+  }
+
+  if (path === "/api/host/check") return ctx.host ? ok({ ok: true }) : err(403, "host key");
+
+  /* ---- guests ---- */
+  if (path === "/api/cheer" || path === "/api/clap") {
+    const n = Math.max(1, Math.min(30, body.n | 0));
+    if (!ctx.allow(ctx.ip, n, 6000, "cheer")) return err(429, "slow down");
+    s.cheers += n; s.rev++;
+    return ok({ ok: true }, { cheer: true });
+  }
+  if (path === "/api/me/team") {
+    if (!guest) return err(401, "join first");
+    const t = body.team | 0;
+    if (t < 0 || t >= s.teams.n) return err(400, "team");
+    guest.team = t;
+    return game({ ok: true, me: me(s, ctx.gid) });
+  }
+  if (path === "/api/me/sticker") { // "I have sticker N": re-pairing moves the number to this phone
+    if (!guest) return err(401, "join first");
+    const n = body.n | 0;
+    if (!ctx.allow(ctx.ip, 1, 120, "pair")) return err(429, "slow down");
+    if (body.remove) { if (s.stickers[guest.sticker] === ctx.gid) delete s.stickers[guest.sticker]; guest.sticker = null; return ok({ ok: true, me: me(s, ctx.gid) }); }
+    if (n < 1 || n > 99) return err(400, "Phone stickers are numbered 1 to 99");
+    const prev = s.guests[s.stickers[n]];
+    if (prev && prev !== guest) prev.sticker = null;
+    if (guest.sticker && s.stickers[guest.sticker] === ctx.gid) delete s.stickers[guest.sticker];
+    s.stickers[n] = ctx.gid; guest.sticker = n;
+    return ok({ ok: true, me: me(s, ctx.gid) });
+  }
+  if (path === "/api/me/card") { // "My kid's card N": up to 4 per phone
+    if (!guest) return err(401, "join first");
+    const n = body.n | 0;
+    if (n < 101 || n > 199) return err(400, "Kids' cards are numbered 101 to 199");
+    if (!ctx.allow(ctx.ip, 1, 120, "pair")) return err(429, "slow down");
+    const cards = guest.cards || (guest.cards = []);
+    if (body.remove) {
+      guest.cards = cards.filter((c) => c !== n);
+      if (s.cards[n] === ctx.gid) delete s.cards[n];
+      return ok({ ok: true, me: me(s, ctx.gid) });
+    }
+    if (!cards.includes(n)) {
+      if (cards.length >= MAX_CARDS) return err(409, "A phone can follow up to " + MAX_CARDS + " cards");
+      const prev = s.guests[s.cards[n]];
+      if (prev && prev !== guest) prev.cards = (prev.cards || []).filter((c) => c !== n);
+      cards.push(n); s.cards[n] = ctx.gid;
+    }
+    return ok({ ok: true, me: me(s, ctx.gid) });
+  }
+  if (path === "/api/me/zone") { // typed code when there is no tablet or the sticker won't read
+    if (!guest) return err(401, "join first");
+    const zone = ZONE_CODES[String(body.code || "").trim().toUpperCase()];
+    if (!ctx.allow(ctx.ip, 1, 60, "code")) return err(429, "Too many tries. Wait a minute.");
+    if (!zone) return err(404, "That code isn’t one of ours. Check the sign.");
+    const n = guest.sticker || null, key = n || "g:" + ctx.gid;
+    const v = visit(s, key, zone, ctx.gid);
+    s.rev++;
+    // the reveal comes back in the response; the room only hears about lights and team points
+    return ok({ ok: true, zone, n, k: v.k, me: me(s, ctx.gid) }, { event: ["game", Object.assign({ rev: s.rev }, gameState(s))] });
+  }
+  if (path === "/api/hang") {
+    if (!guest) return err(401, "join first");
+    if (guest.baubles - guest.hung <= 0) return err(409, "No bauble to hang yet");
+    const spot = body.spot | 0;
+    if (spot < 0 || spot >= SPOTS) return err(400, "spot");
+    if (s.tree[spot]) return err(409, "Someone just hung one there. Pick another spot.");
+    guest.hung++;
+    s.tree[spot] = { nick: guest.nick, team: guest.team, at: Date.now() };
+    return changed("hang", Object.assign({ spot, bauble: s.tree[spot] }, gameState(s)), { ok: true, me: me(s, ctx.gid) });
+  }
+
+  if (path === "/api/request") {
+    const title = text(body.title, 60), by = guest ? guest.nick : "";
+    if (!title) return err(400, "Pick a carol");
+    if (!ctx.allow(ctx.ip, 1, 120, "req")) return err(429, "Too many requests. Try again in a minute.");
+    const same = s.requests.find((r) => !r.sung && r.title.toLowerCase() === title.toLowerCase());
+    if (same) { same.votes++; return changed("requests", { requests: s.requests }, { ok: true, id: same.id, merged: true }); }
+    if (s.requests.length >= MAX_REQUESTS) return err(409, "The wall is full");
+    const r = { id: newId(), title, by, votes: 1, sung: false, at: Date.now() };
+    s.requests.push(r);
+    return changed("requests", { requests: s.requests }, { ok: true, id: r.id });
+  }
+  const m = path.match(/^\/api\/request\/([a-f0-9]{10})\/vote$/);
+  if (m) {
+    const r = s.requests.find((x) => x.id === m[1]);
+    if (!r) return err(404, "gone");
+    if (!ctx.allow(ctx.ip, 1, 300, "vote")) return err(429, "slow down");
+    r.votes++;
+    return changed("requests", { requests: s.requests });
+  }
+  if (path === "/api/message") {
+    const to = body.to | 0, t = text(body.text, 280), by = guest ? guest.nick : "A guest";
+    if (to < 0 || to >= PLAYERS) return err(400, "Pick a player");
+    if (!t) return err(400, "Write a message");
+    if (!ctx.allow(ctx.ip, 1, 120, "msg")) return err(429, "Too many messages. Try again in a minute.");
+    if (s.messages.length >= MAX_MESSAGES) return err(409, "The book is full");
+    const msg = { id: newId(), to, by, text: t, at: Date.now() };
+    s.messages.push(msg);
+    return changed("messages", { messages: s.messages }, { ok: true, id: msg.id });
+  }
+  if (path === "/api/answer") {
+    const mo = s.moment, key = ctx.gid || (typeof body.cid === "string" ? "c:" + body.cid.slice(0, 24) : "");
+    if (!mo || mo.id !== body.moment) return err(409, "That question has closed.");
+    if (!mo.open) return err(409, "Answers are closed for this one.");
+    if (!/^[a-z0-9:]{8,26}$/.test(key)) return err(400, "join first");
+    const choice = body.choice | 0;
+    if (choice < 0 || choice >= mo.options.length) return err(400, "choice");
+    if (!ctx.allow(ctx.ip, 1, 600, "ans")) return err(429, "slow down");
+    const team = guest ? guest.team : (body.team == null ? -1 : body.team | 0);
+    const book = s.answers[mo.id] || (s.answers[mo.id] = {});
+    const first = !book[key];
+    book[key] = { choice, team: team >= 0 && team < s.teams.n ? team : -1, gid: ctx.gid || null };
+    if (first) { mo.answered++; return game({ ok: true }); }
+    return ok({ ok: true });
+  }
+
+  /* ---- host (phone with the host link, tablets via public/live.js, the TV) ---- */
+  if (path.startsWith("/api/host/")) {
+    if (!ctx.host) { ctx.allow(ctx.ip, 10, 30, "host"); return err(403, "host key"); }
+    if (path === "/api/host/now") {
+      s.now = Math.max(-1, Math.min(STAGES - 1, body.now | 0));
+      return changed("now", { now: s.now }, { ok: true, now: s.now });
+    }
+    if (path === "/api/host/clap") { // sticker cheers from the tablet: same shared total
+      s.cheers += Math.max(1, Math.min(50, body.n | 0)); s.rev++;
+      return ok({ ok: true }, { cheer: true });
+    }
+    if (path === "/api/host/station") { // a sticker scanned at a station lights the tree and helps the team
+      const t = body.team == null ? -1 : body.team | 0;
+      s.spark.stations += Math.max(1, Math.min(5, body.n | 0 || 1));
+      if (t >= 0 && t < s.teams.n) s.teams.score[t]++;
+      return game();
+    }
+    if (path === "/api/host/bauble") { // give a guest a bauble by nickname (host's own judgement, e.g. photo hunt)
+      const g = s.guests[s.nicks[body.nick]];
+      if (!g) return err(404, "No one by that nickname");
+      g.baubles++;
+      return game();
+    }
+    if (path === "/api/host/tags") { // tablets share one sticker-roll map: {set: {EPC: n}}
+      const set = body.set && typeof body.set === "object" ? body.set : {};
+      for (const [epc, v] of Object.entries(set)) {
+        const n = v | 0, e = String(epc).slice(0, 64);
+        if (!/^[A-Fa-f0-9:-]{4,64}$/.test(e)) continue;
+        if (n >= 1 && n <= 199) s.tags[e.toUpperCase()] = n; else delete s.tags[e.toUpperCase()];
+      }
+      if (Object.keys(s.tags).length > 2000) return err(409, "tag map full");
+      return ok({ tags: s.tags });
+    }
+    if (path === "/api/host/zone") { // a tablet in a zone read sticker or card n
+      const zone = String(body.zone || ""), n = body.n | 0;
+      if (!ZONES.includes(zone)) return err(400, "zone");
+      if (n < 1 || n > 199) return err(400, "number");
+      const v = visit(s, n, zone, ownerOf(s, n));
+      s.rev++;
+      return ok(v, { event: ["zone", Object.assign({ rev: s.rev, n, zone, k: v.k }, gameState(s))] });
+    }
+    if (path === "/api/host/star") { // the star lucky draw: one ticket each, plus one per bauble earned
+      if (body.clear) { s.star = null; return game(); }
+      const pool = Object.values(s.guests);
+      if (!pool.length) return err(409, "Nobody has joined yet");
+      const total = pool.reduce((n, g) => n + 1 + g.baubles, 0);
+      const r = new Uint32Array(1); crypto.getRandomValues(r);
+      let k = r[0] % total, win = pool[0];
+      for (const g of pool) { k -= 1 + g.baubles; if (k < 0) { win = g; break; } }
+      s.star = { nick: win.nick, team: win.team, at: Date.now(), tickets: 1 + win.baubles, pool: total };
+      return game({ ok: true, star: s.star });
+    }
+    if (path === "/api/host/sung") {
+      const r = s.requests.find((x) => x.id === body.id);
+      if (!r) return ok({ ok: true });
+      r.sung = !r.sung;
+      return changed("requests", { requests: s.requests });
+    }
+    if (path === "/api/host/hide") {
+      if (body.kind === "message") { s.messages = s.messages.filter((x) => x.id !== body.id); return changed("messages", { messages: s.messages }); }
+      if (body.kind === "bauble") { delete s.tree[body.spot | 0]; return game(); }
+      s.requests = s.requests.filter((x) => x.id !== body.id);
+      return changed("requests", { requests: s.requests });
+    }
+    if (path === "/api/host/wipe") return ok({ ok: true }, { wipe: true });
+    if (path === "/api/host/teams") {
+      const t = s.teams;
+      if (Array.isArray(body.names)) body.names.slice(0, 4).forEach((nm, i) => { const v = text(nm, 24); if (v) t.names[i] = v; });
+      if (body.n != null) t.n = Math.max(2, Math.min(4, body.n | 0));
+      if (Array.isArray(body.score)) body.score.slice(0, 4).forEach((v, i) => { t.score[i] = Math.max(0, Math.min(9999, v | 0)); });
+      if (body.add && typeof body.add === "object") { const i = body.add.team | 0; if (i >= 0 && i < 4) t.score[i] = Math.max(0, Math.min(9999, t.score[i] + (body.add.points | 0))); }
+      return game();
+    }
+    if (path === "/api/host/moment") {
+      const g = GAMES[body.game] ? body.game : "poll";
+      const options = Array.isArray(body.options) ? body.options.map((o) => text(o, 60)).filter(Boolean).slice(0, 6) : [];
+      if (options.length < 2) return err(400, "Give at least two options");
+      const answer = body.answer == null ? -1 : body.answer | 0;
+      s.moment = {
+        id: newId(), game: g, title: text(body.title, 60) || GAMES[g], prompt: text(body.prompt, 120) || "Which one is it?",
+        options, answer: answer >= 0 && answer < options.length ? answer : -1, open: true, reveal: null, answered: 0, at: Date.now(),
+      };
+      s.answers = {};
+      return game({ ok: true, id: s.moment.id });
+    }
+    if (path === "/api/host/moment/close") {
+      const mo = s.moment;
+      if (!mo) return ok({ ok: true });
+      if (body.answer != null) { const a = body.answer | 0; if (a >= 0 && a < mo.options.length) mo.answer = a; }
+      mo.open = false; mo.reveal = mo.answer;
+      const book = s.answers[mo.id] || {}, tally = mo.options.map(() => 0), tc = [0, 0, 0, 0], ta = [0, 0, 0, 0];
+      for (const k in book) {
+        const a = book[k]; tally[a.choice]++;
+        if (a.team >= 0) { ta[a.team]++; if (a.choice === mo.answer) tc[a.team]++; }
+        if (a.choice === mo.answer && mo.answer >= 0) {
+          s.spark.answers++;
+          if (a.gid && s.guests[a.gid] && body.award !== false) s.guests[a.gid].baubles++; // a right answer earns a bauble
+        }
+      }
+      mo.tally = tally; mo.teamCorrect = tc; mo.teamAnswers = ta;
+      if (body.award !== false && mo.answer >= 0) for (let i = 0; i < s.teams.n; i++) if (ta[i] && tc[i] * 2 > ta[i]) s.teams.score[i]++;
+      return game();
+    }
+    if (path === "/api/host/moment/clear") { s.moment = null; s.answers = {}; return game(); }
+    if (path === "/api/host/quest") {
+      if (body.clear) s.quest = null;
+      else s.quest = {
+        found: Math.max(0, Math.min(20, body.found | 0)), total: Math.max(1, Math.min(20, body.total | 0)),
+        lines: Array.isArray(body.lines) ? body.lines.map((l) => text(l, 120)).slice(0, 20) : [],
+      };
+      return game();
+    }
+  }
+  return err(404, "not found");
+}

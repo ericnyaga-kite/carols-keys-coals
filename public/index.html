@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Carols, Keys &amp; Coals</title>
+<meta name="description" content="Programme, sing-along words and Light the Spark for the Carols, Keys & Coals Christmas piano recital, Saturday 12 December 2026.">
+<meta name="robots" content="noindex,nofollow">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#1F4D36">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Carols &amp; Keys">
+<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<main>
+  <div class="ribbon" id="ribbon" role="status" aria-live="polite">
+    <span class="label">Playing now</span><strong id="nowText">Starting soon</strong>
+    <span class="me" id="meChip" hidden></span>
+  </div>
+  <div class="conn" id="conn" hidden></div>
+
+  <!-- ============ NOW ============ -->
+  <section class="view" id="view-now" data-view="now">
+    <div class="card welcome" id="welcome" hidden>
+      <span class="label">Welcome to Carols, Keys &amp; Coals</span>
+      <h2>You’re <span id="wNick"></span></h2>
+      <p>Your team is <b id="wTeam"></b>. Nobody needs your real name today: this festive nickname is you.</p>
+      <p class="fine" id="wBy"></p>
+      <button type="button" id="wOk">Let’s go</button>
+    </div>
+
+    <div class="card install" id="install" hidden>
+      <div class="installhead"><b>Keep this on your Home Screen</b><button type="button" class="link" id="installX" aria-label="Hide install steps">Not now</button></div>
+      <ol id="installSteps"></ol>
+      <button type="button" id="installBtn" hidden>Install the app</button>
+    </div>
+
+    <section class="joinin" id="joinin" hidden aria-live="polite" aria-labelledby="jiTitle">
+      <span class="label" id="jiTitle">Play along</span>
+      <h2 id="jiPrompt">Which one is it?</h2>
+      <div class="opts" id="jiOpts" role="group" aria-label="Answers"></div>
+      <p class="formmsg" id="jiMsg"></p>
+    </section>
+
+    <div class="card host" id="host" hidden>
+      <b>Host controls</b>
+      <div class="row">
+        <button id="prev" class="alt" type="button">Back</button>
+        <button id="next" type="button">Next player</button>
+        <button id="reset" class="alt" type="button">Reset</button>
+      </div>
+      <p class="fine" id="hostNote">Moves the marker on every phone and the TV.</p>
+      <details class="hostmore">
+        <summary>Games, stations and more</summary>
+        <label for="hgAnswer">Name That Tune: the right answer</label>
+        <select id="hgAnswer"></select>
+        <div class="row">
+          <button id="hgAsk" type="button">Ask the phones</button>
+          <button id="hgReveal" class="alt" type="button">Reveal</button>
+          <button id="hgClear" class="alt" type="button">Clear</button>
+        </div>
+        <p class="fine" id="hgNote"></p>
+        <p><b>Team points</b></p>
+        <div class="hgteams" id="hgTeams"></div>
+        <p><b>The star</b></p>
+        <div class="row">
+          <button id="hostStar" type="button">⭐ Run the star lucky draw</button>
+        </div>
+        <p class="fine" id="starNote">The TV spins through names and lands on the winner. One ticket each, plus one per bauble.</p>
+        <div class="row">
+          <button id="hostWipe" class="alt small" type="button">Wipe everything (start the day again)</button>
+          <button id="hostOff" class="alt small" type="button">Leave host mode</button>
+        </div>
+      </details>
+    </div>
+
+    <article class="nowcard" id="nowCard">
+      <span class="label" id="ncLabel">Playing now</span>
+      <h2 id="ncName">Starting soon</h2>
+      <ul class="pieces" id="ncPieces"></ul>
+      <p class="upnext" id="ncNext"></p>
+    </article>
+
+    <div class="cheer card">
+      <button type="button" class="cheerbtn" id="cheerBtn">👏 Cheer</button>
+      <p class="fine" id="cheerText">Every cheer twinkles the lights on the TV tree.</p>
+    </div>
+
+    <h3 class="minihead">The players</h3>
+    <div class="strip" id="strip" role="group" aria-label="Jump to a player"></div>
+    <article class="perf" id="pick" hidden></article>
+
+    <h3 class="minihead">The afternoon</h3>
+    <ol class="day">
+      <li><time>1:00 PM</time><span><b>Arrival and BBQ feast.</b> Come hungry. Nobody sings on an empty stomach.</span></li>
+      <li><time>2:45 PM</time><span><b>Gather around the piano.</b> Grab a drink and claim your seat.</span></li>
+      <li><time>3:00 PM</time><span><b>The recital.</b> Seven performers, 15 classics.</span></li>
+      <li><time>4:00 PM</time><span><b>The grand carol sing-along.</b> No hiding at the back.</span></li>
+    </ol>
+    <p class="venue">Saturday 12 December 2026 · The Kyakas’ Residence · One Red Hill Estate</p>
+  </section>
+
+  <!-- ============ TREE ============ -->
+  <section class="view" id="view-tree" data-view="tree" hidden>
+    <h2>Light the Spark</h2>
+    <p class="intro" id="treeIntro">Every phone that joins, every cheer and every right answer lights the tree on the TV.</p>
+    <div class="tray" id="tray" hidden></div>
+    <p class="formmsg" id="hangMsg" role="status" aria-live="polite"></p>
+    <div class="treebox"><svg id="pTree" role="img" aria-label="The family tree"></svg></div>
+
+    <div class="card passon" id="passon" hidden>
+      <h3>Pass it on</h3>
+      <p>Let someone scan this to join. You earn a bauble for each new phone.</p>
+      <div class="qr" id="myQr" aria-label="Your join code"></div>
+      <div class="qrbar"><i id="qrBar"></i></div>
+      <p class="fine" id="qrNote">This code changes every 45 seconds, so a screenshot won’t work for long.</p>
+      <p class="mystats" id="myStats"></p>
+    </div>
+
+    <div class="card board">
+      <h3>Team sparks</h3>
+      <ol class="scores" id="scores"></ol>
+      <h3>Spark spreaders</h3>
+      <ol class="leaders" id="leaders"></ol>
+      <p class="empty" id="leadersEmpty">No baubles yet. Pass your code on to be first.</p>
+    </div>
+  </section>
+
+  <!-- ============ SING ============ -->
+  <section class="view" id="view-sing" data-view="sing" hidden>
+    <h2>Sing along</h2>
+    <p class="intro">Tap a carol for the words. Hold your phone at arm's length and sing loudly.</p>
+    <div class="sizer"><span>Text size</span><button class="alt" id="smaller" type="button" aria-label="Smaller text">A&minus;</button><button class="alt" id="bigger" type="button" aria-label="Bigger text">A+</button></div>
+    <div id="carols"></div>
+    <p class="nocopy">Words for Somewhere in My Memory and Have Yourself a Merry Little Christmas are not printed here because they are still under copyright. They are played, not sung along.</p>
+    <p class="nocopy">More lyrics are in the shared folder on the More tab.</p>
+  </section>
+
+  <!-- ============ PLAY ============ -->
+  <section class="view" id="view-play" data-view="play" hidden>
+    <h2>Play</h2>
+    <p class="intro">Games pop up on your Now screen when the host starts them. Right answers earn you a bauble and help your team.</p>
+    <div class="card teamboard">
+      <h3>Your team</h3>
+      <p class="fine" id="myTeam"></p>
+      <div class="chips" id="teamChips" role="group" aria-label="Choose your team"></div>
+    </div>
+    <div class="card zonescard" id="zonesCard">
+      <h3>Sticker zones</h3>
+      <p class="fine">Tap your sticker or your child’s card on the tablet at the piano, in the garden or by the coals. A surprise pops up here.</p>
+      <form id="stickerForm" class="zrow" autocomplete="off">
+        <label for="stickerN">My phone sticker</label>
+        <input id="stickerN" inputmode="numeric" pattern="[0-9]*" maxlength="2" placeholder="1–99">
+        <button type="submit" class="small">Save</button>
+      </form>
+      <form id="cardForm" class="zrow" autocomplete="off">
+        <label for="cardN">My kid’s card</label>
+        <input id="cardN" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="101–199">
+        <button type="submit" class="small">Add</button>
+      </form>
+      <div class="chips" id="cardChips" role="group" aria-label="Cards on this phone"></div>
+      <form id="codeForm" class="zrow" autocomplete="off">
+        <label for="zoneCode">No tablet? Type the code on the sign</label>
+        <input id="zoneCode" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="12" placeholder="Code">
+        <button type="submit" class="small">Go</button>
+      </form>
+      <p class="formmsg" id="zoneMsg" role="status" aria-live="polite"></p>
+    </div>
+    <div class="card quest" id="quest" hidden>
+      <h3>Garden Carol Quest</h3>
+      <p class="intro" id="questCount"></p>
+      <div class="stars" id="questStars" aria-hidden="true"></div>
+      <ol class="questlines" id="questLines"></ol>
+    </div>
+    <h3 class="minihead" id="requests">Carol requests</h3>
+    <p class="intro">What should we sing at 4:00? Pick a carol, or tap a request to add your vote.</p>
+    <form id="reqForm" class="card form" autocomplete="off">
+      <label for="reqPick">Carol</label>
+      <select id="reqPick"></select>
+      <div id="reqOtherWrap" hidden>
+        <label for="reqOther">Which one?</label>
+        <input id="reqOther" maxlength="60" placeholder="Song title">
+      </div>
+      <button type="submit">Add to the wall</button>
+      <p class="formmsg" id="reqMsg" role="status" aria-live="polite"></p>
+    </form>
+    <ol class="wall" id="wall" aria-label="Requested carols"></ol>
+    <p class="empty" id="wallEmpty">No requests yet. Be the first.</p>
+  </section>
+
+  <!-- ============ MORE ============ -->
+  <section class="view" id="view-more" data-view="more" hidden>
+    <h2 id="notes">Notes to the players</h2>
+    <p class="intro">Leave a few kind words for a player. Notes are signed with your nickname, so add your name in the note if you’d like them to know it’s you. Players save their notes as a keepsake picture at the end.</p>
+    <form id="noteForm" class="card form" autocomplete="off">
+      <label for="noteTo">To</label>
+      <select id="noteTo"></select>
+      <label for="noteText">Your note</label>
+      <textarea id="noteText" maxlength="280" rows="3" placeholder="That Silent Night gave me goosebumps! Love, Auntie"></textarea>
+      <p class="count"><span id="noteCount">0</span>/280</p>
+      <button type="submit">Send the note</button>
+      <p class="formmsg" id="noteMsg" role="status" aria-live="polite"></p>
+    </form>
+    <div class="keepsake card">
+      <h3>Keepsakes</h3>
+      <p class="intro">Players, tap your name to read your notes and save them.</p>
+      <div class="chips" id="keepChips" role="group" aria-label="Choose a player"></div>
+      <div id="keepView" hidden>
+        <ul class="notes" id="keepList"></ul>
+        <p class="empty" id="keepEmpty">No notes yet.</p>
+        <div class="row">
+          <button id="keepSave" type="button">Save as picture</button>
+          <button id="keepCopy" class="alt" type="button">Copy the words</button>
+        </div>
+        <p class="formmsg" id="keepMsg" role="status" aria-live="polite"></p>
+        <p class="fine">Notes are cleared at the end of the day. Save yours before midnight.</p>
+      </div>
+    </div>
+
+    <h3 class="minihead" id="photos">Photos and videos</h3>
+    <div class="photos">
+      <p>Add the moments you caught, and find the lyrics sheets, in one shared folder.</p>
+      <a class="btn" id="driveLink" href="#" target="_blank" rel="noopener noreferrer">Open the shared folder</a>
+      <p>It opens in Google Drive in a new tab. Please keep uploads to this afternoon.</p>
+    </div>
+
+    <section id="thanks" class="thanks">
+      <span class="label">With thanks</span>
+      <h2>Thank you, players</h2>
+      <p>Weeks of practice, one piano, a garden full of family. You gave us the afternoon.</p>
+      <ul class="names" id="names"></ul>
+      <button id="bow" type="button">Take a bow</button>
+      <p class="signoff">Merry Christmas from the Kyakas!</p>
+    </section>
+    <p class="row center"><button type="button" class="alt small" id="installAgain">Add to Home Screen steps</button></p>
+    <footer>Carols, Keys &amp; Coals &middot; 12 December 2026<br>Facts checked against public hymn and music references. No tracking. No real names: everyone is a festive nickname, and everything shared here is cleared at the end of the day.</footer>
+  </section>
+</main>
+
+<nav class="tabs" id="tabs" aria-label="Sections">
+  <a href="#now" data-tab="now"><span aria-hidden="true">🎹</span>Now</a>
+  <a href="#tree" data-tab="tree"><span aria-hidden="true">🎄</span>Tree<i class="dot" id="treeDot" hidden></i></a>
+  <a href="#sing" data-tab="sing"><span aria-hidden="true">🎶</span>Sing</a>
+  <a href="#play" data-tab="play"><span aria-hidden="true">🎲</span>Play</a>
+  <a href="#more" data-tab="more"><span aria-hidden="true">💌</span>More</a>
+</nav>
+<div class="reveal" id="reveal" hidden role="dialog" aria-modal="true" aria-labelledby="rvTitle">
+  <div class="rvcard">
+    <div class="rvicon" id="rvIcon" aria-hidden="true"></div>
+    <span class="label" id="rvZone"></span>
+    <h2 id="rvTitle"></h2>
+    <p id="rvBody"></p>
+    <p class="rvsecret" id="rvSecret" hidden></p>
+    <button type="button" id="rvOk">Lovely!</button>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<script src="/data.js"></script>
+<script src="/tree.js"></script>
+<script src="/vendor/qrcode.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

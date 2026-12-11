@@ -1,0 +1,94 @@
+/* Programme, piece notes and public-domain lyrics.
+ * Ported from the Carols, Keys & Coals recital page. Keep PERF length in step with PLAYERS in server.js. */
+window.CKC = {
+  EVENT_DAY: "2026-12-12",
+  DRIVE: "https://drive.google.com/drive/folders/16OVoGqPVbfnaTfJuhm0ccLpgqJcKDz4L",
+  PERF: [
+    { n: "I", name: "Mwenda", p: ["god-rest", "joy", "away"] },
+    { n: "II", name: "Sifu", p: ["what-child", "o-little", "first-noel"], v: { "o-little": " (Traditional)" } },
+    { n: "III", name: "Shangwe", p: ["silent", "angels", "o-little"], v: { "o-little": " (Modern)" } },
+    { n: "IV", name: "Kainyu", p: ["o-holy", "hark", "sugar"] },
+    { n: "V", name: "Tutu", p: ["somewhere"] },
+    { n: "VI", name: "Biko", p: ["have-yourself"] },
+    { n: "VII", name: "Tina", p: ["wewish"], note: "Leads straight into the sing-along." }
+  ],
+  PIECE: {
+    "god-rest": { t: "God Rest Ye Merry Gentlemen", s: "An old English carol. The earliest printed copy we know of is from about 1760. In it, “rest” meant “keep”, so it wishes you well: God keep you merry." },
+    "joy": { t: "Joy to the World", s: "Isaac Watts wrote the words in 1719, based on Psalm 98." },
+    "away": { t: "Away in a Manger", s: "Often said to be by Martin Luther, but it is now thought to be American, from around 1885. The writer is unknown." },
+    "what-child": { t: "What Child Is This?", s: "William Chatterton Dix wrote the words in 1865. They are sung to Greensleeves, an English tune from the 1500s." },
+    "o-little": { t: "O Little Town of Bethlehem", s: "Phillips Brooks visited Bethlehem in 1865 and wrote the poem in 1868. His church organist, Lewis Redner, wrote the tune." },
+    "first-noel": { t: "The First Noel", s: "The words were printed in 1823 in a collection of old carols, and again in 1833, which helped make the carol popular." },
+    "silent": { t: "Silent Night", s: "Joseph Mohr wrote the words in 1816. It was first sung on Christmas Eve 1818 in Oberndorf, Austria, with Mohr on guitar and a tune by Franz Gruber." },
+    "angels": { t: "Angels We Have Heard on High", s: "A French carol, “Les anges dans nos campagnes”. The English words by James Chadwick were printed in the early 1860s." },
+    "o-holy": { t: "O Holy Night", s: "A French poem by Placide Cappeau, set to music by Adolphe Adam. John Sullivan Dwight made the English words in 1855." },
+    "hark": { t: "Hark! The Herald Angels Sing", s: "Charles Wesley published the words in 1739. The tune comes from Felix Mendelssohn, adapted for the carol in the 1850s by William Cummings." },
+    "sugar": { t: "Dance of the Sugar Plum Fairy", s: "Tchaikovsky wrote it for the ballet The Nutcracker, first staged in December 1892. He met the bell-like celesta in Paris in 1891 and wanted it in the score." },
+    "somewhere": { t: "Somewhere in My Memory", s: "John Williams wrote the music for the 1990 film Home Alone, with words by Leslie Bricusse. It was nominated for an Oscar for Best Original Song." },
+    "have-yourself": { t: "Have Yourself a Merry Little Christmas", s: "Written by Hugh Martin and Ralph Blane, and sung by Judy Garland in the 1944 film Meet Me in St. Louis." },
+    "wewish": { t: "We Wish You a Merry Christmas", s: "A traditional song from the West Country of England. Arthur Warrell’s 1935 arrangement helped make it famous. “Figgy pudding” there meant a raisin or plum pudding." }
+  },
+  /* Name That Tune answers for the host phone (same public-domain list as the tablet game). */
+  TUNES: ["Jingle Bells", "Silent Night", "Deck the Halls", "We Wish You a Merry Christmas", "Joy to the World", "O Christmas Tree",
+    "The First Noel", "Hark! The Herald Angels Sing", "Good King Wenceslas", "O Come, All Ye Faithful", "Away in a Manger",
+    "O Little Town of Bethlehem", "Angels We Have Heard on High", "God Rest Ye Merry Gentlemen", "What Child Is This?", "O Holy Night"],
+  /* Traditional, public-domain texts only. A second item of 1 marks a refrain. */
+  LYR: [
+    ["wewish", [
+      ["We wish you a merry Christmas,\nWe wish you a merry Christmas,\nWe wish you a merry Christmas\nAnd a happy New Year!", 1],
+      ["Glad tidings we bring\nTo you and your kin;\nGlad tidings for Christmas\nAnd a happy New Year!"],
+      ["Oh, bring us some figgy pudding,\nOh, bring us some figgy pudding,\nOh, bring us some figgy pudding,\nAnd bring it right here!"],
+      ["We won’t go until we get some,\nWe won’t go until we get some,\nWe won’t go until we get some,\nSo bring it right here!"],
+      ["We wish you a merry Christmas,\nWe wish you a merry Christmas,\nWe wish you a merry Christmas\nAnd a happy New Year!", 1]]],
+    ["joy", [
+      ["Joy to the world! the Lord is come;\nLet earth receive her King;\nLet every heart prepare Him room,\nAnd heaven and nature sing,\nAnd heaven and nature sing,\nAnd heaven, and heaven and nature sing."],
+      ["Joy to the earth, the Savior reigns!\nLet men their songs employ;\nWhile fields and floods, rocks, hills, and plains\nRepeat the sounding joy,\nRepeat the sounding joy,\nRepeat, repeat the sounding joy."],
+      ["No more let sins and sorrows grow,\nNor thorns infest the ground;\nHe comes to make His blessings flow\nFar as the curse is found,\nFar as the curse is found,\nFar as, far as the curse is found."],
+      ["He rules the world with truth and grace,\nAnd makes the nations prove\nThe glories of His righteousness,\nAnd wonders of His love,\nAnd wonders of His love,\nAnd wonders, wonders of His love."]]],
+    ["silent", [
+      ["Silent night, holy night!\nAll is calm, all is bright\nRound yon virgin mother and child.\nHoly infant so tender and mild,\nSleep in heavenly peace,\nSleep in heavenly peace."],
+      ["Silent night, holy night!\nShepherds quake at the sight;\nGlories stream from heaven afar,\nHeavenly hosts sing Alleluia;\nChrist the Savior is born,\nChrist the Savior is born."],
+      ["Silent night, holy night!\nSon of God, love’s pure light;\nRadiant beams from Thy holy face,\nWith the dawn of redeeming grace,\nJesus, Lord, at Thy birth,\nJesus, Lord, at Thy birth."]]],
+    ["o-little", [
+      ["O little town of Bethlehem,\nHow still we see thee lie!\nAbove thy deep and dreamless sleep\nThe silent stars go by;\nYet in thy dark streets shineth\nThe everlasting Light;\nThe hopes and fears of all the years\nAre met in thee tonight."],
+      ["For Christ is born of Mary,\nAnd gathered all above,\nWhile mortals sleep, the angels keep\nTheir watch of wondering love.\nO morning stars, together\nProclaim the holy birth,\nAnd praises sing to God the King,\nAnd peace to men on earth."],
+      ["How silently, how silently,\nThe wondrous gift is given!\nSo God imparts to human hearts\nThe blessings of His heaven.\nNo ear may hear His coming,\nBut in this world of sin,\nWhere meek souls will receive Him still,\nThe dear Christ enters in."],
+      ["O holy Child of Bethlehem,\nDescend to us, we pray;\nCast out our sin, and enter in,\nBe born in us today.\nWe hear the Christmas angels\nThe great glad tidings tell;\nO come to us, abide with us,\nOur Lord Emmanuel."]]],
+    ["hark", [
+      ["Hark! the herald angels sing,\n“Glory to the newborn King;\nPeace on earth and mercy mild,\nGod and sinners reconciled!”\nJoyful, all ye nations, rise,\nJoin the triumph of the skies;\nWith angelic host proclaim,\n“Christ is born in Bethlehem!”"],
+      ["Hark! the herald angels sing,\n“Glory to the newborn King!”", 1],
+      ["Christ, by highest heaven adored;\nChrist, the everlasting Lord;\nLate in time behold Him come,\nOffspring of a virgin’s womb.\nVeiled in flesh the Godhead see;\nHail the incarnate Deity,\nPleased as man with men to dwell,\nJesus, our Emmanuel!"],
+      ["Hail the heavenly Prince of Peace!\nHail the Sun of Righteousness!\nLight and life to all He brings,\nRisen with healing in His wings.\nMild He lays His glory by,\nBorn that man no more may die,\nBorn to raise the sons of earth,\nBorn to give them second birth."]]],
+    ["angels", [
+      ["Angels we have heard on high,\nSweetly singing o’er the plains,\nAnd the mountains in reply\nEchoing their joyous strains."],
+      ["Gloria, in excelsis Deo!\nGloria, in excelsis Deo!", 1],
+      ["Shepherds, why this jubilee?\nWhy your joyous strains prolong?\nWhat the gladsome tidings be\nWhich inspire your heavenly song?"],
+      ["Come to Bethlehem and see\nHim whose birth the angels sing;\nCome, adore on bended knee\nChrist the Lord, the newborn King."],
+      ["See Him in a manger laid,\nWhom the choirs of angels praise;\nMary, Joseph, lend your aid,\nWhile our hearts in love we raise."]]],
+    ["first-noel", [
+      ["The first Noel the angel did say\nWas to certain poor shepherds in fields as they lay;\nIn fields where they lay keeping their sheep,\nOn a cold winter’s night that was so deep."],
+      ["Noel, Noel, Noel, Noel,\nBorn is the King of Israel.", 1],
+      ["They looked up and saw a star\nShining in the east, beyond them far;\nAnd to the earth it gave great light,\nAnd so it continued both day and night."],
+      ["And by the light of that same star,\nThree wise men came from country far;\nTo seek for a king was their intent,\nAnd to follow the star wherever it went."],
+      ["This star drew nigh to the northwest,\nO’er Bethlehem it took its rest,\nAnd there it did both stop and stay,\nRight over the place where Jesus lay."],
+      ["Then entered in those wise men three,\nFull reverently upon their knee,\nAnd offered there in His presence\nTheir gold, and myrrh, and frankincense."]]],
+    ["away", [
+      ["Away in a manger, no crib for a bed,\nThe little Lord Jesus laid down His sweet head.\nThe stars in the bright sky looked down where He lay,\nThe little Lord Jesus asleep on the hay."],
+      ["The cattle are lowing, the baby awakes,\nBut little Lord Jesus, no crying He makes.\nI love Thee, Lord Jesus, look down from the sky,\nAnd stay by my cradle till morning is nigh."],
+      ["Be near me, Lord Jesus, I ask Thee to stay\nClose by me forever, and love me, I pray.\nBless all the dear children in Thy tender care,\nAnd fit us for heaven, to live with Thee there."]]],
+    ["god-rest", [
+      ["God rest ye merry, gentlemen,\nLet nothing you dismay,\nFor Jesus Christ our Saviour\nWas born on Christmas Day,\nTo save us all from Satan’s power\nWhen we were gone astray."],
+      ["O tidings of comfort and joy,\nComfort and joy,\nO tidings of comfort and joy.", 1],
+      ["In Bethlehem, in Jewry,\nThis blessed babe was born,\nAnd laid within a manger\nUpon this blessed morn;\nThe which His mother Mary\nDid nothing take in scorn."],
+      ["From God our heavenly Father\nA blessed angel came;\nAnd unto certain shepherds\nBrought tidings of the same;\nHow that in Bethlehem was born\nThe Son of God by name."]]],
+    ["o-holy", [
+      ["O holy night! The stars are brightly shining,\nIt is the night of the dear Savior’s birth.\nLong lay the world in sin and error pining,\nTill He appeared and the soul felt its worth.\nA thrill of hope the weary world rejoices,\nFor yonder breaks a new and glorious morn.\nFall on your knees! O hear the angel voices!\nO night divine, O night when Christ was born;\nO night, O holy night, O night divine!"],
+      ["Led by the light of Faith serenely beaming,\nWith glowing hearts by His cradle we stand.\nSo led by light of a star sweetly gleaming,\nHere came the wise men from Orient land.\nThe King of kings lay thus in lowly manger;\nIn all our trials born to be our friend.\nHe knows our need, to our weakness no stranger!\nBehold your King! Before Him lowly bend!"],
+      ["Truly He taught us to love one another;\nHis law is love and His gospel is peace.\nChains shall He break, for the slave is our brother;\nAnd in His name all oppression shall cease.\nSweet hymns of joy in grateful chorus raise we,\nLet all within us praise His holy name.\nChrist is the Lord! O praise His name forever!\nHis power and glory evermore proclaim!"]]],
+    ["what-child", [
+      ["What child is this, who, laid to rest,\nOn Mary’s lap is sleeping?\nWhom angels greet with anthems sweet,\nWhile shepherds watch are keeping?"],
+      ["This, this is Christ the King,\nWhom shepherds guard and angels sing;\nHaste, haste to bring Him laud,\nThe babe, the son of Mary.", 1],
+      ["Why lies He in such mean estate\nWhere ox and ass are feeding?\nGood Christian, fear: for sinners here\nThe silent Word is pleading."],
+      ["So bring Him incense, gold, and myrrh,\nCome, peasant, king, to own Him;\nThe King of kings salvation brings,\nLet loving hearts enthrone Him."]]]
+  ]
+};

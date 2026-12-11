@@ -1,0 +1,126 @@
+/*
+ * Front door, shared by the Cloudflare Worker and the Node server.
+ * Checks who is asking, handles joining, then passes the request to the room (API) or the static files.
+ *
+ *   edge(request, env, { assets, room, ip })
+ *     assets.fetch(Request) -> Response   static files from public/
+ *     room.fetch(Request)   -> Response   the live room (src/room.js)
+ */
+import { isPublicPath, normalisePasscode, safeEqual, secretOf, guestOf, gidCookie, gateCookie, hasGate, joinPath, checkJoin, verifyGid, signGid } from "./auth.js";
+
+const SECURITY = {
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "no-referrer",
+  "X-Robots-Tag": "noindex, nofollow, noarchive",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+  "Content-Security-Policy": "default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+};
+function withHeaders(res, extra) {
+  const r = new Response(res.body, res);
+  for (const [k, v] of Object.entries(Object.assign({}, SECURITY, extra || {}))) r.headers.set(k, v);
+  return r;
+}
+function json(status, body, extra) {
+  return new Response(JSON.stringify(body), { status, headers: Object.assign({ "Content-Type": "application/json", "Cache-Control": "no-store" }, SECURITY, extra || {}) });
+}
+function redirect(to, cookies) {
+  const h = new Headers(Object.assign({ Location: to, "Cache-Control": "no-store" }, SECURITY));
+  (cookies || []).forEach((c) => h.append("Set-Cookie", c));
+  return new Response(null, { status: 302, headers: h });
+}
+const tries = new Map();
+function allowLogin(ip) {
+  const t = Date.now(), b = tries.get(ip);
+  if (!b || t - b.t > 60000) { tries.set(ip, { t, n: 1 }); if (tries.size > 5000) tries.clear(); return true; }
+  return ++b.n <= 60;
+}
+
+function manifest(startUrl) {
+  return {
+    name: "Carols, Keys & Coals", short_name: "Carols & Keys",
+    description: "Programme, sing-along words and Light the Spark for the Christmas piano recital, 12 December 2026.",
+    id: "/", start_url: startUrl, scope: "/", display: "standalone", orientation: "portrait",
+    background_color: "#F8F1E0", theme_color: "#1F4D36",
+    icons: [
+      { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" },
+      { src: "/icons/icon.svg", sizes: "any", type: "image/svg+xml" },
+    ],
+  };
+}
+
+export async function edge(request, env, io) {
+  const url = new URL(request.url);
+  const p = url.pathname;
+  const secret = secretOf(env);
+  const secure = url.protocol === "https:";
+  const cookieHeader = request.headers.get("Cookie");
+  const gid = await guestOf(cookieHeader, secret);
+  const hostKey = request.headers.get("X-Host-Key") || "";
+  const isHostReq = !!env.HOST_KEY && safeEqual(hostKey, String(env.HOST_KEY));
+
+  async function join(ref) {
+    const h = new Headers({ "Content-Type": "application/json", "X-Edge-Internal": "1", "X-Edge-IP": io.ip || "?" });
+    const r = await io.room.fetch(new Request(new URL("/api/join", url), { method: "POST", headers: h, body: JSON.stringify({ ref, gid }) }));
+    return r.ok ? r.json() : null;
+  }
+
+  /* scan to join: /j/<ref>/<token> */
+  let m = p.match(/^\/j\/([a-z0-9]{2,10})\/([A-Za-z0-9_-]{3,30})$/);
+  if (m) {
+    if (!(await checkJoin(secret, m[1], m[2]))) return redirect("/gate.html#expired");
+    const j = await join(m[1]);
+    if (!j) return redirect("/gate.html#busy");
+    return redirect(j.existing ? "/#now" : "/#welcome", [await gidCookie(secret, j.gid, secure)]);
+  }
+  /* installed app start: /r/<gid>.<sig> */
+  m = p.match(/^\/r\/([A-Za-z0-9_.-]{20,40})$/);
+  if (m) {
+    const g = await verifyGid(secret, m[1]);
+    return g ? redirect("/#now", [await gidCookie(secret, g, secure)]) : redirect("/gate.html");
+  }
+
+  if (p === "/api/login") {
+    if (request.method !== "POST") return json(405, { error: "method" });
+    if (!allowLogin(io.ip || "?")) return json(429, { error: "slow down" });
+    let body = null; try { body = await request.json(); } catch (e) {}
+    const given = normalisePasscode(body && body.passcode);
+    if (!env.PASSCODE || !safeEqual(given, normalisePasscode(env.PASSCODE))) return json(403, { error: "passcode" });
+    // Host devices (the TV, the host's phone) get a gate pass but are not counted as guests.
+    if (body && body.host && env.HOST_KEY && safeEqual(String(body.host), String(env.HOST_KEY))) {
+      return json(200, { ok: true, host: true }, { "Set-Cookie": await gateCookie(secret, secure) });
+    }
+    const j = await join("link");
+    if (!j) return json(429, { error: "slow down" });
+    return json(200, { ok: true }, { "Set-Cookie": await gidCookie(secret, j.gid, secure) });
+  }
+
+  const allowed = !!gid || isHostReq || (await hasGate(cookieHeader, secret)) || !env.PASSCODE;
+  if (!allowed && !isPublicPath(p)) {
+    if (p.startsWith("/api/") || p === "/sw.js") return json(401, { error: "passcode" });
+    const gate = await io.assets.fetch(new Request(new URL("/gate.html", url), { method: "GET" }));
+    return withHeaders(gate, { "Cache-Control": "no-store" });
+  }
+
+  if (p === "/manifest.webmanifest") {
+    const start = gid ? "/r/" + (await signGid(secret, gid)) : "/";
+    return new Response(JSON.stringify(manifest(start)), { headers: Object.assign({ "Content-Type": "application/manifest+json", "Cache-Control": "no-store" }, SECURITY) });
+  }
+  if (p === "/api/qr") {
+    // this phone's own rotating join link; the TV (host key) gets one that credits nobody
+    const ref = gid || (isHostReq ? "tv" : "");
+    if (!ref) return json(403, { error: "join first" });
+    const j = await joinPath(secret, ref);
+    return json(200, { url: url.origin + j.path, expires: j.expires, now: Date.now() });
+  }
+  if (p.startsWith("/api/")) {
+    const h = new Headers(request.headers);
+    h.delete("X-Edge-Internal"); h.set("X-Edge-IP", io.ip || "?"); h.set("X-Edge-Guest", gid || "");
+    return io.room.fetch(new Request(request, { headers: h }));
+  }
+
+  const res = await io.assets.fetch(request);
+  const extra = { "Cache-Control": "no-cache" };
+  if (p === "/sw.js") extra["Service-Worker-Allowed"] = "/";
+  return withHeaders(res, extra);
+}
