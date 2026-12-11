@@ -177,3 +177,11 @@ body:not(.awake) .foot button{opacity:.12}
 .teams li .tn{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;line-height:1.05;font-size:.86em;overflow-wrap:normal;hyphens:none}
 .side .panel[hidden]{display:none}
 .teams li{gap:.6vw}
+/* Sound (ckc-v35): a calm, visible pill until the browser lets the TV play sound */
+.soundpill{position:fixed;left:2vw;top:2.2vh;z-index:60;display:inline-flex;align-items:center;gap:1vh;font:700 2.4vh var(--sans);color:var(--green);background:#FFF6DC;border:.25vh solid var(--gold);border-radius:99px;padding:1.1vh 2.2vh;box-shadow:0 .6vh 2vh rgba(0,0,0,.12);cursor:pointer}
+.soundpill::before{content:"";width:2.2vh;height:2.2vh;border-radius:50%;background:var(--red);box-shadow:0 0 0 .5vh rgba(138,27,31,.15)}
+.soundpill[hidden]{display:none}
+.tvsound{display:inline-flex;align-items:center;gap:.6vh;margin-left:1vw}
+.tvsound #tvVol{min-width:4vh;text-align:center;font-variant-numeric:tabular-nums}
+.tvsound button{min-width:4.5vh}
+@media (orientation:portrait) and (max-width:600px){.soundpill{display:none!important}}

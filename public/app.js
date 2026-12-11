@@ -159,7 +159,8 @@ function setConn(ok) {
 }
 function applyGame(d) {
   var before = S.star ? S.star.at : 0;
-  ["teams", "moment", "quest", "tree", "spark", "chain", "leaders", "guests", "star", "family", "notice", "acts"].forEach(function (k) { if (d[k] !== undefined) S[k] = d[k]; });
+  ["teams", "moment", "quest", "tree", "spark", "chain", "leaders", "guests", "star", "family", "notice", "acts", "sound"].forEach(function (k) { if (d[k] !== undefined) S[k] = d[k]; });
+  renderSoundCtl();
   renderNotice();
   if (S.star && S.star.at !== before && ME && S.star.nick === ME.nick) toast("The star draw picked you! Go and put the star on the tree.");
 }
@@ -484,6 +485,22 @@ function renderPick() {
   a.addEventListener("click", function () { setTimeout(function () { $("noteTo").value = String(picked); }, 0); });
   box.appendChild(a);
 }
+/* ---------- TV sound, from the Host tab ---------- */
+function renderSoundCtl() {
+  var d = S.sound || { vol: 50, mute: false, music: true };
+  if (document.activeElement !== $("hsVol")) $("hsVol").value = d.vol;
+  $("hsVolN").textContent = d.mute ? d.vol + " (muted)" : d.vol; $("hsMute").checked = d.mute; $("hsMusic").checked = d.music;
+  $("soundSum").textContent = "TV sound: " + (d.mute ? "muted" : d.vol + (d.music ? ", music on" : ", music off"));
+}
+function soundSend(b) {
+  post("/api/host/sound", b, true).then(function (j) { if (j && j.sound) { S.sound = j.sound; renderSoundCtl(); } formMsg("soundNote", "The TV follows straight away."); },
+    function (e) { formMsg("soundNote", e.status === 403 ? "Host key not accepted." : "Couldn’t reach the server. Try again.", true); renderSoundCtl(); });
+}
+$("hsVol").addEventListener("input", function () { $("hsVolN").textContent = this.value; });
+$("hsVol").addEventListener("change", function () { soundSend({ vol: +this.value }); });
+$("hsMute").addEventListener("change", function () { soundSend({ mute: this.checked }); });
+$("hsMusic").addEventListener("change", function () { soundSend({ music: this.checked }); });
+
 /* ---------- the programme, full screen: a player, then a piece (same shell as the carol words) ---------- */
 var pvKey = null, pvPushed = false, pvScroll = 0;
 function pvFind(h) {

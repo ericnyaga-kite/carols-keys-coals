@@ -62,7 +62,8 @@
     <span id="tvCheers"></span>
     <span class="pips" id="pips" aria-hidden="true"></span>
     <button type="button" class="sound" id="soundBtn">Turn on the chimes</button>
-    <span class="hostkeys" id="hostKeys" hidden><button type="button" id="tvSave">Save tree picture</button> <button type="button" id="starBtn">Run the star draw</button></span>
+    <span class="hostkeys" id="hostKeys" hidden><button type="button" id="tvSave">Save tree picture</button> <button type="button" id="starBtn">Run the star draw</button>
+      <span class="tvsound" role="group" aria-label="TV sound"><button type="button" id="tvVolDown" aria-label="Quieter">&minus;</button><span id="tvVol">50</span><button type="button" id="tvVolUp" aria-label="Louder">+</button><button type="button" id="tvMute">Mute</button><button type="button" id="tvMusic">Music on</button></span></span>
     <button type="button" class="tvlink" id="tvHostBtn">Host sign in</button>
   </footer>
 </div>
@@ -73,6 +74,8 @@
   <p>This screen is made for the TV. Turn your phone sideways, or open it on the TV.</p>
   <button type="button" class="tvlink" id="tvPortraitHost">Host sign in</button>
 </div>
+
+<button type="button" class="soundpill" id="soundPill" hidden>Sound off, tap to turn on</button>
 
 <div class="tvnotice" id="tvNotice" hidden role="status" aria-live="polite">
   <span class="lbl">From the hosts</span>
@@ -115,6 +118,7 @@
 <script src="/data.js"></script>
 <script src="/tree.js"></script>
 <script src="/spark.js"></script>
+<script src="/tvsound.js"></script>
 <script src="/screen.js"></script>
 </body>
 </html>

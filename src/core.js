@@ -149,11 +149,13 @@ function publicMoment(s) {
   if (!m.open && m.reveal != null) { out.reveal = m.reveal; out.tally = m.tally; out.teamCorrect = m.teamCorrect; out.teamAnswers = m.teamAnswers; }
   return out;
 }
+/* TV sound, set by the hosts: master volume 0-100, mute, and the quiet background carols */
+export function soundOf(s) { const d = s.sound || {}; return { vol: d.vol == null ? 50 : d.vol, mute: !!d.mute, music: d.music !== false }; }
 export function gameState(s) {
   return {
     teams: s.teams, moment: publicMoment(s), quest: s.quest, tree: s.tree, spark: s.spark, chain: s.chain.slice(0, 8), shares: (s.shares || []).slice(0, 8),
     leaders: leaders(s), guests: Object.keys(s.guests).length, star: s.star || null, family: family(s), notice: s.notice || null,
-    acts: actsOf(s),
+    acts: actsOf(s), sound: soundOf(s),
   };
 }
 /* Notes to players stay sealed: guests get counts only until the host opens them. The host reads them
@@ -488,6 +490,14 @@ export function handle(s, method, path, body, ctx) {
       const k = typeof body.k === "string" && /^[a-z][a-z-]{0,23}$/.test(body.k) ? body.k : null;
       s.sing = k; s.singAt = Date.now();
       return changed("sing", { sing: s.sing, singAt: s.singAt }, { ok: true, sing: s.sing });
+    }
+    if (path === "/api/host/sound") { // {vol: 0-100, mute: bool, music: bool}; each optional
+      const d = soundOf(s);
+      if (body.vol != null) d.vol = Math.max(0, Math.min(100, Math.round(+body.vol || 0)));
+      if (typeof body.mute === "boolean") d.mute = body.mute;
+      if (typeof body.music === "boolean") d.music = body.music;
+      s.sound = d;
+      return game({ ok: true, sound: d });
     }
     if (path === "/api/host/acts") { // switch activities on or off: {stickers|quest|tune|charades|cheer|zones: bool}
       const a = actsOf(s);

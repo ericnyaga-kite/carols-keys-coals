@@ -104,6 +104,7 @@
   }
   var ac = null;
   function chime() {
+    if (window.CKCSound) { CKCSound.play("bauble"); return; } // the TV's soundscape decides when and how loud
     try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); var t = ac.currentTime;
       [1318.5, 1975.5, 2637].forEach(function (f, k) { var o = ac.createOscillator(), g = ac.createGain(); o.type = "sine"; o.frequency.value = f; g.gain.setValueAtTime(.0001, t + k * .05); g.gain.exponentialRampToValueAtTime(.12 / (k + 1), t + k * .05 + .01); g.gain.exponentialRampToValueAtTime(.0001, t + k * .05 + 1.1); o.connect(g); g.connect(ac.destination); o.start(t + k * .05); o.stop(t + k * .05 + 1.2); });
     } catch (e) {}

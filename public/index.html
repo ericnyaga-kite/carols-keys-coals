@@ -386,6 +386,20 @@
         <p class="fine" id="actNote" role="status" aria-live="polite"></p>
         </div>
       </details>
+      <details class="hostmore tile" name="host" id="soundTile">
+        <summary><span id="soundSum">TV sound</span></summary>
+        <div class="sheet" role="dialog" aria-label="TV sound">
+          <div class="sheethead"><b>TV sound</b><button type="button" class="link sheetx">Close</button></div>
+          <p class="fine">Soft chimes for joins, lights, baubles, cheers and shares, and quiet music-box carols before 2:45 PM and after the sing-along. The music fades out for the recital and the sing-along, and chimes stay silent while someone plays.</p>
+          <label for="hsVol">Volume <b id="hsVolN">50</b></label>
+          <input type="range" id="hsVol" min="0" max="100" step="5" value="50">
+          <div class="acts">
+            <label class="act"><input type="checkbox" role="switch" id="hsMute"><span><b>Mute the TV</b></span></label>
+            <label class="act"><input type="checkbox" role="switch" id="hsMusic" checked><span><b>Background music</b><small>Music-box carols at quiet times. Event chimes stay on.</small></span></label>
+          </div>
+          <p class="fine" id="soundNote" role="status" aria-live="polite"></p>
+        </div>
+      </details>
       <details class="hostmore tile" name="host" id="hgTile">
         <summary>Name That Tune</summary>
         <div class="sheet" role="dialog" aria-label="Name That Tune">

@@ -35,7 +35,7 @@
   function ico(kind, px, team) { return CKCTree.icon(kind, px, team); }
   function setBtn(b, kind, text) { b.textContent = ""; b.appendChild(ico(kind, 18)); b.appendChild(document.createTextNode(text)); }
   setBtn($("soundBtn"), "bell", "Turn on the chimes"); setBtn($("starBtn"), "star", "Run the star draw");
-  var tree = CKCTree.create($("tvTree"), { id: "tv", names: true, callouts: true, sound: false });
+  var tree = CKCTree.create($("tvTree"), { id: "tv", names: true, callouts: true, sound: true }); // CKCSound decides what is heard
   var first = true;
 
   /* ---------- sound needs one tap on most TV browsers ---------- */
@@ -43,12 +43,25 @@
   var wakeT = 0;
   function wake() { document.body.classList.add("awake"); clearTimeout(wakeT); wakeT = setTimeout(function () { document.body.classList.remove("awake"); }, 12000); }
   ["pointermove", "pointerdown", "keydown", "touchstart"].forEach(function (t) { window.addEventListener(t, wake, { passive: true }); });
-  $("soundBtn").addEventListener("click", function () { tree.opts.sound = true; CKCTree.chime(); $("soundBtn").hidden = true; });
+  /* ---------- sound: a visible pill until the browser lets it play; host volume, Mute and Music ---------- */
+  $("soundBtn").hidden = true; // replaced by the pill
+  CKCSound.attachPill($("soundPill"));
+  function renderSound() {
+    var d = S.sound || { vol: 50, mute: false, music: true }; CKCSound.set(d);
+    $("tvVol").textContent = d.vol; $("tvMute").textContent = d.mute ? "Unmute" : "Mute"; $("tvMute").setAttribute("aria-pressed", String(d.mute));
+    $("tvMusic").textContent = d.music ? "Music on" : "Music off"; $("tvMusic").setAttribute("aria-pressed", String(d.music));
+  }
+  function soundPost(b) { fetch("/api/host/sound", { method: "POST", headers: { "Content-Type": "application/json", "X-Host-Key": KEY }, body: JSON.stringify(b), credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (j) { if (j && j.sound) { S.sound = j.sound; renderSound(); } }).catch(function () {}); }
+  $("tvVolDown").addEventListener("click", function () { soundPost({ vol: Math.max(0, (S.sound ? S.sound.vol : 50) - 10) }); });
+  $("tvVolUp").addEventListener("click", function () { soundPost({ vol: Math.min(100, (S.sound ? S.sound.vol : 50) + 10) }); });
+  $("tvMute").addEventListener("click", function () { soundPost({ mute: !(S.sound && S.sound.mute) }); });
+  $("tvMusic").addEventListener("click", function () { soundPost({ music: !(S.sound ? S.sound.music : true) }); });
 
   /* ---------- playing now ---------- */
   var skew = 0; // the server's clock, for how long ago the host last moved the marker
   function renderNow() {
     var F = C.follow(S.now, S.nowAt ? Date.now() - skew - S.nowAt : Infinity), i = F.now, st = C.stage(i, { around: F.clock });
+    CKCSound.mode(st.kind);
     if (st.kind === "play") {
       $("nowLbl").textContent = (F.clock ? "Around now · " : "Now playing · ") + (i + 1) + " of " + PERF.length;
       $("nowName").textContent = PERF[i].name + " · " + PERF[i].p.map(function (k) { return PIECE[k].t; }).join(", ");
@@ -64,9 +77,11 @@
   setInterval(renderNow, 30000); // the clock leads before the start and after the day, so keep it current
 
   /* ---------- the tree ---------- */
+  var lastLights = null;
   function renderTree() {
     tree.setTree(S.tree, first);
-    var n = CKCTree.lights(S); tree.setLights(n); tree.setStar(!!S.star && !starHold, first);
+    var n = CKCTree.lights(S); tree.setLights(n);
+    if (lastLights != null && n > lastLights) CKCSound.play("light"); lastLights = n; tree.setStar(!!S.star && !starHold, first);
     $("lightFill").style.width = (n / CKCTree.BULBS * 100).toFixed(1) + "%";
     var baubles = Object.keys(S.tree || {}).length;
     $("lightTxt").textContent = n >= CKCTree.BULBS ? "Every light is on!  " + baubles + " baubles hung" : n + " of " + CKCTree.BULBS + " lights on · " + baubles + (baubles === 1 ? " bauble" : " baubles") + " hung";
@@ -216,7 +231,7 @@
   }
   function stopSlide() { clearTimeout(slide.timer); if (slide.ctl) { slide.ctl.stop(); slide.ctl = null; } }
   function setSlide(name, force) {
-    stopSlide(); slide.cur = name;
+    stopSlide(); if (name !== slide.cur) CKCSound.screen(name); slide.cur = name;
     if (name === "tree") { stage.classList.remove("away"); sstage.classList.remove("on"); sstage.setAttribute("aria-hidden", "true"); }
     else {
       var ctl = null;
@@ -250,7 +265,7 @@
     if (celebrated === null) { celebrated = g; return; }
     if (g > celebrated && g >= 2) {
       celebrated = g; var d = CKCSpark.stats(T).deep, chain = [], q = d; while (q && chain.length < 3) { chain.unshift({ nick: q.nick, g: q.g }); q = q.p; }
-      slide.pending = { gen: g, nick: d.nick, chain: chain, fresh: true };
+      slide.pending = { gen: g, nick: d.nick, chain: chain, fresh: true }; CKCSound.play("milestone");
       if (!blocked()) { slide.pending.fresh = false; setSlide("cheer", true); }
     } else if (g > celebrated) celebrated = g;
   }
@@ -292,14 +307,17 @@
     setTimeout(function () { tree.twinkle(); }, 1250);
     a.onfinish = function () { sp.remove(); };
   }
-  function applyGame(d) { ["teams", "moment", "quest", "tree", "spark", "chain", "leaders", "guests", "star", "family", "notice", "shares"].forEach(function (k) { if (d[k] !== undefined) S[k] = d[k]; }); renderNotice(); }
+  function applyGame(d) {
+    if (d.guests != null && S.guests != null && d.guests > S.guests && !first) { CKCSound.play(Math.floor(d.guests / 10) > Math.floor(S.guests / 10) ? "milestone" : "join"); }
+    if (d.sound) { S.sound = d.sound; renderSound(); }
+    ["teams", "moment", "quest", "tree", "spark", "chain", "leaders", "guests", "star", "family", "notice", "shares"].forEach(function (k) { if (d[k] !== undefined) S[k] = d[k]; }); renderNotice(); }
   function all() { renderNow(); checkStar(); renderTree(); renderBoards(); renderMoment(); checkGen(); slidesGate(); }
   function apply(type, d) {
     if (type === "state" || type === "reset") { S.now = d.now; S.nowAt = d.nowAt || 0; if (d.srv) skew = Date.now() - d.srv; S.sing = d.sing || null; S.cheers = d.cheers || 0; applyGame(d); if (type === "reset") { first = true; tree.setTree({}, true); starAt = null; celebrated = 1; } all(); return; }
-    if (type === "now") { S.now = d.now; S.nowAt = d.nowAt || 0; if (d.srv) skew = Date.now() - d.srv; renderNow(); }
-    if (type === "sing") { S.sing = d.sing || null; renderNow(); }
-    if (type === "share") { S.shares = d.shares || S.shares; shareSpark(); if (d.cheers > S.cheers) { S.cheers = d.cheers; renderCheers(); renderTree(); } renderBoards(); }
-    if (type === "cheers") { var up = d.cheers > S.cheers; S.cheers = d.cheers; renderCheers(); if (up) tree.twinkle(); renderTree(); }
+    if (type === "now") { if (S.now < 0 && d.now >= 0) CKCSound.play("fanfare"); S.now = d.now; S.nowAt = d.nowAt || 0; if (d.srv) skew = Date.now() - d.srv; renderNow(); }
+    if (type === "sing") { if (d.sing && d.sing !== S.sing) CKCSound.play("fanfare"); S.sing = d.sing || null; renderNow(); }
+    if (type === "share") { S.shares = d.shares || S.shares; shareSpark(); CKCSound.play("share"); if (d.cheers > S.cheers) { S.cheers = d.cheers; renderCheers(); renderTree(); } renderBoards(); }
+    if (type === "cheers") { var up = d.cheers > S.cheers; S.cheers = d.cheers; renderCheers(); if (up) { tree.twinkle(); CKCSound.play("cheer"); } renderTree(); }
     if (type === "game" || type === "hang" || type === "zone") { applyGame(d); checkStar(); renderTree(); renderBoards(); renderMoment(); checkGen(); }
   }
   var es = null, poll = null;
@@ -313,7 +331,7 @@
   function load() { return fetch("/api/state", { credentials: "same-origin" }).then(function (r) { if (r.status === 401) { location.reload(); throw 0; } return r.json(); }).then(function (d) { apply("state", d); }); }
   function startPoll() { if (!poll) poll = setInterval(function () { load().catch(function () {}); }, 4000); }
   function stopPoll() { clearInterval(poll); poll = null; }
-  window.CKCTV = { tree: tree, setSlide: function (n, p) { if (p) slide.pending = p; setSlide(n, true); }, S: S }; // for the screenshot checks
+  window.CKCTV = { tree: tree, setSlide: function (n, p) { if (p) slide.pending = p; setSlide(n, true); }, S: S, renderNow: function () { renderNow(); } }; // for the checks
   renderNow();
   setSlide("tree");
   load().catch(function () {}).then(connect);

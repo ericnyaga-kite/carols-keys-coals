@@ -1,7 +1,7 @@
 /* Offline shell: the programme, words and photo link work with no signal.
    Live data (/api/*) is never cached. Bump VERSION when files change. */
-var VERSION = "ckc-v34";
-var SHELL = ["./", "index.html", "styles.css", "spark.css", "data.js", "app.js", "photos.js", "live.js", "tree.js", "spark.js", "topup.js", "vendor/qrcode.js",
+var VERSION = "ckc-v35";
+var SHELL = ["./", "index.html", "styles.css", "spark.css", "data.js", "app.js", "photos.js", "live.js", "tree.js", "spark.js", "topup.js", "tvsound.js", "vendor/qrcode.js",
   "art/garland-t.png", "art/orn-keys.png", "art/piano-grill-t.png", "icons/icon.svg", "icons/favicon-32.png", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png",
   /* the tablet games, so a tablet can reopen them with no Wi-Fi */
   "zones.js", "games/applause.css", "games/applause.html", "games/applause.js", "games/charades.css", "games/charades.html", "games/charades.js", "games/index.css", "games/index.html", "games/index.js", "games/numbers.js", "games/quest.css", "games/quest.html", "games/quest.js", "games/rfid.js", "games/stickers.html", "games/stickers.js", "games/style.css", "games/tune.css", "games/tune.html", "games/tune.js", "games/zone.css", "games/zone.html", "games/zone.js"];
