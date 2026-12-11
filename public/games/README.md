@@ -53,6 +53,31 @@ Each game page loads `/live.js` from the recital app, which defines `window.CKCL
 | Charades | starting the clock opens a "What are they acting?" card; finishing (guessed, pass or time up) reveals it |
 | Garden Carol Quest | stars found and the lines revealed so far |
 
+## Sticker zones (phone stickers and kids' cards)
+
+Guests stick a numbered UHF sticker on their phone (numbers 1 to 99). Children get a numbered plastic card with a sticker (101 to 199), handed back in a box by the door. One tablet stands in each zone and reads them:
+
+| Zone | Page | What it reveals |
+|---|---|---|
+| 🎹 Piano corner | `zone.html?zone=piano` | the story of a piece the current player is playing (a different piece on each visit); piano facts before the show |
+| 🌟 Garden | `zone.html?zone=garden` | your line of the finale carol, *We Wish You a Merry Christmas*. The number decides the line, so six groups form; find the others with your emoji and sing your line together at the sing-along |
+| 🔥 Coals and treats | `zone.html?zone=coals` | a secret charade to act out by the fire (picture-word ones for kids' cards). The tablet hides it behind "Tap to see it" |
+
+The reveal text lives in `/zones.js`, shared with the phone app, so the phone and the tablet always say the same thing.
+
+- **Pairing:** in the recital app (Play tab), a guest chooses *I have sticker 17*. When sticker 17 reaches a zone, the tablet says "Jolly Reindeer, check your phone!" and the phone shows the reveal. A parent can add *My kid's card 104* to follow their child's card too.
+- **Kids' cards and unpaired stickers:** the reveal shows on the tablet itself.
+- **No server or no Wi-Fi:** the tablet still shows every reveal on its own screen.
+- **Fallbacks:** each tablet has a number pad (*No sticker? Type your number*), and each zone sign carries a code to type in the phone app (PIANO, STAR, COALS).
+- **Repeat reads:** the same number at the same zone counts once every 45 seconds, so lingering by the tablet doesn't keep firing.
+- **Numbering the roll:** once, before the night, open `stickers.html` on any tablet and hold the stickers to it in printed order. Press *Kids' cards start at 101* before the cards. The list goes to the recital server, and every zone tablet fetches it when it opens.
+
+Only numbers are stored, wiped at midnight with everything else. Nothing scores or compares the performers. The phone side (pairing, reveal card, typed codes) and the server endpoints are built in the recital app.
+
+**Before the night, test a sticker on a phone:** UHF tags detune on metal and batteries. Stick one on the back of a phone case and check it reads at about a hand's length on the *Test a sticker* box on the menu page. If not, use on-metal UHF tags for phones.
+
+**Kit:** three UHF tablets on stands with power banks, a roll of numbered stickers for phones, about 20 plastic cards with numbered stickers, three zone signs (zone name, "hold your sticker here", and the typed code), and a card-return box by the door.
+
 ## Preparing the stickers
 
 - **Quest**: print 6 star cards (one per line of the carol; the emoji on screen tells non-readers which one: 🔔 🕯️ 🎁 🦌 ⛄ 🌟), put a sticker on the back, and in *Set up* press **Scan all in order** and tap them 1 to 6. Hide them in the garden at about knee height, so small children find them too. Choose the carol in *Set up* or type your own lines, such as a carol from the recital programme.

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Zone</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="zone.css">
+</head>
+<body>
+<div class="snow"></div>
+<header class="top">
+  <a class="back" href="index.html">‹</a>
+  <h1 id="title">Zone</h1>
+  <span class="pill" id="pill">…</span>
+</header>
+<main>
+  <!-- choose which zone this tablet is -->
+  <section id="pick" class="hidden">
+    <p class="big center">Which zone is this tablet?</p>
+    <div class="zones mt" id="zones"></div>
+  </section>
+
+  <!-- waiting for a sticker -->
+  <section id="idle" class="hidden center">
+    <div class="huge" id="zicon"></div>
+    <div class="big" id="zname"></div>
+    <p class="sub bigsub">Hold your phone sticker or your card here 👇</p>
+    <div class="pulse">📶</div>
+    <p class="sub mt" id="lastmsg"></p>
+    <details class="setup card mt left">
+      <summary>No sticker? Type your number</summary>
+      <div class="pad" id="pad"></div>
+    </details>
+    <p class="hint mt">Kids: pop your card in the box by the door when you go home 💝</p>
+    <p class="hint" id="offline"></p>
+  </section>
+
+  <!-- a phone sticker that belongs to a phone -->
+  <section id="phone" class="hidden center">
+    <div class="huge pop">📱</div>
+    <div class="big" id="phonetxt"></div>
+    <p class="sub bigsub" id="phonesub">Check your phone!</p>
+  </section>
+
+  <!-- reveal on this screen (kids' cards, or stickers not linked to a phone yet) -->
+  <section id="show" class="hidden center">
+    <div class="sub bigsub" id="who"></div>
+    <div id="cover" class="hidden">
+      <p class="big">🤫 It's a secret!</p>
+      <button class="btn" id="peek">Tap to see it, then hide it</button>
+    </div>
+    <div id="rv">
+      <div class="huge pop" id="ricon"></div>
+      <div class="big" id="rtitle"></div>
+      <p class="rbody" id="rbody"></p>
+    </div>
+    <p class="hint" id="link"></p>
+    <button class="btn alt mt" id="done">Done</button>
+  </section>
+</main>
+<script src="/data.js"></script>
+<script src="/zones.js"></script>
+<script src="/live.js"></script>
+<script src="rfid.js"></script>
+<script src="numbers.js"></script>
+<script src="zone.js"></script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Number the stickers</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="zone.css">
+</head>
+<body>
+<div class="snow"></div>
+<header class="top">
+  <a class="back" href="index.html">‹</a>
+  <h1>🔢 Number the stickers and cards</h1>
+  <span class="pill" id="pill">…</span>
+</header>
+<main>
+  <div class="card">
+    <p class="sub">Do this once, before the night, on any one tablet. Hold each sticker or card to the tablet in order of the number printed on it. The list is shared with the other tablets through the recital server.</p>
+    <div class="row mt">
+      <label>Next number <input type="number" id="next" min="1" max="199"></label>
+      <button class="btn alt" id="phones">Phone stickers start at 1</button>
+      <button class="btn alt" id="cards">Kids' cards start at 101</button>
+    </div>
+  </div>
+  <div class="card mt center">
+    <div class="huge" id="bignum">1</div>
+    <div class="sub" id="last">Hold sticker number 1 to the tablet.</div>
+    <div class="row mt centerrow">
+      <button class="btn alt" id="undo">Undo last</button>
+      <button class="btn alt" id="sync">Share with other tablets</button>
+    </div>
+    <p class="hint" id="syncmsg"></p>
+  </div>
+  <div class="card mt">
+    <h3>Numbered so far: <span id="count">0</span></h3>
+    <p class="sub" id="list"></p>
+    <button class="btn alt mt" id="wipe">Forget all numbers on this tablet</button>
+  </div>
+</main>
+<script src="/live.js"></script>
+<script src="rfid.js"></script>
+<script src="numbers.js"></script>
+<script src="stickers.js"></script>
+</body>
+</html>
