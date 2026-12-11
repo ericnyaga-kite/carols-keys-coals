@@ -22,6 +22,7 @@ new_sqlite_classes = ["Recital"]  # SQLite-backed Durable Objects work on the fr
 
 [vars]
 EVENT_TZ = "Africa/Nairobi"       # live data is wiped at midnight in this time zone
+EVENT_DAY = "2026-12-12"          # the programme's day: before it, the host's Start is a practice on their phone only
 PHOTO_DAYS = "30"                 # gallery photos are deleted after this many days; "day" = at midnight; "0" = no uploads
 PHOTO_VIEW = "guests"             # who sees the gallery at first: "guests" (everyone signed in) or "hosts"; hosts can switch it in the app
 

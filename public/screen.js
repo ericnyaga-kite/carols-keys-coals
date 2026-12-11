@@ -48,10 +48,10 @@
       $("nowNext").textContent = i + 1 < N ? "Up next: " + PERF[i + 1].name : "Up next: the carol sing-along";
     } else {
       $("nowLbl").textContent = st.label; $("nowName").textContent = st.name;
-      $("nowNext").textContent = st.kind === "sing" ? "Words are on the Sing tab of your phone" : st.kind === "end" ? "Save your tree picture on your phone: Tree tab" : st.next;
+      $("nowNext").textContent = st.preview ? C.scheduleLine() : st.kind === "sing" ? "Words are on the Sing tab of your phone" : st.kind === "end" ? "Save your tree picture on your phone: Tree tab" : st.next;
     }
   }
-  setInterval(function () { if (S.now < 0) renderNow(); }, 60000);
+  setInterval(renderNow, 60000); // the clock leads before the start and after the day, so keep it current
 
   /* ---------- the tree ---------- */
   function renderTree() {

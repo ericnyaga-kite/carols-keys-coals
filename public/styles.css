@@ -598,6 +598,17 @@ details.explain>p{margin:.2rem 0 .4rem}
 body:has(details.tile[open]){overflow:hidden}
 @media (max-height:500px){.segs{padding-block:.3rem}.segs button{min-height:34px}}
 .annbox>.label{display:block;margin-bottom:.2rem}
+/* host cards: room inside, and space between them (v24) */
+#view-host .host>.card{padding:.9rem 1rem 1rem;margin:0 0 .9rem}
+#view-host .hsstatus{display:inline-block;margin:0 0 .5rem;padding:.3rem .8rem;border-radius:14px;font-family:var(--sans);font-size:.85rem;font-weight:700;border:1px solid var(--line);color:var(--muted);background:#fff}
+#view-host .hsstatus.live{background:#E6F2EA;border-color:#2E7D4F;color:#1F5C39}
+#view-host .hsstatus.practice{background:#FFF6DD;border-color:var(--gold);color:#6B4E0A}
+#stopNow{margin:.3rem auto .4rem;display:block}
+#stopNow[hidden]{display:none}
+#next.armed,#stopNow.armed{outline:3px solid var(--gold);outline-offset:2px}
+#hsWhen:empty{display:none}
+ul.pieces li.sched{display:flex;gap:.6rem;align-items:baseline}
+ul.pieces li.sched time{flex:none;min-width:4.6rem;font-family:var(--sans);font-weight:700;color:var(--green)}
 #view-host{padding-top:.8rem}
 
 /* ===== the invite frame wraps the page and scrolls with it (v20) =====
@@ -707,3 +718,4 @@ body.phopen{overflow:hidden}
 .spbar.low i{background:var(--red)}
 .spiritcard .fine{margin:.5rem 0 0}
 .rvspirit{font-weight:700;color:var(--green)}
+.runshow #hsLabel{display:block}

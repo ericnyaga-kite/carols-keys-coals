@@ -24,7 +24,7 @@ function pick(){
 }
 $('zones').onclick=function(e){var b=e.target.closest('button');if(b)setZone(b.dataset.z);};
 
-function ctx(){return{now:live?live.now:-1,PERF:CKC.PERF||[],PIECE:CKC.PIECE||{}};}
+function ctx(){var n=live?live.now:-1;if(CKC.liveNow)n=CKC.liveNow(n);return{now:n,PERF:CKC.PERF||[],PIECE:CKC.PIECE||{}};}
 
 function arrive(n,how){
   if(!n||!zone)return;

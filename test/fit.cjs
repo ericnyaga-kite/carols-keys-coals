@@ -144,6 +144,7 @@ const EAT = (d, hm) => new Date(d + "T" + hm + ":00+03:00");
   /* late joiner mid programme */
   {
     const p = await (await browser.newContext(devices["iPhone 13"])).newPage();
+    await p.clock.setFixedTime(new Date("2026-12-12T15:30:00+03:00"));
     await p.goto(BASE + "/#code=" + encodeURIComponent(CODE));
     await p.waitForSelector("#welcome:not([hidden])");
     await record("late-join", "Through the day", "Guest joining late (mid programme): welcome card", p, [[true, ""]]);

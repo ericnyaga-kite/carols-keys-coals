@@ -23,6 +23,7 @@ const env = {
   PASSCODE: process.env.PASSCODE || "",
   HOST_KEY: process.env.HOST_KEY || randomBytes(8).toString("hex"),
   SECRET: process.env.SECRET || randomBytes(16).toString("hex"),
+  EVENT_DAY: process.env.EVENT_DAY || "2026-12-12",
   EVENT_TZ: process.env.EVENT_TZ || Intl.DateTimeFormat().resolvedOptions().timeZone,
   PHOTO_DAYS: process.env.PHOTO_DAYS || "30",
   PHOTO_VIEW: process.env.PHOTO_VIEW || "guests",

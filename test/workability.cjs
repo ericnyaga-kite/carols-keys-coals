@@ -107,7 +107,8 @@ const IPHONE = devices["iPhone 13"]; // 390px
   await soft(tv.waitForFunction((c0) => /\d+/.test(document.getElementById("tvCheers").textContent) && +document.getElementById("tvCheers").textContent.match(/\d+/)[0] >= c0 + 5, c0, { timeout: 8000 }), "5 taps on a 360px phone reach the TV total");
 
   act("Programme (Next)");
-  await tab(host, "now"); await host.click("#next");
+  { const day = new Date("2026-12-12T15:02:00+03:00"); for (const p of [host, A, tv]) await p.clock.setFixedTime(day); } // the programme's day: Start is live
+  await tab(host, "now"); await host.click("#next"); await host.click("#next"); // Start asks for a second tap
   await soft(A.waitForFunction(() => !/Starting soon/.test(document.getElementById("ncName").textContent), null, { timeout: 8000 }), "host Next moves the phones");
   await soft(tv.waitForFunction(() => /Now playing/.test(document.getElementById("nowLbl").textContent), null, { timeout: 8000 }), "and the TV");
 

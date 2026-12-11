@@ -84,6 +84,7 @@ export class Room {
       internal: request.headers.get("X-Edge-Internal") === "1",
       host: !!this.env.HOST_KEY && safeEqual(key, String(this.env.HOST_KEY)),
       allow: this.allow,
+      today: dayKey(this.tz), eventDay: String(this.env.EVENT_DAY || "2026-12-12"),
     };
     const r = handle(this.s, request.method, url.pathname, body, ctx);
     if (r.wipe) { await this.wipe(true); return json(200, { ok: true }); }

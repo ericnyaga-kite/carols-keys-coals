@@ -285,6 +285,7 @@
   <section class="view" id="view-host" data-view="host" hidden>
     <div class="host" id="host" hidden>
     <div class="card runshow">
+      <p class="hsstatus idle" id="hsStatus" role="status">Not started</p>
       <span class="label" id="hsLabel">Run of show</span>
       <h2 id="hsNow">Starting soon</h2>
       <p class="fine" id="hsNext"></p>
@@ -292,7 +293,9 @@
         <button id="prev" class="alt" type="button">Previous player</button>
         <button id="next" type="button">Next player</button>
       </div>
+      <button id="stopNow" class="alt small" type="button" hidden>Stop, back to not started</button>
       <p class="fine" id="hostNote">Moves the marker on every phone and the TV.</p>
+      <p class="fine" id="hsWhen"></p>
     </div>
     <div class="card annbox">
       <span class="label">Announcement</span>

@@ -113,6 +113,18 @@ Each game page was driven with a pretend JasTap UHF reader (the same `window.Jas
 - No Wi-Fi: the games keep working on the tablet; cheers and quest progress send when it is back; zone surprises show on the tablet.
 - A tablet shows the passcode screen: sign in again with the passcode and Host sign in.
 
+## The programme's date and times lead (ckc-v24)
+
+The owner saw "Now playing" on Friday 11 Dec. Now every screen follows the programme: 12 Dec 2026, Nairobi time. 1:00 PM arrival and BBQ, 2:45 gather round the piano, 3:00 recital, 4:00 sing-along and sweet treats.
+
+- Before the day: guests and the TV never see "Now playing", whatever the marker says. They see "Tomorrow, from 1:00 PM" (or "Saturday 12 December, from 1:00 PM") with the afternoon as a preview.
+- A host pressing Start before the day gets a practice on that phone only. The server refuses a live Start before `EVENT_DAY` (new var in wrangler.toml, `2026-12-12`; not a secret).
+- On the day the clock leads until the host starts: "Today, from 1:00 PM", BBQ, "Gather round the piano", "Starting any moment". "Now playing" appears only after the host starts. From 4:00 an unstarted day shows the sing-along and sweet treats; from 6:00 PM it is the thank-you, never a stale player. After the day: thank-you only.
+- Host card: status "Not started" / "Live: guests see this", Start asks for a second tap, "Stop, back to not started" (two taps) on the same card, Previous from player 1 reads "Back to not started", and "Last changed h:mm".
+- Host screen: cards have inner padding and space between them.
+- The piano zone tablet and phone reveals only tell a player's story when that player is really on.
+- New test `test/dates.cjs` (Fri evening, Sat 11:00, 1:30, 2:45, 3:05, 4:10, 6:30 and Sunday). Test servers set `EVENT_DAY=2000-01-01` so Start works on any date.
+
 ## Activity switches and Christmas spirit (ckc-v23)
 Host tab › **Activities** has one switch per activity and a master switch:
 

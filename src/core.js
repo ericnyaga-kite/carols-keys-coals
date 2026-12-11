@@ -116,7 +116,7 @@ export function notesPayload(s) {
   return { messages: s.notesOpen ? s.messages : [], notes: { open: !!s.notesOpen, count: s.messages.length, counts } };
 }
 export function publicState(s) {
-  return Object.assign({ rev: s.rev, now: s.now, cheers: s.cheers, requests: s.requests }, notesPayload(s), gameState(s));
+  return Object.assign({ rev: s.rev, now: s.now, nowAt: s.nowAt || 0, cheers: s.cheers, requests: s.requests }, notesPayload(s), gameState(s));
 }
 export function me(s, gid) {
   const g = s.guests[gid];
@@ -401,8 +401,11 @@ export function handle(s, method, path, body, ctx) {
   if (path.startsWith("/api/host/")) {
     if (!ctx.host) { ctx.allow(ctx.ip, 10, 30, "host"); return err(403, "host key"); }
     if (path === "/api/host/now") {
-      s.now = Math.max(-1, Math.min(STAGES - 1, body.now | 0));
-      return changed("now", { now: s.now }, { ok: true, now: s.now });
+      const v = Math.max(-1, Math.min(STAGES - 1, body.now | 0));
+      // Before the programme's day, Start is a practice on the host's own phone: guests and the TV never see it.
+      if (v >= 0 && ctx.today && ctx.eventDay && ctx.today < ctx.eventDay) return { status: 409, body: { error: "practice", practice: true, eventDay: ctx.eventDay } };
+      s.now = v; s.nowAt = Date.now();
+      return changed("now", { now: s.now, nowAt: s.nowAt }, { ok: true, now: s.now, nowAt: s.nowAt });
     }
     if (path === "/api/host/acts") { // switch activities on or off: {stickers|quest|tune|charades|cheer|zones: bool}
       const a = actsOf(s);

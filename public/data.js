@@ -113,15 +113,46 @@ window.CKC = {
     return { day: o.year + "-" + o.month + "-" + o.day, min: (+o.hour) * 60 + (+o.minute) };
   }
   C.clock = eat;
-  C.stage = function (now) {
-    var N = C.PERF.length, t = (C.testClock || eat)(), first = C.PERF[0].name;
-    if (t.day > C.EVENT_DAY) return { kind: "after", ribbon: "Thank you for coming", label: "Saturday 12 December 2026", name: "Thank you for coming", next: "That was the day. Everything shared here has been cleared. Merry Christmas from the Kyakas!" };
-    if (now > N) return { kind: "end", ribbon: "Thank you for coming", label: "That’s a wrap", name: "Merry Christmas, and thank you!", next: "Save your tree picture on the Tree tab, and players can save their notes on More." };
+  /* The programme (Nairobi time). Everything that says what is happening reads this. */
+  C.SCHEDULE = [
+    { min: 13 * 60, at: "1:00 PM", what: "Arrival and BBQ feast" },
+    { min: 14 * 60 + 45, at: "2:45 PM", what: "Gather round the piano" },
+    { min: 15 * 60, at: "3:00 PM", what: "The recital" },
+    { min: 16 * 60, at: "4:00 PM", what: "Carol sing-along and sweet treats" }
+  ];
+  /* The marker as guests should treat it: -1 unless something is really on now (players, or the host's sing-along). */
+  C.liveNow = function (now) {
+    var k = C.stage(now).kind, N = C.PERF.length;
+    return now >= 0 && (k === "play" || ((k === "sing" || k === "end") && now >= N)) ? now : -1;
+  };
+  C.scheduleLine = function () { return C.SCHEDULE.map(function (r) { return r.at + " " + r.what; }).join(" · "); };
+  C.WRAP_MIN = 18 * 60; // from 6:00 PM on the day it is the thank-you, whatever the marker says
+  function nextDay(d) { var x = new Date(d + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() + 1); return x.toISOString().slice(0, 10); }
+  /* now: the host's marker (-1 not started, 0..N-1 a player, N sing-along, N+1 finished).
+   * opts.practice: the host's own practice before the day, so the date is ignored. */
+  C.stage = function (now, opts) {
+    var N = C.PERF.length, t = (C.testClock || eat)(), first = C.PERF[0].name, practice = opts && opts.practice;
+    var thanks = { kind: "end", ribbon: "Thank you for coming", label: "That’s a wrap", name: "Merry Christmas, and thank you!", next: "Save your tree picture on the Tree tab, and players can save their notes on More." };
+    if (!practice) {
+      if (t.day > C.EVENT_DAY) return { kind: "after", ribbon: "Thank you for coming", label: "Saturday 12 December 2026", name: "Thank you for coming", next: "That was the day. Everything shared here has been cleared. Merry Christmas from the Kyakas!" };
+      // Before the day nobody is ever told something is playing, whatever the marker says.
+      if (t.day < C.EVENT_DAY) {
+        var tmr = nextDay(t.day) === C.EVENT_DAY;
+        return { kind: "before", preview: true, ribbon: tmr ? "Tomorrow, from 1:00 PM" : "Saturday 12 December, from 1:00 PM",
+          label: tmr ? "Tomorrow · Saturday 12 December" : "Saturday 12 December 2026", name: tmr ? "See you tomorrow from 1:00 PM" : "See you on Saturday 12 December",
+          next: "Here is the afternoon. Tap Programme above to meet the players." };
+      }
+    }
+    if (now > N) return thanks;
     if (now === N) return { kind: "sing", ribbon: "Carol sing-along", label: "Now", name: "The grand carol sing-along", next: "" };
-    if (now >= 0) return { kind: "play", ribbon: "Now playing: " + C.PERF[now].name + " · " + (now + 1) + "\u00a0of\u00a0" + N };
-    if (t.day < C.EVENT_DAY) return { kind: "before", ribbon: "See you Saturday", label: "Saturday 12 December", name: "See you at 1:00 PM", next: "Arrival and BBQ feast from 1:00 PM, then the recital at 3:00 PM." };
-    if (t.min < 13 * 60) return { kind: "before", ribbon: "BBQ from 1:00 PM", label: "Today", name: "Arrival and BBQ from 1:00 PM", next: "The recital starts at 3:00 PM. First up: " + first + "." };
-    if (t.min < 14 * 60 + 45) return { kind: "bbq", ribbon: "BBQ time · recital at 3:00", label: "The BBQ is on", name: "Recital at 3:00 PM", next: "First up: " + first + ". Gather around the piano at 2:45." };
-    return { kind: "soon", ribbon: t.min >= 15 * 60 ? "Starting any moment" : "Starting soon", label: t.min >= 15 * 60 ? "Starting any moment" : "The recital starts at 3:00 PM", name: "First up: " + first, next: "Grab a seat near the piano." };
+    if (now >= 0 && (practice || t.min < C.WRAP_MIN)) return { kind: "play", live: true, ribbon: "Now playing: " + C.PERF[now].name + " · " + (now + 1) + "\u00a0of\u00a0" + N };
+    if (practice) return { kind: "soon", ribbon: "Practice", label: "Practice", name: "First up: " + first, next: "Only this phone sees the practice." };
+    // On the day, until the host starts, the clock leads.
+    if (t.min >= C.WRAP_MIN) return thanks;
+    if (t.min >= 16 * 60) return { kind: "sing", ribbon: "Sing-along and sweet treats", label: "From 4:00 PM", name: "Carol sing-along and sweet treats", next: "" };
+    if (t.min < 13 * 60) return { kind: "before", preview: true, ribbon: "Today, from 1:00 PM", label: "Today", name: "See you from 1:00 PM", next: "Arrival and BBQ from 1:00 PM, then the recital at 3:00 PM." };
+    if (t.min < 14 * 60 + 45) return { kind: "bbq", ribbon: "BBQ time · recital at 3:00", label: "The BBQ is on", name: "Recital at 3:00 PM", next: "First up: " + first + ". Gather round the piano at 2:45." };
+    if (t.min < 15 * 60) return { kind: "soon", ribbon: "Gather round the piano", label: "2:45 PM", name: "Gather round the piano", next: "The recital starts at 3:00 PM. First up: " + first + "." };
+    return { kind: "soon", ribbon: "Starting any moment", label: "Starting any moment", name: "First up: " + first, next: "Grab a seat near the piano." };
   };
 })(window.CKC);

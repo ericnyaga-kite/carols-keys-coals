@@ -106,6 +106,7 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
     .then(() => check(true, "bauble hung on the phone appears on the TV with its nickname"), () => check(false, "bauble appears on the TV"));
 
   /* host moves the programme and asks a question; right answer earns a bauble */
+  { const day = new Date("2026-12-12T15:10:00+03:00"); await b.clock.setFixedTime(day); await tv.clock.setFixedTime(day); } // the programme's day
   await H("/api/host/now", { now: 1 });
   await b.waitForFunction(() => /Sifu/.test(document.getElementById("nowText").textContent), null, { timeout: 8000 });
   check(/Sifu/.test(await tv.textContent("#nowName")), "Next player moves the phones and the TV");

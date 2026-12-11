@@ -67,7 +67,7 @@ const T = (hhmm, day) => new Date("2026-12-" + (day || "12") + "T" + hhmm + ":00
   await soft(A.waitForSelector("#welcome:not([hidden])", { timeout: 10000 }), "Android phone types the passcode and is welcomed");
   await shot(A, "04-guest-welcome"); await A.click("#wOk");
   const nickA = (await A.textContent("#meChip")).trim();
-  check(/Starting|See you|BBQ|soon/i.test(await A.textContent("#nowText")), "before 1 PM the ribbon looks ahead: " + (await A.textContent("#nowText")).trim());
+  check(/Today, from 1:00 PM/.test(await A.textContent("#nowText")), "before 1 PM the ribbon looks ahead: " + (await A.textContent("#nowText")).trim());
   await tab(A, "tree"); await A.click(".view[data-view=tree] .segs button[data-seg=spark]"); await A.waitForSelector("#myQr svg", { timeout: 8000 });
   const qr = await A.evaluate(() => fetch("/api/qr").then((r) => r.json()));
   const B = await page(devices["iPhone 13"], "B-iphone"); await B.clock.setFixedTime(T("12:52"));
@@ -196,7 +196,11 @@ const T = (hhmm, day) => new Date("2026-12-" + (day || "12") + "T" + hhmm + ":00
   /* ---------- 15:00  the recital ---------- */
   act("Recital: Start, cheers, notes", "15:00");
   await at(T("15:00"));
+  check(!/Now playing/i.test(await A.textContent("#ncLabel")) && /Not started/.test(await host.textContent("#hsStatus")), "at 3:00, before the host starts, nothing says Now playing and the host card says Not started");
   await host.click('#tabs a[data-tab="host"]'); await host.click("#next");
+  check(/Tap again/.test(await host.textContent("#next")) && !/Now playing/i.test(await A.textContent("#ncLabel")), "Start recital asks for a second tap first");
+  await host.click("#next");
+  await soft(host.waitForFunction(() => /Live: guests see this/.test(document.getElementById("hsStatus").textContent), null, { timeout: 8000 }), "the host card says Live: guests see this");
   await soft(A.waitForFunction(() => /Now playing/i.test(document.getElementById("ncLabel").textContent), null, { timeout: 8000 }), "Start recital: phones show player 1");
   await soft(tv.waitForFunction(() => /Now playing/i.test(document.getElementById("nowLbl").textContent), null, { timeout: 8000 }), "and the TV");
   check((await host.textContent("#hsNow")).trim() === (await A.textContent("#ncName")).trim(), "the Host tab shows the same player");
@@ -214,7 +218,7 @@ const T = (hhmm, day) => new Date("2026-12-" + (day || "12") + "T" + hhmm + ":00
 
   act("Recital: Name That Tune", "15:20");
   await at(T("15:20"));
-  await host.click('#tabs a[data-tab="host"]'); await host.click("#next"); await host.click("#next");
+  await host.click('#tabs a[data-tab="host"]'); await host.click("#next"); await host.waitForTimeout(650); await host.click("#next");
   const ans = await host.evaluate(() => { const s = document.getElementById("hgAnswer"); return s.options[s.selectedIndex].text; });
   await host.click("#hgAsk");
   await soft(A.waitForSelector("#jiOpts button", { timeout: 8000 }), "the question pops up on the phones");
@@ -234,7 +238,7 @@ const T = (hhmm, day) => new Date("2026-12-" + (day || "12") + "T" + hhmm + ":00
   let ok = true;
   for (let i = (await state()).now + 1; i < N; i++) {
     await at(new Date(T("15:25").getTime() + i * 4 * 60000));
-    await host.click("#next");
+    await host.waitForTimeout(650); await host.click("#next"); // taps under 0.6 s apart count as one (double-tap guard)
     const got = await A.waitForFunction((i) => window.CKC && document.getElementById("ncName").textContent.trim() === window.CKC.PERF[i].name, i, { timeout: 8000 }).then(() => true, () => false);
     if (!got) { ok = false; check(false, "phone did not follow to player " + (i + 1)); }
   }
@@ -243,7 +247,7 @@ const T = (hhmm, day) => new Date("2026-12-" + (day || "12") + "T" + hhmm + ":00
   /* ---------- 16:00  sing-along ---------- */
   act("Sing-along: full-screen words", "16:00");
   await at(T("16:00"));
-  await host.click("#next");
+  await host.waitForTimeout(650); await host.click("#next");
   await soft(A.waitForFunction(() => /sing/i.test(document.getElementById("nowText").textContent), null, { timeout: 8000 }), "phones switch to the sing-along");
   await tab(A, "now"); await A.locator("#ncNext a.btn", { hasText: "Open the words" }).click();
   await A.locator("#carols .carolbtn").first().click(); await A.waitForSelector("#reader:not([hidden])");
