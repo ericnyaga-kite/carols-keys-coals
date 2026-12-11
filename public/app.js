@@ -115,7 +115,7 @@ document.addEventListener("click", function (e) {
 }, true);
 
 /* ---------- live state ---------- */
-var S = { now: -1, cheers: 0, requests: [], messages: [], teams: null, moment: null, quest: null, tree: {}, spark: {}, chain: [], leaders: [], guests: 0 };
+var S = { now: -1, cheers: 0, requests: [], messages: [], notes: { open: false, count: 0, counts: [] }, teams: null, moment: null, quest: null, tree: {}, spark: {}, chain: [], leaders: [], guests: 0 };
 var ME = null, live = false, everLive = false, showWelcome = false;
 function setConn(ok) {
   live = ok; if (ok) everLive = true;
@@ -130,16 +130,28 @@ function applyGame(d) {
   renderNotice();
   if (S.star && S.star.at !== before && ME && S.star.nick === ME.nick) toast("The star draw picked you! Go and put the star on the tree.");
 }
+/* Notes are sealed until the host opens them: the stream carries counts only; the host fetches the words with the key. */
+var hostNotesT = null;
+function applyNotes(d) {
+  if (d.notes) S.notes = d.notes;
+  if (S.notes.open || !isHost()) { S.messages = d.messages || []; return; }
+  clearTimeout(hostNotesT);
+  hostNotesT = setTimeout(loadHostNotes, 150);
+}
+function loadHostNotes() {
+  if (!isHost()) return;
+  getJSON("/api/host/notes", true).then(function (j) { S.notes = j.notes; S.messages = j.messages; renderNotes(); renderHostNotes(); }, function () {});
+}
 function apply(type, d) {
   if (type === "state" || type === "reset") {
-    S.now = d.now; S.cheers = d.cheers || 0; S.requests = d.requests; S.messages = d.messages; applyGame(d);
+    S.now = d.now; S.cheers = d.cheers || 0; S.requests = d.requests; applyNotes(d); applyGame(d); renderHostNotes();
     if (type === "reset") { shownCheers = S.cheers; myTree.setTree({}); }
     renderAll(); loadMe(); return;
   }
   if (type === "now") { S.now = d.now; renderNow(); }
   if (type === "cheers") { var up = d.cheers > S.cheers; S.cheers = d.cheers; renderCheers(); if (up) myTree.twinkle(); renderLights(); }
   if (type === "requests") { S.requests = d.requests; renderWall(); }
-  if (type === "messages") { S.messages = d.messages; renderNotes(); }
+  if (type === "messages") { applyNotes(d); renderNotes(); renderHostNotes(); }
   if (type === "zone") { applyGame(d); renderGames(); renderTree(); if (ME && (ME.sticker === d.n || (ME.cards || []).indexOf(d.n) >= 0)) { showReveal(d.zone, d.n, d.k); loadMeSoon(); } return; }
   if (type === "game" || type === "hang") { applyGame(d); renderGames(); renderTree(); loadMeSoon(); }
 }
@@ -158,6 +170,7 @@ function connect() {
   es.onopen = function () { setConn(true); stopPolling(); };
   es.onerror = function () { setConn(false); startPolling(); };
 }
+window.addEventListener("offline", function () { setConn(false); });
 window.addEventListener("online", function () { if (es && es.readyState === 2) { es.close(); connect(); } poll(); });
 
 /* ---------- me: nickname, team, baubles ---------- */
@@ -167,6 +180,7 @@ function loadMe() {
   getJSON("/api/me").then(function (m) {
     var had = ME && ME.unhung;
     ME = m; renderMe(); checkVisits(); renderSpark();
+    if (m.fresh) toast("The day started afresh. You’re " + m.nick + " now.");
     if (m.unhung > 0 && !had && current !== "tree") { $("treeDot").hidden = false; toast("You earned a bauble! Hang it on the Tree tab."); }
   }, function () { ME = null; renderMe(); });
 }
@@ -559,7 +573,7 @@ if (hm) {
     function (e) { if (isNetErr(e)) { store.set("ckc-host", k); showHost(); } else { hostKey = ""; toast("That host link didn’t work."); } });
 }
 function isHost() { return !!hostKey && !!store.get("ckc-host"); }
-function showHost() { $("host").hidden = !isHost(); $("hostSign").hidden = isHost(); $("hostOn").hidden = !isHost(); renderWall(); renderNotes(); renderHostGames(); if (isHost()) loadDoor(); }
+function showHost() { $("host").hidden = !isHost(); $("hostSign").hidden = isHost(); $("hostOn").hidden = !isHost(); if (isHost()) { loadDoor(); loadHostNotes(); } else if (!S.notes.open) S.messages = []; renderWall(); renderNotes(); renderHostGames(); renderHostNotes(); }
 function hostAct(path, body) { return post(path, body, true).catch(function (e) { toast(e.status === 403 ? "Host key not accepted." : "Couldn’t reach the server."); }); }
 var nowBusyUntil = 0;
 function setNow(v) {
@@ -743,16 +757,29 @@ PERF.forEach(function (P, i) {
   $("keepChips").appendChild(b); kchips.push(b);
 });
 function notesFor(i) { return S.messages.filter(function (m) { return m.to === i; }); }
+function sealedForMe() { return !S.notes.open && !isHost(); }
+function renderHostNotes() {
+  var n = S.notes.count || 0, open = S.notes.open;
+  $("hnSum").textContent = "Notes to players: " + (open ? "open" : "sealed") + " (" + n + ")";
+  $("hnOpen").textContent = open ? "Seal the notes again" : "Open the notes for everyone";
+  $("hnOpen").classList.toggle("alt", open);
+  $("hnNote").textContent = open ? "Everyone can read the notes and save keepsakes now." : "Guests can’t read the notes until you open them. You can read them on the More tab.";
+}
+$("hnOpen").addEventListener("click", function () { hostAct("/api/host/notes", { open: !S.notes.open }).then(function (j) { if (j) { S.notes = j.open !== undefined ? { open: j.open, count: j.count, counts: j.counts } : S.notes; renderHostNotes(); } }); });
 function renderNotes() {
+  var sealed = sealedForMe();
   kchips.forEach(function (b, i) {
-    var n = notesFor(i).length; b.textContent = PERF[i].name + " ";
+    var n = sealed ? (S.notes.counts[i] || 0) : notesFor(i).length; b.textContent = PERF[i].name + " ";
     b.appendChild(el("span", "n", "(" + n + ")"));
     b.setAttribute("aria-pressed", keepSel === i ? "true" : "false");
   });
   $("keepView").hidden = keepSel < 0;
   if (keepSel < 0) return;
-  var list = notesFor(keepSel), ul = $("keepList"); ul.textContent = "";
-  $("keepEmpty").hidden = list.length > 0;
+  var list = sealed ? [] : notesFor(keepSel), ul = $("keepList"); ul.textContent = "";
+  var waiting = S.notes.counts[keepSel] || 0;
+  $("keepSealed").hidden = !sealed;
+  $("keepSealed").textContent = waiting ? (waiting === 1 ? "1 note is" : waiting + " notes are") + " waiting for " + PERF[keepSel].name + ". The hosts will open them at the end." : "Notes stay sealed until the hosts open them at the end.";
+  $("keepEmpty").hidden = sealed || list.length > 0;
   $("keepSave").disabled = $("keepCopy").disabled = !list.length;
   list.forEach(function (m) {
     var li = el("li"); li.appendChild(el("p", null, m.text)); li.appendChild(el("span", "from", "— " + m.by));

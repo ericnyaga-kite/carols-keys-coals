@@ -190,10 +190,10 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
 
   /* diagnostics fixes */
   const P = (pg, path, body, hdr) => pg.evaluate(([path, body, hdr]) => fetch(path, { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, hdr || {}), body: JSON.stringify(body) }).then(async (r) => ({ status: r.status, j: await r.json().catch(() => ({})) })), [path, body, hdr]);
-  const before2 = (await a.evaluate(() => fetch("/api/state").then((r) => r.json()))).messages.length;
+  const before2 = (await a.evaluate(() => fetch("/api/state").then((r) => r.json()))).notes.count;
   await P(a, "/api/message", { to: 0, text: "Lovely playing", cid: "abcdef0123456789" });
   await P(a, "/api/message", { to: 0, text: "Lovely playing", cid: "abcdef0123456789" });
-  check((await a.evaluate(() => fetch("/api/state").then((r) => r.json()))).messages.length === before2 + 1, "a retried note (same cid) arrives once");
+  check((await a.evaluate(() => fetch("/api/state").then((r) => r.json()))).notes.count === before2 + 1, "a retried note (same cid) arrives once");
   const rq = [];
   for (const t of ["Carol A", "Carol B", "Carol C", "Carol D"]) rq.push((await P(a, "/api/request", { title: t })).status);
   check(rq.filter((x) => x === 200).length <= 3 && rq[rq.length - 1] === 409, "one phone can add at most 3 requests (" + rq.join(",") + ")");
@@ -274,6 +274,26 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   await Promise.all([tv2.waitForNavigation(), tv2.click("#tvHostBtn")]);
   await tv2.waitForSelector("#tvHostBtn");
   check(await tv2.isHidden("#hostKeys"), "TV leaves host mode");
+  /* Notes to players: sealed on the server until the host opens them */
+  await b.evaluate(() => fetch("/api/message", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ to: 2, text: "Sealed words for the player", cid: "seal-1" }) }));
+  const gst = await a.evaluate(() => fetch("/api/state").then((r) => r.json()));
+  check(gst.messages.length === 0 && gst.notes.count >= 1 && gst.notes.open === false && gst.notes.counts[2] >= 1, "guests get note counts only, never the words, while sealed");
+  const sse = await a.evaluate(() => new Promise((res) => { const es = new EventSource("/api/events"); es.addEventListener("state", (e) => { es.close(); res(e.data); }); setTimeout(() => res(""), 5000); }));
+  check(sse && !/Sealed words/.test(sse), "the live stream never carries sealed notes");
+  check((await a.evaluate(() => fetch("/api/host/notes").then((r) => r.status))) === 403, "a guest can't fetch the notes");
+  const hn = await tv.evaluate((k) => fetch("/api/host/notes", { headers: { "X-Host-Key": k } }).then((r) => r.json()), KEY);
+  check(hn.messages.some((m) => /Sealed words/.test(m.text)), "the host can read the sealed notes");
+  await a.evaluate(() => { location.hash = "#more"; });
+  await a.waitForTimeout(400);
+  await a.click("#keepChips button:nth-child(3)");
+  check(await a.isVisible("#keepSealed") && /waiting/.test(await a.textContent("#keepSealed")) && (await a.$$("#keepList li")).length === 0, "a guest sees how many notes are waiting, not the notes");
+  await shot(a, "notes-sealed");
+  check((await P(a, "/api/host/notes", { open: true })).status === 403, "only the host can open the notes");
+  await H("/api/host/notes", { open: true });
+  await a.waitForSelector("#keepList li", { timeout: 8000 }).then(() => check(true, "after the host opens them, guests can read and save notes"), () => check(false, "notes open for guests"));
+  check(/Sealed words/.test(JSON.stringify(await a.evaluate(() => fetch("/api/state").then((r) => r.json())))), "open notes are in the shared state");
+  await H("/api/host/notes", { open: false });
+  await a.waitForSelector("#keepList li", { state: "detached", timeout: 8000 }).then(() => check(true, "sealing again hides them from guests"), () => check(false, "reseal"));
   check(errs.length === 0, "no page errors" + (errs.length ? ": " + errs.join(" | ") : ""));
   await browser.close();
   console.log(fails ? fails + " check(s) failed" : "All checks passed");

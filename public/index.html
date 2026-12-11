@@ -116,6 +116,13 @@
         <p class="fine" id="annNote" aria-live="polite"></p>
       </details>
       <details class="hostmore" name="host">
+        <summary id="hnSum">Notes to players: sealed</summary>
+        <p class="fine" id="hnNote">Guests can’t read the notes until you open them. You can read them on the More tab.</p>
+        <div class="row">
+          <button id="hnOpen" type="button">Open the notes for everyone</button>
+        </div>
+      </details>
+      <details class="hostmore" name="host">
         <summary>Wipe or leave host mode</summary>
         <div class="row">
           <button id="hostWipe" class="alt small" type="button">Wipe everything (start the day again)</button>
@@ -260,7 +267,7 @@
   <!-- ============ MORE ============ -->
   <section class="view" id="view-more" data-view="more" hidden>
     <h2 id="notes">Notes to the players</h2>
-    <p class="intro">Leave a few kind words for a player. Notes are signed with your nickname, so add your name in the note if you’d like them to know it’s you. Players save their notes as a keepsake picture at the end.</p>
+    <p class="intro">Leave a few kind words for a player. Notes are signed with your nickname, so add your name in the note if you’d like them to know it’s you. Notes stay sealed until the hosts open them at the end, then players save theirs as a keepsake picture.</p>
     <form id="noteForm" class="card form" autocomplete="off">
       <label for="noteTo">To</label>
       <select id="noteTo"></select>
@@ -275,6 +282,7 @@
       <p class="intro">Players, tap your name to read your notes and save them.</p>
       <div class="chips" id="keepChips" role="group" aria-label="Choose a player"></div>
       <div id="keepView" hidden>
+        <p class="sealed" id="keepSealed" hidden></p>
         <ul class="notes" id="keepList"></ul>
         <p class="empty" id="keepEmpty">No notes yet.</p>
         <div class="row">

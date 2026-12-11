@@ -523,3 +523,4 @@ body{padding-bottom:calc(var(--tabh) + env(safe-area-inset-bottom,0px) + 2.2rem)
 .hostsign[open]>summary{color:var(--green)}
 .hostsign .form{margin-top:.2rem}
 .hoston{font-family:var(--sans);font-size:.85rem;color:var(--muted);text-align:center;margin:.4rem 0 0}
+.sealed{font-family:var(--sans);font-size:.95rem;color:var(--green);background:#FFF6D8;border:1px dashed var(--gold);border-radius:8px;padding:.6rem .8rem;margin:.4rem 0}

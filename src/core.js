@@ -46,7 +46,7 @@ export function emptyState(day) {
     day, now: -1, rev: 0,
     cheers: 0,                  // one shared applause total for the whole room
     door: 0,                    // the printed code lets new phones in until this time; 0 = off
-    requests: [], messages: [],
+    requests: [], messages: [], notesOpen: false,
     teams: { names: TEAMS.map((t) => t.name), emoji: TEAMS.map((t) => t.emoji), score: [0, 0, 0, 0], n: 4 },
     moment: null, answers: {}, quest: null,
     guests: {},                 // gid -> {nick, team, by, at, baubles, hung, invites}
@@ -84,8 +84,15 @@ export function gameState(s) {
     leaders: leaders(s), guests: Object.keys(s.guests).length, star: s.star || null, family: family(s), notice: s.notice || null,
   };
 }
+/* Notes to players stay sealed: guests get counts only until the host opens them. The host reads them
+ * through GET /api/host/notes (needs the host key), so the shared stream never carries sealed words. */
+export function notesPayload(s) {
+  const counts = new Array(PLAYERS).fill(0);
+  for (const m of s.messages) if (m.to >= 0 && m.to < PLAYERS) counts[m.to]++;
+  return { messages: s.notesOpen ? s.messages : [], notes: { open: !!s.notesOpen, count: s.messages.length, counts } };
+}
 export function publicState(s) {
-  return Object.assign({ rev: s.rev, now: s.now, cheers: s.cheers, requests: s.requests, messages: s.messages }, gameState(s));
+  return Object.assign({ rev: s.rev, now: s.now, cheers: s.cheers, requests: s.requests }, notesPayload(s), gameState(s));
 }
 export function me(s, gid) {
   const g = s.guests[gid];
@@ -181,7 +188,16 @@ export function handle(s, method, path, body, ctx) {
   const guest = ctx.gid ? s.guests[ctx.gid] : null;
 
   if (method === "GET" && path === "/api/state") return ok(publicState(s));
-  if (method === "GET" && path === "/api/me") return guest ? ok(me(s, ctx.gid)) : err(404, "not joined");
+  if (method === "GET" && path === "/api/host/notes") return ctx.host ? ok(Object.assign(notesPayload(s), { messages: s.messages })) : err(403, "host key");
+  if (method === "GET" && path === "/api/me") {
+    if (guest) return ok(me(s, ctx.gid));
+    // A phone that joined before a wipe or before midnight still holds a signed guest id: give it a fresh nickname.
+    if (!ctx.gid || !/^[A-Za-z0-9_-]{6,40}$/.test(ctx.gid) || !ctx.allow(ctx.ip, 1, 1200, "join")) return err(404, "not joined");
+    const nick = nickname(s);
+    s.guests[ctx.gid] = { nick, team: smallestTeam(s), by: "", at: Date.now(), baubles: 0, hung: 0, invites: 0 };
+    s.nicks[nick] = ctx.gid; s.spark.joins++; s.rev++;
+    return ok(Object.assign(me(s, ctx.gid), { fresh: true }), { event: ["game", Object.assign({ rev: s.rev }, gameState(s))] });
+  }
   if (method !== "POST") return err(405, "method");
   if (!body || typeof body !== "object") return err(400, "bad json");
 
@@ -316,7 +332,7 @@ export function handle(s, method, path, body, ctx) {
     if (guest) guest.notes = (guest.notes || 0) + 1;
     const msg = { id: newId(), to, by, text: t, at: Date.now() };
     s.messages.push(msg);
-    return changed("messages", { messages: s.messages }, { ok: true, id: msg.id });
+    return changed("messages", notesPayload(s), { ok: true, id: msg.id });
   }
   if (path === "/api/answer") {
     const mo = s.moment, key = ctx.gid || (typeof body.cid === "string" ? "c:" + body.cid.slice(0, 24) : "");
@@ -399,8 +415,9 @@ export function handle(s, method, path, body, ctx) {
       r.sung = !r.sung;
       return changed("requests", { requests: s.requests });
     }
+    if (path === "/api/host/notes") { s.notesOpen = !!body.open; return changed("messages", notesPayload(s), Object.assign({ ok: true }, notesPayload(s).notes)); }
     if (path === "/api/host/hide") {
-      if (body.kind === "message") { s.messages = s.messages.filter((x) => x.id !== body.id); return changed("messages", { messages: s.messages }); }
+      if (body.kind === "message") { s.messages = s.messages.filter((x) => x.id !== body.id); return changed("messages", notesPayload(s)); }
       if (body.kind === "bauble") { delete s.tree[body.spot | 0]; return game(); }
       s.requests = s.requests.filter((x) => x.id !== body.id);
       return changed("requests", { requests: s.requests });
