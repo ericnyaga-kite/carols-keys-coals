@@ -64,20 +64,22 @@
         <button id="reset" class="alt" type="button">Reset</button>
       </div>
       <p class="fine" id="hostNote">Moves the marker on every phone and the TV.</p>
-      <p><b>Printed code</b></p>
-      <div class="row">
-        <button id="doorOpen" type="button">Let people in for 15 minutes</button>
-        <button id="doorClose" class="alt" type="button">Switch it off</button>
-      </div>
-      <p class="fine" id="doorNote" aria-live="polite"></p>
-      <details class="hostmore">
-        <summary>Show the code to print</summary>
-        <div class="qr" id="printQr" aria-label="The printed join code"></div>
-        <p class="fine">Take a screenshot to print it. It lets people in only while it is switched on above.</p>
+      <details class="hostmore" name="host">
+        <summary id="doorSum">Door: the printed code</summary>
+        <div class="row">
+          <button id="doorOpen" type="button">Let people in for 15 minutes</button>
+          <button id="doorClose" class="alt" type="button">Switch it off</button>
+        </div>
+        <p class="fine" id="doorNote" aria-live="polite"></p>
+        <details class="hostsub">
+          <summary>Show the code to print</summary>
+          <div class="qr" id="printQr" aria-label="The printed join code"></div>
+          <p class="fine">Take a screenshot to print it. It lets people in only while it is switched on above.</p>
+        </details>
       </details>
-      <details class="hostmore">
-        <summary>Games, stations and more</summary>
-        <label for="hgAnswer">Name That Tune: the right answer</label>
+      <details class="hostmore" name="host">
+        <summary>Name That Tune</summary>
+        <label for="hgAnswer">The right answer</label>
         <select id="hgAnswer"></select>
         <div class="row">
           <button id="hgAsk" type="button">Ask the phones</button>
@@ -85,13 +87,20 @@
           <button id="hgClear" class="alt" type="button">Clear</button>
         </div>
         <p class="fine" id="hgNote"></p>
-        <p><b>Team points</b></p>
+      </details>
+      <details class="hostmore" name="host">
+        <summary>Team points</summary>
         <div class="hgteams" id="hgTeams"></div>
-        <p><b>The star</b></p>
+      </details>
+      <details class="hostmore" name="host">
+        <summary>The star lucky draw</summary>
         <div class="row">
           <button id="hostStar" type="button">Run the star lucky draw</button>
         </div>
         <p class="fine" id="starNote">The TV spins through names and lands on the winner. One ticket each, plus one per bauble.</p>
+      </details>
+      <details class="hostmore" name="host">
+        <summary>Wipe or leave host mode</summary>
         <div class="row">
           <button id="hostWipe" class="alt small" type="button">Wipe everything (start the day again)</button>
           <button id="hostOff" class="alt small" type="button">Leave host mode</button>

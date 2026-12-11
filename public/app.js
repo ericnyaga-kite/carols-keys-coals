@@ -187,6 +187,11 @@ $("wOk").addEventListener("click", function () { $("welcome").hidden = true; sto
 
 /* ---------- sticker zones: pair numbers, typed codes, reveals ---------- */
 var ZONE_NAME = { piano: "At the piano", garden: "In the garden", coals: "By the coals" };
+var ZONE_SVG = {
+  piano: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 6v7M11 6v7M15 6v7M19 6v7M3 13h18"/>',
+  garden: '<path d="M12 3.5l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/>',
+  coals: '<path d="M12 3c1 3 4.5 5 4.5 9.2A4.5 4.5 0 0112 17a4.5 4.5 0 01-4.5-4.8c0-2 1-3.2 2-4.2.2 1.6 1 2.6 2 3 .3-2.6-.6-5.3.5-8z"/><path d="M5 20.5h14"/>'
+};
 var ZONE_ICON = { piano: "🎹", garden: "🌟", coals: "🔥" };
 // reveal content lives in /zones.js (games branch); load it only if it is there, otherwise use a plain reveal
 fetch("/zones.js", { method: "HEAD", credentials: "same-origin" }).then(function (r) {
@@ -199,7 +204,8 @@ function showReveal(zone, n, k) {
   var r = null;
   try { if (window.CKCZones && CKCZones.reveal) r = CKCZones.reveal(zone, n, k, { now: S.now, PERF: PERF, PIECE: PIECE }); } catch (e) { r = null; }
   if (!r) r = { icon: ZONE_ICON[zone] || "✨", title: k > 1 ? "Back again!" : "You found a zone!", body: (ZONE_NAME[zone] || "A zone") + ": your scan lit a light on the tree." };
-  $("rvIcon").textContent = r.icon || ZONE_ICON[zone] || "✨";
+  // drawn zone icon (emoji look different on every phone)
+  $("rvIcon").innerHTML = '<svg viewBox="0 0 24 24" class="rvsvg" aria-hidden="true">' + (ZONE_SVG[zone] || ZONE_SVG.garden) + "</svg>";
   $("rvZone").textContent = (ZONE_NAME[zone] || "") + (n && n !== "me" ? " · No. " + n : "");
   $("rvTitle").textContent = r.title || ""; $("rvBody").textContent = r.body || "";
   $("rvSecret").hidden = !r.secret; $("rvSecret").textContent = r.secret || "";
@@ -568,6 +574,7 @@ $("reset").addEventListener("click", function () { setNow(-1); });
 var doorUntil = 0;
 function renderDoor() {
   var left = doorUntil - Date.now();
+  $("doorSum").textContent = left > 0 ? "Door: printed code ON, " + Math.ceil(left / 60000) + " min left" : "Door: printed code off";
   $("doorNote").textContent = left > 0 ? "On: switches itself off in " + Math.ceil(left / 60000) + " min." : "Off: new people join from a friend’s phone.";
 }
 function door(body) { return post("/api/host/door", body, true).then(function (j) { doorUntil = Date.now() + j.left; renderDoor(); }, function (e) { $("doorNote").textContent = e.status === 403 ? "Host key not accepted." : "Couldn’t reach the server."; }); }
@@ -869,7 +876,7 @@ function applyUpdate(force) {
 }
 window.addEventListener("hashchange", function () { applyUpdate(false); });
 document.addEventListener("visibilitychange", function () { if (document.hidden) applyUpdate(false); });
-try { if (sessionStorage.getItem("ckc-updated")) { sessionStorage.removeItem("ckc-updated"); setTimeout(function () { toast("✨ Updated to the latest version."); }, 600); } } catch (e) {}
+try { if (sessionStorage.getItem("ckc-updated")) { sessionStorage.removeItem("ckc-updated"); setTimeout(function () { toast("Updated to the latest version."); }, 600); } } catch (e) {}
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
   var hadSW = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener("controllerchange", function () {

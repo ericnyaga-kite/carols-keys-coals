@@ -374,8 +374,34 @@ svg.sparkling .glow.on{animation:spk 1s ease-out infinite}
 /* tap feedback */
 .hx{position:fixed;left:-50px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden}
 .spk{position:fixed;z-index:70;width:8px;height:8px;margin:-4px 0 0 -4px;pointer-events:none;background:#E2B54A;
-  clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:spk .6s ease-out forwards}
+  clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:tapspk .6s ease-out forwards}
 .spk.red{background:#B3262E}
-@keyframes spk{from{transform:translate(0,0) scale(.6);opacity:1}to{transform:translate(var(--dx),var(--dy)) scale(1.1) rotate(90deg);opacity:0}}
+@keyframes tapspk{from{transform:translate(0,0) scale(.6);opacity:1}to{transform:translate(var(--dx),var(--dy)) scale(1.1) rotate(90deg);opacity:0}}
 button:active,.btn:active,.tabs a:active{transform:scale(.97)}
 .words{min-height:44px;display:inline-flex;align-items:center}
+
+/* tab bar floats inside the invite frame, and stays programme-width on laptops and tablets */
+.tabs{left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));max-width:34rem;margin:0 auto;padding:0;
+  border:1.5px solid var(--gold);border-radius:14px;overflow:hidden;box-shadow:0 6px 20px rgba(43,33,24,.14)}
+.tabs a{min-height:58px;gap:.15rem}
+.tabs a[aria-current="page"]::before{top:0}
+body{padding-bottom:calc(6.6rem + env(safe-area-inset-bottom,0px))}
+.toast{bottom:calc(6.4rem + env(safe-area-inset-bottom,0px))}
+@media (max-width:360px){.tabs{left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}.tabs a{font-size:.7rem}.tabs .ti{width:24px;height:24px}}
+/* host panel: the programme buttons, then one fold per job */
+.card.host .hostmore{border-top:1px dotted var(--gold);margin:0}
+.card.host .hostmore>summary{justify-content:space-between}
+.card.host .hostmore>summary::after{content:"+";font-size:1.3rem;line-height:1;color:var(--gold-text)}
+.card.host .hostmore[open]>summary::after{content:"\2212"}
+.card.host .hostmore>summary::-webkit-details-marker{display:none}
+.card.host .hostmore{list-style:none}
+.hostsub summary{font-family:var(--sans);font-size:.85rem;color:var(--green);cursor:pointer;min-height:44px;display:flex;align-items:center}
+/* small phones: a compact masthead so "Playing now" is on the first screen */
+@media (max-width:380px), (max-height:620px){
+  .masthead{padding:1.1rem 0 .1rem}
+  .masthead .garland{width:min(70%,15rem);margin-bottom:.2rem}
+  .masthead h1{font-size:1.55rem}
+  .masthead .sub{font-size:.95rem;margin-top:.35rem}
+  .orn{margin:.5rem 0 .1rem}.orn img{height:1.9rem}
+}
+.rvsvg{width:3.4rem;height:3.4rem;fill:#FCEFC7;stroke:var(--gold-text);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
