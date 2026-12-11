@@ -13,6 +13,8 @@
 
   /* ---------- Host sign in / Leave host mode (same server check as the phones) ---------- */
   $("tvHostBtn").textContent = KEY ? "Leave host mode" : "Host sign in";
+  $("tvPortraitHost").textContent = $("tvHostBtn").textContent;
+  $("tvPortraitHost").addEventListener("click", function () { $("tvHostBtn").click(); });
   $("tvHostBtn").addEventListener("click", function () {
     if (KEY) { try { localStorage.removeItem("ckc-host"); } catch (e) {} location.reload(); return; }
     $("tvHostMsg").textContent = ""; $("tvHost").hidden = false; $("tvKey").focus();
@@ -51,7 +53,9 @@
       $("nowLbl").textContent = (F.clock ? "Around now · " : "Now playing · ") + (i + 1) + " of " + PERF.length;
       $("nowName").textContent = PERF[i].name + " · " + PERF[i].p.map(function (k) { return PIECE[k].t; }).join(", ");
       $("nowNext").textContent = i + 1 < N ? "Up next: " + PERF[i + 1].name : "Up next: the carol sing-along";
+      $("nowName").classList.toggle("long", $("nowName").textContent.length > 44); // three pieces: smaller, so no title is cut off
     } else {
+      $("nowName").classList.remove("long");
       $("nowLbl").textContent = st.label; $("nowName").textContent = st.name;
       if (st.kind === "sing" && S.sing && PIECE[S.sing]) { $("nowLbl").textContent = "Now singing"; $("nowName").textContent = PIECE[S.sing].t; }
       $("nowNext").textContent = st.preview ? C.scheduleLine() : st.kind === "sing" ? (S.sing && PIECE[S.sing] ? "The words are open on your phone" : "Words are on the Sing tab of your phone") : st.kind === "end" ? "Save your tree picture on your phone: Tree tab" : st.next;
