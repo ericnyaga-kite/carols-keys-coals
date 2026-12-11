@@ -1,6 +1,6 @@
 # Deploy Carols, Keys & Coals (for the Claude Code chat on Eric's computer)
 
-**Release to deploy:** branch `claude/release-12dec` at `122a54d` or later (family-sheet lyrics, festive bauble tab bar, diagnostics fixes; cache `ckc-v12`). Smoke test: all checks pass on `wrangler dev` and `server.js`.
+**Release to deploy:** branch `claude/release-12dec` at `bbcdeef` or later (family-sheet lyrics, festive bauble tab bar, Update ready pill, diagnostics fixes; cache `ckc-v13`). Smoke test: all checks pass on `wrangler dev` and `server.js`.
 
 Run from an up-to-date `main`. Hosting: Cloudflare Workers at an unlisted workers.dev address (agreed with Eric).
 Deploy main to Cloudflare Workers from this computer. Check with Eric before each step that changes anything.
@@ -40,5 +40,5 @@ You can deploy today with a **temporary passcode and host key** to show the host
 ## Updates reach phones and the TV on their own
 
 Every change bumps `VERSION` in `public/sw.js`. After a `wrangler deploy`:
-- **Phones** check for the new version every 5 minutes and whenever the app is reopened. They switch over quietly at a safe moment: while the app is in the background, or on the next tab change when nothing is half-typed, no question is waiting for an answer and no surprise card is showing. A small "Updated" note appears afterwards.
+- **Phones** check for the new version every 5 minutes and whenever the app is reopened. A small **Update ready** pill appears; tapping it applies the update in the same tab. If nobody taps it, they switch over quietly at a safe moment: while the app is in the background, or on the next tab change when nothing is half-typed, no question is waiting for an answer and no surprise card is showing. A small "Updated" note appears afterwards.
 - **The TV** checks every 3 minutes, and reloads only when no question or star draw is on screen.
