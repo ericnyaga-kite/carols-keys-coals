@@ -5,7 +5,7 @@
 
 Final for tonight: ckc-v31 at the sha above. Every suite passes on `wrangler dev` and `server.js` (14 of 14 each, frames 86/86). Test report and screenshots: project files `carols/v31/TEST-REPORT.md`. Filters, frames and props are not in it (cut). Host playbook updated for v31: https://claude.ai/artifact/ESt7xXKCvsS2nGFXJPDBEd
 
-Host playbook for the hosts (matches ckc-v25, no passcode or key in it): https://claude.ai/artifact/ESt7xXKCvsS2nGFXJPDBEd
+Host playbook for the hosts (matches ckc-v31, no passcode or key in it): https://claude.ai/artifact/ESt7xXKCvsS2nGFXJPDBEd
 
 Run from an up-to-date `main`. Hosting: Cloudflare Workers at an unlisted workers.dev address (agreed with Eric).
 Deploy main to Cloudflare Workers from this computer. Check with Eric before each step that changes anything.
