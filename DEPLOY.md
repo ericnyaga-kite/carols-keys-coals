@@ -1,6 +1,6 @@
 # Deploy Carols, Keys & Coals (for the Claude Code chat on Eric's computer)
 
-**Release to deploy:** branch `claude/release-12dec` at `bbcdeef` or later (family-sheet lyrics, festive bauble tab bar, Update ready pill, diagnostics fixes; cache `ckc-v13`). Smoke test: all checks pass on `wrangler dev` and `server.js`.
+**Release to deploy: READY TO DEPLOY.** Branch `claude/release-12dec` at `0941ede` (Update ready pill, host announcement, festive bauble tab bar, family-sheet lyrics, diagnostics fixes; cache `ckc-v14`). Smoke test: all checks pass on `wrangler dev` and `server.js`, 11 Dec.
 
 Run from an up-to-date `main`. Hosting: Cloudflare Workers at an unlisted workers.dev address (agreed with Eric).
 Deploy main to Cloudflare Workers from this computer. Check with Eric before each step that changes anything.
@@ -42,3 +42,6 @@ You can deploy today with a **temporary passcode and host key** to show the host
 Every change bumps `VERSION` in `public/sw.js`. After a `wrangler deploy`:
 - **Phones** check for the new version every 5 minutes and whenever the app is reopened. A small **Update ready** pill appears; tapping it applies the update in the same tab. If nobody taps it, they switch over quietly at a safe moment: while the app is in the background, or on the next tab change when nothing is half-typed, no question is waiting for an answer and no surprise card is showing. A small "Updated" note appears afterwards.
 - **The TV** checks every 3 minutes, and reloads only when no question or star draw is on screen.
+
+## Host announcement (from ckc-v14)
+Host controls, "Announcement" fold: type up to 160 characters, tap Send. It appears as a small card under the ribbon on every open phone and as a banner on the TV. Guests can dismiss it; phones that join later see it until you tap Clear. Needs the host key. No push notifications.
