@@ -21,6 +21,7 @@
   </header>
 
   <main class="stage">
+    <div class="slides" id="slides" aria-hidden="true"><svg id="slideSvg" role="img" aria-label="Spark family slide"></svg></div>
     <div class="treewrap">
       <svg id="tvTree" role="img" aria-label="The family tree"></svg>
       <div class="lightbar"><i id="lightFill"></i></div>
@@ -55,8 +56,8 @@
   <footer class="foot">
     <span id="tvGuests">Waiting for the first phone</span>
     <span id="tvCheers"></span>
-    <button type="button" class="sound" id="soundBtn">🔔 Turn on the chimes</button>
-    <span class="hostkeys" id="hostKeys" hidden><button type="button" id="tvSave">🖼 Save tree picture</button> <button type="button" id="starBtn">⭐ Star draw</button></span>
+    <button type="button" class="sound" id="soundBtn"><i class="ico" data-ico="bell" data-size="26"></i> Turn on the chimes</button>
+    <span class="hostkeys" id="hostKeys" hidden><button type="button" id="tvSave"><i class="ico" data-ico="print" data-size="26"></i> Save tree picture</button> <button type="button" id="starBtn"><i class="ico" data-ico="star" data-size="26"></i> Star draw</button></span>
   </footer>
 </div>
 
@@ -80,7 +81,9 @@
 <p class="offline" id="tvConn" hidden>Reconnecting…</p>
 
 <script src="/data.js"></script>
+<script src="/art.js"></script>
 <script src="/tree.js"></script>
+<script src="/family.js"></script>
 <script src="/screen.js"></script>
 </body>
 </html>

@@ -277,7 +277,6 @@ body{padding-bottom:calc(5.2rem + env(safe-area-inset-bottom,0px))}
 @keyframes glow{50%{fill:rgba(184,135,43,.3)}}
 .bulb{transition:fill .5s}
 .bulb.on{animation:tw 2.6s ease-in-out infinite}
-svg.cheer .bulb.on{animation-duration:.45s}
 @keyframes tw{0%,100%{opacity:1}50%{opacity:.55}}
 .tag{opacity:0;transition:opacity .4s}
 .tag.on{opacity:1}
@@ -328,3 +327,18 @@ svg.cheer .bulb.on{animation-duration:.45s}
 .keeptree h3{font-size:1.35rem}
 .keeptree p{margin:0}
 .keeptree label{font-family:var(--sans);font-weight:700;font-size:.9rem;color:var(--green);margin-top:.3rem}
+
+/* your spark card */
+.sparkcard{text-align:center;padding:1rem}
+.sparkcard h3{font-family:var(--serif);color:var(--red);font-size:1.7rem;margin:.1rem 0}
+.sparkcard p{margin:0 0 .3rem}
+.sparkme{display:block;margin:0 auto;width:84px;height:84px;overflow:visible}
+.sparklit{margin-top:.7rem!important;font-weight:700;color:var(--ink)}
+.sparkkids{display:flex;flex-wrap:wrap;justify-content:center;gap:.4rem .6rem;margin:.4rem 0}
+.sparkkids div{width:76px;font-size:.78rem;font-weight:700;color:var(--ink);line-height:1.15;overflow-wrap:anywhere}
+.sparkkids svg{display:block;width:56px;height:58px;margin:0 auto .15rem;overflow:visible}
+.sparkkids .more{align-self:center;color:var(--gold-text)}
+.sparkreach{font-family:var(--serif);font-size:2.8rem;font-weight:700;color:var(--green);line-height:1;margin-top:.4rem}
+.ico-svg{display:inline-block;vertical-align:-.25em;flex:none}
+.tabs a span{display:flex}
+.cheerbtn .ico-svg{vertical-align:-.3em;margin-right:.2em}

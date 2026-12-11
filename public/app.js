@@ -86,7 +86,7 @@ function setConn(ok) {
 function applyGame(d) {
   var before = S.star ? S.star.at : 0;
   ["teams", "moment", "quest", "tree", "spark", "chain", "leaders", "guests", "star"].forEach(function (k) { if (d[k] !== undefined) S[k] = d[k]; });
-  if (S.star && S.star.at !== before && ME && S.star.nick === ME.nick) toast("⭐ The star draw picked you! Go and put the star on the tree.");
+  if (S.star && S.star.at !== before && ME && S.star.nick === ME.nick) toast("The star draw picked you! Go and put the star on the tree.");
 }
 function apply(type, d) {
   if (type === "state" || type === "reset") {
@@ -128,11 +128,12 @@ function loadMe() {
     if (m.unhung > 0 && !had && current !== "tree") { $("treeDot").hidden = false; toast("You earned a bauble! Hang it on the Tree tab."); }
   }, function () { ME = null; renderMe(); });
 }
-function teamLabel(i) { var t = S.teams; return t && i >= 0 ? t.emoji[i] + " " + t.names[i] : ""; }
+function teamLabel(i) { var t = S.teams; return t && i >= 0 ? t.names[i] : ""; }
+function teamTag(parent, i, px) { parent.appendChild(CKCArt.icon(CKCArt.TEAM_ICON[i] || "bell", px || 18)); parent.appendChild(document.createTextNode(" ")); }
 function renderMe() {
   var chip = $("meChip");
   chip.hidden = !ME;
-  if (ME) chip.textContent = (S.teams ? S.teams.emoji[ME.team] + " " : "") + ME.nick;
+  if (ME) { chip.textContent = ""; if (S.teams) teamTag(chip, ME.team, 16); chip.appendChild(document.createTextNode(ME.nick)); }
   if (ME && showWelcome && !store.get("ckc-welcomed")) {
     $("welcome").hidden = false; $("wNick").textContent = ME.nick; $("wTeam").textContent = teamLabel(ME.team);
     $("wBy").textContent = ME.by && ME.by !== "the TV" ? ME.by + " passed the spark to you. Pass it on from the Tree tab!" : "Pass the spark on from the Tree tab: each phone that joins through you earns you a bauble.";
@@ -313,13 +314,15 @@ function renderCheers() {
 }
 
 /* ---------- the tree on the phone: hang your baubles ---------- */
+CKCArt.hydrate(document);
 var myTree = CKCTree.create($("pTree"), { id: "ph", names: false });
-function renderLights() { myTree.setLights(CKCTree.lights(S)); myTree.setStar(!!S.star); }
-function renderTree() { myTree.setTree(S.tree); renderLights(); myTree.setPick(!!(ME && ME.unhung > 0), hangAt); }
+var treeFirst = true;
+function renderLights() { myTree.setLights(CKCTree.lights(S)); myTree.setStar(!!S.star, treeFirst); }
+function renderTree() { myTree.setTree(S.tree, treeFirst); renderLights(); treeFirst = false; renderSpark(); myTree.setPick(!!(ME && ME.unhung > 0), function (sp) { hangAt(sp); }); }
 function renderTray() {
   var tray = $("tray"), n = ME ? ME.unhung : 0;
   tray.textContent = ""; tray.hidden = n <= 0;
-  myTree.setPick(n > 0, hangAt);
+  myTree.setPick(n > 0, function (sp) { hangAt(sp); });
   if (n <= 0) return;
   var s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   s.setAttribute("class", "grab"); s.setAttribute("aria-hidden", "true");
@@ -327,34 +330,89 @@ function renderTray() {
   tray.appendChild(el("span", null, n === 1 ? "Drag your bauble onto a glowing spot, or tap a spot." : "You have " + n + " baubles. Drag one onto a glowing spot, or tap a spot."));
   s.addEventListener("pointerdown", startDrag);
 }
-var hanging = false;
-function hangAt(spot) {
-  if (hanging || !ME || ME.unhung <= 0) return;
+/* ---------- your spark: generation, who lit you, who you lit, phones reached ---------- */
+function renderSpark() {
+  var card = $("sparkCard"), F = CKCFamily.build(S.family), m = ME && CKCFamily.me(F, ME.nick);
+  card.hidden = !m; if (!m) return;
+  var key = JSON.stringify([m.gen, m.by, m.kids.map(function (k) { return k.n; }), m.reach]);
+  if (card._key === key) return; card._key = key;
+  var svg = $("sparkMe"); svg.textContent = ""; svg.setAttribute("viewBox", "-60 -110 120 120"); CKCArt.object(svg, m.gen, {});
+  $("sparkGen").textContent = "You’re " + (/^[AEIOU]/.test(m.name) ? "an " : "a ") + m.name;
+  $("sparkBy").textContent = m.by ? m.by + " lit you." : "You started a spark.";
+  var kids = $("sparkKids"); kids.textContent = "";
+  m.kids.slice(0, 6).forEach(function (k) {
+    var d = el("div"), sv = document.createElementNS("http://www.w3.org/2000/svg", "svg"); sv.setAttribute("viewBox", "-55 -105 110 115"); sv.setAttribute("aria-hidden", "true"); CKCArt.object(sv, k.gen, { live: false });
+    d.appendChild(sv); d.appendChild(el("span", null, k.n)); kids.appendChild(d);
+  });
+  if (m.kids.length > 6) kids.appendChild(el("div", "more", "+" + (m.kids.length - 6) + " more"));
+  $("sparkLit").textContent = m.kids.length ? "You lit" : "You haven’t lit anyone yet. Show your code below to pass the spark on.";
+  $("sparkReach").textContent = String(m.reach);
+  $("sparkReachLbl").textContent = m.reach === 1 ? "phone your spark has reached" : "phones your spark has reached";
+}
+
+var hanging = false, still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+var GH = { w: 72, h: 94, cx: 36, cy: 65, ox: 36, oy: 6 }; // the ghost's size, its ball centre and swing pivot (px)
+/* hangAt sends the hang. `ghost` is a bauble already on screen (from a drag): it glides from where you let go to the spot, and the
+ * tree's own bauble then settles in place, so nothing falls from above after release. A failure springs the bauble back to the tray. */
+function hangAt(spot, ghost) {
+  if (hanging || !ME || ME.unhung <= 0) { if (ghost) springBack(ghost); return; }
   hanging = true;
-  post("/api/hang", { spot: spot }).then(function (r) {
-    hanging = false; ME = r.me; renderMe(); formMsg("hangMsg", "Hung! Look at the TV. 🎉");
-  }, function (e) { hanging = false; formMsg("hangMsg", isNetErr(e) ? "That didn’t send. Try again when you have signal." : e.message, true); loadMe(); });
+  if (!ghost) ghost = makeGhost(trayRect());
+  var tp = myTree.spotPoint(spot);
+  if (tp) flyGhost(ghost, { x: tp.x, y: tp.y }, tp.k / 1.8, 240);
+  myTree.expect(spot);
+  var wait = new Promise(function (r) { setTimeout(r, still ? 0 : 260); });
+  Promise.all([post("/api/hang", { spot: spot }), wait]).then(function (rs) {
+    hanging = false; ME = rs[0].me; renderMe(); formMsg("hangMsg", "Hung! Look at the TV.");
+    setTimeout(function () { ghost.remove(); }, 80);
+  }, function (e) { hanging = false; delete myTree.settle[spot]; springBack(ghost); formMsg("hangMsg", isNetErr(e) ? "That didn’t send. Try again when you have signal." : e.message, true); loadMe(); });
+}
+function trayRect() { var g = document.querySelector("#tray .grab"); return g ? g.getBoundingClientRect() : { left: innerWidth / 2 - 32, top: 100, width: 64, height: 84 }; }
+function makeGhost(rect) {
+  var gh = document.createElementNS("http://www.w3.org/2000/svg", "svg"); gh.setAttribute("class", "ghost"); CKCTree.bauble(gh, "gh" + Math.random().toString(36).slice(2, 6), ME.team); document.body.appendChild(gh);
+  poseGhost(gh, rect.left + rect.width / 2, rect.top + rect.height * (GH.cy / GH.h), rect.width / GH.w, 0); return gh;
+}
+function poseXf(cx, cy, k, deg) { return "translate(" + (cx - GH.ox - k * (GH.cx - GH.ox)).toFixed(1) + "px," + (cy - GH.oy - k * (GH.cy - GH.oy)).toFixed(1) + "px) scale(" + k.toFixed(3) + ") rotate(" + (deg || 0).toFixed(1) + "deg)"; }
+/* put the ghost so its ball centre is at (cx, cy) on screen, scaled k, swung deg about its pivot */
+function poseGhost(gh, cx, cy, k, deg) { gh.style.transform = poseXf(cx, cy, k, deg); gh._pose = { cx: cx, cy: cy, k: k, deg: deg || 0 }; }
+function flyGhost(gh, to, k, ms) {
+  var from = gh._pose; if (!from) return;
+  if (still || !gh.animate) { poseGhost(gh, to.x, to.y, k, 0); return; }
+  var steps = [], N = 14;
+  for (var i = 0; i <= N; i++) { var t = i / N, e = 1 - Math.pow(1 - t, 3); steps.push({ transform: poseXf(from.cx + (to.x - from.cx) * e, from.cy + (to.y - from.cy) * e, from.k + (k - from.k) * e, from.deg * (1 - e) + Math.sin(t * Math.PI * 2) * 5 * (1 - t)) }); }
+  var a = gh.animate(steps, { duration: ms, easing: "linear", fill: "forwards" });
+  a.onfinish = function () { poseGhost(gh, to.x, to.y, k, 0); try { a.cancel(); } catch (x) {} };
+}
+/* a missed drop: the bauble springs back to the tray instead of vanishing */
+function springBack(gh) {
+  var r = trayRect(), to = { x: r.left + r.width / 2, y: r.top + r.height * (GH.cy / GH.h) }, k = r.width / GH.w, from = gh._pose;
+  function end() { gh.remove(); var g = document.querySelector("#tray .grab"); if (g) { g.style.opacity = ""; if (g.animate && !still) g.animate([{ transform: "scale(1.12)" }, { transform: "scale(1)" }], { duration: 260, easing: "cubic-bezier(.3,1.6,.5,1)" }); } }
+  if (!from || still || !gh.animate) { end(); return; }
+  var steps = [], N = 18;
+  for (var i = 0; i <= N; i++) { var t = i / N, e = 1 - Math.pow(1 - t, 3) - Math.sin(t * Math.PI) * .08 * (1 - t); steps.push({ transform: poseXf(from.cx + (to.x - from.cx) * e, from.cy + (to.y - from.cy) * e, from.k + (k - from.k) * t, from.deg * (1 - t) + Math.sin(t * Math.PI * 3) * 6 * (1 - t)) }); }
+  var a = gh.animate(steps, { duration: 420, easing: "linear", fill: "forwards" }); a.onfinish = end;
 }
 var drag = null;
 function startDrag(e) {
   e.preventDefault();
-  var gh = document.createElementNS("http://www.w3.org/2000/svg", "svg"); gh.setAttribute("class", "ghost"); CKCTree.bauble(gh, "gh", ME.team); document.body.appendChild(gh);
+  if (hanging) return;
+  var gh = makeGhost(e.currentTarget.getBoundingClientRect());
   drag = { gh: gh, lastX: e.clientX, vx: 0, near: -1 }; e.currentTarget.style.opacity = .25;
-  moveDrag(e); addEventListener("pointermove", moveDrag); addEventListener("pointerup", endDrag, { once: true }); addEventListener("pointercancel", endDrag, { once: true });
+  moveDrag(e); addEventListener("pointermove", moveDrag); addEventListener("pointerup", endDrag, { once: true }); addEventListener("pointercancel", cancelDrag, { once: true });
 }
 function moveDrag(e) {
   if (!drag) return;
   drag.vx = drag.vx * .7 + (e.clientX - drag.lastX) * .3; drag.lastX = e.clientX;
-  drag.gh.style.transform = "translate(" + (e.clientX - 36) + "px," + (e.clientY - 20) + "px) rotate(" + Math.max(-25, Math.min(25, -drag.vx * 2.5)) + "deg)";
-  var n = myTree.nearest(e.clientX, e.clientY);
+  poseGhost(drag.gh, e.clientX, e.clientY + 45, 1, Math.max(-25, Math.min(25, -drag.vx * 2.5)));
+  var n = myTree.nearest(e.clientX, e.clientY + 45);
   if (n !== drag.near) { drag.near = n; myTree.highlight(n); if (n >= 0 && navigator.vibrate) try { navigator.vibrate(8); } catch (x) {} }
 }
 function endDrag() {
-  removeEventListener("pointermove", moveDrag); if (!drag) return;
-  var near = drag.near; drag.gh.remove(); drag = null;
-  var g = document.querySelector("#tray .grab"); if (g) g.style.opacity = "";
-  if (near >= 0) hangAt(near);
+  removeEventListener("pointermove", moveDrag); removeEventListener("pointercancel", cancelDrag); if (!drag) return;
+  var d = drag; drag = null; myTree.highlight(-1);
+  if (d.near >= 0) hangAt(d.near, d.gh); else springBack(d.gh);
 }
+function cancelDrag() { removeEventListener("pointermove", moveDrag); removeEventListener("pointerup", endDrag); if (!drag) return; var d = drag; drag = null; myTree.highlight(-1); springBack(d.gh); }
 
 /* ---------- pass it on: my rotating QR ---------- */
 var qrT = null, qrExp = 0, qrSkew = 0;
@@ -383,24 +441,24 @@ function renderGames() {
     order.sort(function (a, b) { return t.score[b] - t.score[a] || a - b; });
     order.forEach(function (i) {
       var li = el("li", ME && ME.team === i ? "mine" : "");
-      li.appendChild(el("span", "em", t.emoji[i])); li.appendChild(el("span", null, t.names[i])); li.appendChild(el("span", "pts", String(t.score[i]))); sc.appendChild(li);
+      var em = el("span", "em"); em.appendChild(CKCArt.icon(CKCArt.TEAM_ICON[i], 22)); li.appendChild(em); li.appendChild(el("span", null, t.names[i])); li.appendChild(el("span", "pts", String(t.score[i]))); sc.appendChild(li);
     });
   }
   var lb = $("leaders"); lb.textContent = "";
   (S.leaders || []).forEach(function (g) {
     var li = el("li", ME && ME.nick === g.nick ? "mine" : "");
-    li.appendChild(el("span", "em", t ? t.emoji[g.team] : "")); li.appendChild(el("span", null, g.nick)); li.appendChild(el("span", "pts", g.baubles + " 🎄")); lb.appendChild(li);
+    var em2 = el("span", "em"); if (t) em2.appendChild(CKCArt.icon(CKCArt.TEAM_ICON[g.team] || "bell", 22)); li.appendChild(em2); li.appendChild(el("span", null, g.nick)); var pt = el("span", "pts", String(g.baubles)); pt.appendChild(CKCArt.icon("bauble", 20)); li.appendChild(pt); lb.appendChild(li);
   });
   $("leadersEmpty").hidden = (S.leaders || []).length > 0;
   $("treeIntro").textContent = (S.guests ? S.guests + (S.guests === 1 ? " phone has" : " phones have") + " joined. " : "") + "Every phone that joins, every cheer and every right answer lights the tree on the TV.";
   renderMoment(); renderQuest(); teamChips(); renderHostGames(); renderMe0();
 }
-function renderMe0() { var chip = $("meChip"); if (ME && S.teams) chip.textContent = S.teams.emoji[ME.team] + " " + ME.nick; }
+function renderMe0() { var chip = $("meChip"); if (ME && S.teams) { chip.textContent = ""; teamTag(chip, ME.team, 16); chip.appendChild(document.createTextNode(ME.nick)); } }
 function teamChips() {
   var box = $("teamChips"); box.textContent = "";
   var t = S.teams; if (!t || !ME) return;
   for (var i = 0; i < t.n; i++) (function (i) {
-    var b = el("button", null, teamLabel(i)); b.type = "button";
+    var b = el("button", null); teamTag(b, i, 20); b.appendChild(document.createTextNode(teamLabel(i))); b.type = "button";
     b.setAttribute("aria-pressed", ME.team === i ? "true" : "false");
     b.addEventListener("click", function () { post("/api/me/team", { team: i }).then(function (r) { ME = r.me; renderMe(); renderGames(); }, function () { toast("Couldn’t switch teams just now."); }); });
     box.appendChild(b);
@@ -448,7 +506,7 @@ function renderMoment() {
   });
   if (m.open) { if (mine == null) formMsg("jiMsg", m.answered ? m.answered + (m.answered === 1 ? " phone has" : " phones have") + " answered." : "Tap your answer."); }
   else if (m.reveal != null && m.reveal >= 0) {
-    var msg = mine == null ? "The answer was " + m.options[m.reveal] + "." : mine === m.reveal ? "You got it! A bauble is yours: hang it on the Tree tab. 🎉" : "So close! It was " + m.options[m.reveal] + ".";
+    var msg = mine == null ? "The answer was " + m.options[m.reveal] + "." : mine === m.reveal ? "You got it! A bauble is yours: hang it on the Tree tab." : "So close! It was " + m.options[m.reveal] + ".";
     formMsg("jiMsg", msg);
   } else formMsg("jiMsg", "Answers are closed.");
 }
@@ -506,9 +564,10 @@ $("hgAsk").addEventListener("click", function () {
   hostAct("/api/host/moment", { game: "tune", title: "Name That Tune", prompt: "Which carol is the pianist playing?", options: opts, answer: opts.indexOf(ans) });
 });
 var starArmed = false;
+function starBtnText() { var b = $("hostStar"); b.textContent = ""; b.appendChild(CKCArt.icon("star", 22)); b.appendChild(document.createTextNode(" Run the star lucky draw")); }
 $("hostStar").addEventListener("click", function () {
-  if (!starArmed) { starArmed = true; $("hostStar").textContent = "Tap again to draw"; setTimeout(function () { starArmed = false; $("hostStar").textContent = "⭐ Run the star lucky draw"; }, 4000); return; }
-  starArmed = false; $("hostStar").textContent = "⭐ Run the star lucky draw";
+  if (!starArmed) { starArmed = true; $("hostStar").textContent = "Tap again to draw"; setTimeout(function () { starArmed = false; starBtnText(); }, 4000); return; }
+  starArmed = false; starBtnText();
   hostAct("/api/host/star", {}).then(function (j) { if (j && j.star) $("starNote").textContent = "Drawn: " + j.star.nick + ". Watch the TV."; });
 });
 $("hgReveal").addEventListener("click", function () { hostAct("/api/host/moment/close", {}); });

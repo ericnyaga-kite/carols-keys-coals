@@ -81,7 +81,7 @@
         <div class="hgteams" id="hgTeams"></div>
         <p><b>The star</b></p>
         <div class="row">
-          <button id="hostStar" type="button">⭐ Run the star lucky draw</button>
+          <button id="hostStar" type="button"><i class="ico" data-ico="star" data-size="22"></i> Run the star lucky draw</button>
         </div>
         <p class="fine" id="starNote">The TV spins through names and lands on the winner. One ticket each, plus one per bauble.</p>
         <div class="row">
@@ -99,7 +99,7 @@
     </article>
 
     <div class="cheer card">
-      <button type="button" class="cheerbtn" id="cheerBtn">👏 Cheer</button>
+      <button type="button" class="cheerbtn" id="cheerBtn"><i class="ico" data-ico="cheer" data-size="30"></i> Cheer</button>
       <p class="fine" id="cheerText">Every cheer twinkles the lights on the TV tree.</p>
     </div>
 
@@ -121,6 +121,15 @@
   <section class="view" id="view-tree" data-view="tree" hidden>
     <h2>Light the Spark</h2>
     <p class="intro" id="treeIntro">Every phone that joins, every cheer and every right answer lights the tree on the TV.</p>
+    <div class="card sparkcard" id="sparkCard" hidden>
+      <svg id="sparkMe" class="sparkme" aria-hidden="true"></svg>
+      <h3 id="sparkGen">You’re a First Spark</h3>
+      <p id="sparkBy"></p>
+      <p class="sparklit" id="sparkLit"></p>
+      <div class="sparkkids" id="sparkKids"></div>
+      <div class="sparkreach" id="sparkReach">0</div>
+      <p id="sparkReachLbl">phones your spark has reached</p>
+    </div>
     <div class="tray" id="tray" hidden></div>
     <p class="formmsg" id="hangMsg" role="status" aria-live="polite"></p>
     <div class="treebox"><svg id="pTree" role="img" aria-label="The family tree"></svg></div>
@@ -265,11 +274,11 @@
 </main>
 
 <nav class="tabs" id="tabs" aria-label="Sections">
-  <a href="#now" data-tab="now"><span aria-hidden="true">🎹</span>Now</a>
-  <a href="#tree" data-tab="tree"><span aria-hidden="true">🎄</span>Tree<i class="dot" id="treeDot" hidden></i></a>
-  <a href="#sing" data-tab="sing"><span aria-hidden="true">🎶</span>Sing</a>
-  <a href="#play" data-tab="play"><span aria-hidden="true">🎲</span>Play</a>
-  <a href="#more" data-tab="more"><span aria-hidden="true">💌</span>More</a>
+  <a href="#now" data-tab="now"><span aria-hidden="true"><i class="ico" data-ico="piano" data-size="26"></i></span>Now</a>
+  <a href="#tree" data-tab="tree"><span aria-hidden="true"><i class="ico" data-ico="tree" data-size="26"></i></span>Tree<i class="dot" id="treeDot" hidden></i></a>
+  <a href="#sing" data-tab="sing"><span aria-hidden="true"><i class="ico" data-ico="music" data-size="26"></i></span>Sing</a>
+  <a href="#play" data-tab="play"><span aria-hidden="true"><i class="ico" data-ico="dice" data-size="26"></i></span>Play</a>
+  <a href="#more" data-tab="more"><span aria-hidden="true"><i class="ico" data-ico="mail" data-size="26"></i></span>More</a>
 </nav>
 <div class="reveal" id="reveal" hidden role="dialog" aria-modal="true" aria-labelledby="rvTitle">
   <div class="rvcard">
@@ -283,7 +292,9 @@
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <script src="/data.js"></script>
+<script src="/art.js"></script>
 <script src="/tree.js"></script>
+<script src="/family.js"></script>
 <script src="/vendor/qrcode.js"></script>
 <script src="/app.js"></script>
 </body>

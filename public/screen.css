@@ -20,7 +20,7 @@ body{background:radial-gradient(ellipse at 35% 40%,#FFFDF6 0%,var(--paper) 60%,#
 .title{font-size:5.2vh;font-weight:700;color:var(--green);white-space:nowrap}
 .title span{color:var(--red);font-style:italic;font-weight:400}
 
-.stage{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:3vw;min-height:0}
+.stage{position:relative;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:3vw;min-height:0}
 .treewrap{display:flex;flex-direction:column;align-items:center;min-height:0}
 .treewrap svg{flex:1;min-height:0;width:100%;height:100%}
 .lightbar{width:70%;height:1.2vh;background:var(--line);border-radius:1vh;overflow:hidden;margin-top:.8vh}
@@ -82,10 +82,35 @@ button{font-family:var(--sans);font-weight:700;font-size:2vh;padding:.8vh 1.4vw;
 /* tree classes shared with the phones */
 .bulb{transition:fill .6s}
 .bulb.on{animation:tw 2.6s ease-in-out infinite}
-svg.cheer .bulb.on{animation-duration:.45s}
+
 @keyframes tw{0%,100%{opacity:1}50%{opacity:.55}}
 .tag{opacity:0;transition:opacity .4s}
 .tag.on{opacity:1}
 .starlit{animation:starpulse 2s ease-in-out infinite;transform-origin:200px 52px}
 @keyframes starpulse{50%{transform:scale(1.08)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* slides over the stage */
+.slides{position:absolute;inset:0;z-index:5;background:var(--card);border:.2vh solid var(--line);border-radius:1.4vh;opacity:0;visibility:hidden;transition:opacity .5s ease,visibility 0s .5s;pointer-events:none;overflow:hidden}
+.slides.on{opacity:1;visibility:visible;transition:opacity .5s ease}
+.slides.fast{transition:none}
+.slides svg{display:block;width:100%;height:100%}
+.ico-svg{display:inline-block;vertical-align:-.2em;flex:none}
+.teams .tn{display:flex;align-items:center;gap:.6vw}
+.leaders .nk{display:flex;align-items:center;gap:.5vw}
+.leaders .pts{display:flex;align-items:center;gap:.4vw}
+.overlay.out{opacity:0;transition:opacity .45s ease}
+button .ico-svg{vertical-align:-.3em;margin-right:.3em}
+#tvCheers{display:flex;align-items:center;gap:.6vw}
+.drawcard h2 .ico-svg{vertical-align:-.12em}
+
+/* keep the right-hand column inside the stage */
+.side{overflow:hidden;gap:1.2vh}
+.panel{padding:1.1vh 1.4vw}
+.panel h2{font-size:2.8vh;margin-bottom:.6vh}
+.jointxt h2{font-size:3.2vh;margin:0 0 .4vh}
+.jointxt p{font-size:2.1vh;margin:0}
+.teams li,.leaders li{font-size:2.5vh;padding:.3vh .7vw}
+.leaders{gap:.5vh}
+.chain{padding:.8vh 1.4vw}
+.chain li{font-size:2vh}

@@ -78,6 +78,7 @@ export function gameState(s) {
   return {
     teams: s.teams, moment: publicMoment(s), quest: s.quest, tree: s.tree, spark: s.spark, chain: s.chain.slice(0, 8),
     leaders: leaders(s), guests: Object.keys(s.guests).length, star: s.star || null,
+    family: Object.values(s.guests).slice(0, 200).map((g) => ({ n: g.nick, by: g.by && g.by !== "the TV" ? g.by : "" })),
   };
 }
 export function publicState(s) {
