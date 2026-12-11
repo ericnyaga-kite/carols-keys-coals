@@ -113,4 +113,10 @@ Each game page was driven with a pretend JasTap UHF reader (the same `window.Jas
 - A tablet shows the passcode screen: sign in again with the passcode and Host sign in.
 
 ## Carols Games tablet app
-In progress (11 Dec): a separate "Carols Games" Android app built from the private pi-murmuration repo, installing beside the existing bridge app. Its branch, sha256 and install steps will be added here.
+**Not built: blocked (11 Dec).** The cloud session can read and write the private pi-murmuration repo (branch `claude/bridge-battery-1.8` at `6866871` cloned fine), but its network policy refuses `dl.google.com`, which serves the Android SDK and Google's Maven repository. Without it, no APK can be built here, so nothing was pushed to pi-murmuration.
+
+To unblock: allow `dl.google.com` for the cloud environment (Project settings → Cloud environment → Network access, Allowed domains), then a new cloud session can build it. Or build it on a computer with Android Studio. The plan for the app is ready:
+- copy of `android-uhf-bridge` with applicationId `com.jastap.carols`, label "Carols Games", its own version numbers, so it installs beside the JasTap bridge;
+- start page `https://carols.kiteholdings.biz/games/index.html`; the JasTap UHF bridge, DOM storage and the `pwa_url` extra kept; no passcode, host key or keystore in the app or the repo;
+- first open shows the passcode page with **Host sign in** (already live in the web app), which returns to the games;
+- the existing JasTap bridge app keeps working meanwhile: `adb shell am start -S -n com.jastap.uhfbridge/.MainActivity --es pwa_url "https://carols.kiteholdings.biz/games/index.html"` (needs USB/adb once).
