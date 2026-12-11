@@ -1,6 +1,6 @@
 # Deploy Carols, Keys & Coals (for the Claude Code chat on Eric's computer)
 
-**Release to deploy: READY TO DEPLOY.** Branch `claude/release-12dec` at `SHA_HERE` (cache `ckc-v19`): tab redesign (one job per screen, a Host tab that only shows in host mode), plus everything in `1b45994` (tablet games offline, sealed notes, family cards and stickers, simpler forms, host sign in, announcement, Update ready pill). All suites pass on `wrangler dev` and `server.js`, 11 Dec: smoke, workability, fit and games. Secrets PASSCODE and HOST_KEY are already live on the Worker; `npx wrangler deploy` keeps them, so do not re-enter them or add them to `[vars]`.
+**Release to deploy: READY TO DEPLOY.** Branch `claude/release-12dec` at `f5e2fef` (cache `ckc-v19`): tab redesign (one job per screen, a Host tab that only shows in host mode), plus everything in `1b45994` (tablet games offline, sealed notes, family cards and stickers, simpler forms, host sign in, announcement, Update ready pill). All suites pass on `wrangler dev` and `server.js`, 11 Dec: smoke, workability, fit and games. Secrets PASSCODE and HOST_KEY are already live on the Worker; `npx wrangler deploy` keeps them, so do not re-enter them or add them to `[vars]`.
 
 Run from an up-to-date `main`. Hosting: Cloudflare Workers at an unlisted workers.dev address (agreed with Eric).
 Deploy main to Cloudflare Workers from this computer. Check with Eric before each step that changes anything.
