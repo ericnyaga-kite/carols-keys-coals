@@ -1,6 +1,6 @@
 # Deploy Carols, Keys & Coals (for the Claude Code chat on Eric's computer)
 
-**Release to deploy: READY TO DEPLOY.** Branch `claude/release-12dec` at `b44d1f7` (cache `ckc-v17`): sealed notes, family cards and stickers, simpler forms, shape-of-the-day screens, fit fixes, plus everything before (host sign in, announcement, Update ready pill, bauble tab bar). All test suites pass on `wrangler dev` and `server.js`, 11 Dec: smoke, workability (`test/workability.cjs`) and fit (`test/fit.cjs`). Secrets PASSCODE and HOST_KEY are already live on the Worker; `npx wrangler deploy` keeps them, so do not re-enter them or add them to `[vars]`.
+**Release to deploy: READY TO DEPLOY.** Branch `claude/release-12dec` at `1b45994` (cache `ckc-v18`): tablet games reopen with no Wi-Fi, plus everything in `b44d1f7` (sealed notes, family cards and stickers, simpler forms, shape-of-the-day screens, fit fixes, host sign in, announcement, Update ready pill). All suites pass on `wrangler dev` and `server.js`, 11 Dec: smoke, workability, fit and games (`test/games.cjs`). Secrets PASSCODE and HOST_KEY are already live on the Worker; `npx wrangler deploy` keeps them, so do not re-enter them or add them to `[vars]`.
 
 Run from an up-to-date `main`. Hosting: Cloudflare Workers at an unlisted workers.dev address (agreed with Eric).
 Deploy main to Cloudflare Workers from this computer. Check with Eric before each step that changes anything.
@@ -77,3 +77,40 @@ Contact sheet of 52 screenshots: https://claude.ai/artifact/TmwoK4tbnRiL9jQMhR51
 
 ## Notes to players (from ckc-v17)
 Guests can write notes all day but cannot read them. They see how many are waiting for each player. At the end, the host opens Host controls > "Notes to players: sealed" and taps **Open the notes for everyone**. Players can then read and save their keepsakes. **Seal the notes again** hides them.
+
+
+## Tablet games check (11 Dec, release `1b45994`)
+Each game page was driven with a pretend JasTap UHF reader (the same `window.JasTapUHF` / `onUHFTagScanned` calls the bridge app makes), a typed USB/Bluetooth reader, the `?sim=1` pretend stickers and the on-screen buttons, against a real guest phone on the live link. Tablets were tested in portrait (800x1280) and landscape (1280x800), on `server.js` and `wrangler dev`.
+
+| Game | Result | What was checked / fixed |
+|---|---|---|
+| Menu and sticker tester | Pass | Reader pill, close read shown, far read ignored and reported, typed reader |
+| Room Cheer | Pass | Sticker, typed, pretend and on-screen cheers all add to the one room total; the same programme counts once a round; far reads ignored; offline cheers send when back |
+| Name That Tune | Pass | Scan all in order sets 4 team cards; Next tune asks the phones; card buzz, Right gives a shared team point, phones see the reveal; on-screen buzz; Give up |
+| Christmas Charades | Pass | Deck card picks the age group; clock asks the phones; reveal; any sticker draws; Draw, Swap, Pass |
+| Garden Carol Quest | Pass | 6 star cards set up; hot/cold meter; reader, typed and on-screen finds; phones show progress; the carol reveals at the end |
+| Number the stickers | Pass | Numbers in order, a repeat keeps its number, Undo, kids' cards from 101, Share sends the map to the server |
+| Sticker zones (piano, garden, coals) | Pass | Fetches numbers; a phone's own number → "check your phone" + reveal on the phone; kid's card → reveal on the tablet, noting the parent's phone; 45 s repeat guard; number pad; unnumbered sticker message; coals secret hidden until tapped; offline reveal on the tablet. **Fixed:** signing in through the gate dropped `?zone=` and `?sim=1`; tablet tip now matches the new family list |
+| Server offline | Pass | **Fixed:** game pages could not reopen without Wi-Fi. They now join the offline cache (also on Cloudflare, where `.html` addresses redirect) |
+
+**Only real hardware can prove:** the JasTap UHF read range and the signal floor (default −45 dBm, about an arm's length; outdoors for the quest), stickers on phones (UHF detunes on metal and batteries; use on-metal tags if a phone sticker will not read at a hand's length), how the real tag ids come through (EPC length and format), the bridge's beep and dedupe timing, Wi-Fi reach in the garden, and tablet battery over the afternoon.
+
+## Tablet setup checklist (one page, for the owner)
+**The day before**
+1. Charge the three tablets and power banks. Install the reader app on each (see "Carols Games tablet app" below, or the existing JasTap bridge).
+2. On any one tablet, open the games menu and sign in: passcode, then **Host sign in** with the host key. Tap **Number the stickers**: press *Phone stickers start at 1*, hold the phone stickers in printed order; press *Kids' cards start at 101*, hold the cards in order; tap **Share with other tablets**.
+3. On the menu, **Test a sticker**: stick one on a phone case and check it reads at a hand's length. If not, swap to an on-metal tag. Adjust the signal floor there if reads are too eager or too shy.
+4. Quest: in *Set up*, choose the carol, press **Scan all in order** and tap the 6 star cards. Name That Tune: set the team cards the same way. Charades: optionally set the 3 deck cards.
+
+**On the day, per tablet**
+5. Piano corner: open *Sticker zones* → *Piano*. Garden: *Garden*. Coals: *Coals*. Each remembers its zone.
+6. Check the pill says **Reader on**. Hold a numbered sticker: the screen should react. Put the zone sign (with its typed code) beside it.
+7. Open each game page once while on Wi-Fi so it is kept for offline use.
+
+**If something goes wrong**
+- No reader: every game has big on-screen buttons, and zones have a number pad.
+- No Wi-Fi: the games keep working on the tablet; cheers and quest progress send when it is back; zone surprises show on the tablet.
+- A tablet shows the passcode screen: sign in again with the passcode and Host sign in.
+
+## Carols Games tablet app
+In progress (11 Dec): a separate "Carols Games" Android app built from the private pi-murmuration repo, installing beside the existing bridge app. Its branch, sha256 and install steps will be added here.
