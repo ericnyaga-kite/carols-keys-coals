@@ -201,6 +201,15 @@
     } else if (g > celebrated) celebrated = g;
   }
 
+  /* ---------- host announcement: a banner across the top while it is current ---------- */
+  var noticeId = null;
+  function renderNotice() {
+    var n = S.notice, box = $("tvNotice");
+    if (!n) { box.hidden = true; noticeId = null; return; }
+    $("tvNoticeText").textContent = n.text;
+    if (n.id !== noticeId) { noticeId = n.id; box.hidden = false; box.classList.remove("in"); void box.offsetWidth; box.classList.add("in"); }
+  }
+
   /* ---------- quiet auto-update: reload when a new version is deployed, never mid-question or mid-draw ---------- */
   var ver = null, verReady = false;
   function checkVersion() {
@@ -213,7 +222,7 @@
   checkVersion(); setInterval(checkVersion, 3 * 60 * 1000);
 
   /* ---------- live ---------- */
-  function applyGame(d) { ["teams", "moment", "quest", "tree", "spark", "chain", "leaders", "guests", "star", "family"].forEach(function (k) { if (d[k] !== undefined) S[k] = d[k]; }); }
+  function applyGame(d) { ["teams", "moment", "quest", "tree", "spark", "chain", "leaders", "guests", "star", "family", "notice"].forEach(function (k) { if (d[k] !== undefined) S[k] = d[k]; }); renderNotice(); }
   function all() { renderNow(); checkStar(); renderTree(); renderBoards(); renderMoment(); checkGen(); slidesGate(); }
   function apply(type, d) {
     if (type === "state" || type === "reset") { S.now = d.now; S.cheers = d.cheers || 0; applyGame(d); if (type === "reset") { first = true; tree.setTree({}, true); starAt = null; celebrated = 1; } all(); return; }

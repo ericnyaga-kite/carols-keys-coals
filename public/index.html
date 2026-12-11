@@ -32,6 +32,11 @@
     <span class="me" id="meChip" hidden></span>
   </div>
   <div class="conn" id="conn" hidden></div>
+  <div class="notice" id="notice" hidden role="status" aria-live="polite">
+    <svg class="nbell" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a5 5 0 015 5v3.5l1.8 3.2H5.2L7 11.5V8a5 5 0 015-5z"/><path d="M10 17.5a2 2 0 004 0"/></svg>
+    <p><span class="label">From the hosts</span><span id="noticeText"></span></p>
+    <button type="button" class="link" id="noticeX" aria-label="Dismiss the announcement">&#x2715;</button>
+  </div>
 
   <!-- ============ NOW ============ -->
   <section class="view" id="view-now" data-view="now">
@@ -98,6 +103,17 @@
           <button id="hostStar" type="button">Run the star lucky draw</button>
         </div>
         <p class="fine" id="starNote">The TV spins through names and lands on the winner. One ticket each, plus one per bauble.</p>
+      </details>
+      <details class="hostmore" name="host">
+        <summary>Announcement</summary>
+        <label for="annText">A short message for every phone and the TV</label>
+        <textarea id="annText" maxlength="160" rows="2" placeholder="Food is ready in the garden!"></textarea>
+        <p class="count"><span id="annCount">0</span>/160</p>
+        <div class="row">
+          <button id="annSend" type="button">Send</button>
+          <button id="annClear" class="alt" type="button">Clear</button>
+        </div>
+        <p class="fine" id="annNote" aria-live="polite"></p>
       </details>
       <details class="hostmore" name="host">
         <summary>Wipe or leave host mode</summary>

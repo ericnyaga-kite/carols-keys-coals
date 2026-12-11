@@ -499,3 +499,15 @@ body{padding-bottom:calc(var(--tabh) + env(safe-area-inset-bottom,0px) + 2.2rem)
 .updpill.in{opacity:1;transform:none}
 .updpill svg{width:14px;height:14px;fill:#D4A23A}
 @media (prefers-reduced-motion:reduce){.updpill{transition:none}}
+
+/* host announcement */
+.notice{position:sticky;top:calc(env(safe-area-inset-top,0px) + 3.6rem);z-index:19;display:flex;align-items:flex-start;gap:.6rem;
+  margin:.6rem 0 0;padding:.65rem .5rem .65rem .8rem;background:#FFF6D8;border:1.5px solid var(--gold);border-left:5px solid var(--red);border-radius:10px;
+  box-shadow:0 6px 18px rgba(43,33,24,.14)}
+.notice.in{animation:nin .45s cubic-bezier(.3,1.4,.5,1)}
+@keyframes nin{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+.notice p{margin:0;flex:1;min-width:0;font-size:1.05rem;line-height:1.35;overflow-wrap:anywhere;white-space:pre-line}
+.notice .label{display:block;font-size:.68rem;margin-bottom:.1rem}
+.notice .nbell{flex:none;width:24px;height:24px;margin-top:.15rem;fill:#D4A23A;stroke:#8E1B24;stroke-width:1.4;stroke-linejoin:round}
+.notice .link{flex:none;font-size:1.1rem;color:var(--muted);min-width:44px;text-decoration:none}
+@media (prefers-reduced-motion:reduce){.notice.in{animation:none}}

@@ -81,7 +81,7 @@ function publicMoment(s) {
 export function gameState(s) {
   return {
     teams: s.teams, moment: publicMoment(s), quest: s.quest, tree: s.tree, spark: s.spark, chain: s.chain.slice(0, 8),
-    leaders: leaders(s), guests: Object.keys(s.guests).length, star: s.star || null, family: family(s),
+    leaders: leaders(s), guests: Object.keys(s.guests).length, star: s.star || null, family: family(s), notice: s.notice || null,
   };
 }
 export function publicState(s) {
@@ -374,6 +374,13 @@ export function handle(s, method, path, body, ctx) {
       const v = visit(s, n, zone, ownerOf(s, n));
       s.rev++;
       return ok(v, { event: ["zone", Object.assign({ rev: s.rev, n, zone, k: v.k }, gameState(s))] });
+    }
+    if (path === "/api/host/notice") { // a short host announcement on every phone and the TV
+      if (body.clear) { s.notice = null; return game(); }
+      const t = text(body.text, 160);
+      if (!t) return err(400, "Write a short message");
+      s.notice = { id: newId(), text: t, at: Date.now() };
+      return game({ ok: true, notice: s.notice });
     }
     if (path === "/api/host/star") { // the star lucky draw: one ticket each, plus one per bauble earned
       if (body.clear) { s.star = null; return game(); }

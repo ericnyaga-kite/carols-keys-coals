@@ -12,7 +12,7 @@ var store = {
 
 /* ---------- nothing kept past the day ---------- */
 function todayKey() { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
-var PERSONAL = ["ckc-cheers", "ckc-outbox", "ckc-seen", "ckc-family", "ckc-voted", "ckc-day", "ckc-install", "ckc-welcomed", "ckc-cid", "ckc-team", "ckc-claps", "ckc-name"];
+var PERSONAL = ["ckc-cheers", "ckc-outbox", "ckc-seen", "ckc-notice-x", "ckc-family", "ckc-voted", "ckc-day", "ckc-install", "ckc-welcomed", "ckc-cid", "ckc-team", "ckc-claps", "ckc-name"];
 (function cleanup() {
   var day = store.get("ckc-day"), t = todayKey();
   if (t > C.EVENT_DAY || (day && day !== t)) PERSONAL.forEach(store.del);
@@ -126,7 +126,8 @@ function setConn(ok) {
 }
 function applyGame(d) {
   var before = S.star ? S.star.at : 0;
-  ["teams", "moment", "quest", "tree", "spark", "chain", "leaders", "guests", "star", "family"].forEach(function (k) { if (d[k] !== undefined) S[k] = d[k]; });
+  ["teams", "moment", "quest", "tree", "spark", "chain", "leaders", "guests", "star", "family", "notice"].forEach(function (k) { if (d[k] !== undefined) S[k] = d[k]; });
+  renderNotice();
   if (S.star && S.star.at !== before && ME && S.star.nick === ME.nick) toast("The star draw picked you! Go and put the star on the tree.");
 }
 function apply(type, d) {
@@ -859,6 +860,26 @@ $("bow").addEventListener("click", function () {
 function renderAll() { renderNow(); renderCheers(); renderWall(); renderNotes(); renderGames(); renderTree(); }
 route(); renderAll(); showHost(); renderInstall(); loadMe();
 if (location.protocol === "file:") setConn(false); else connect();
+/* ---------- host announcement: a small card under the ribbon, dismissable, shown to late joiners while current ---------- */
+var shownNotice = null;
+function renderNotice() {
+  var n = S.notice, box = $("notice");
+  if (!n || store.get("ckc-notice-x") === n.id) { box.hidden = true; shownNotice = null; return; }
+  $("noticeText").textContent = n.text;
+  if (shownNotice !== n.id) {
+    shownNotice = n.id; box.hidden = false;
+    box.classList.remove("in"); void box.offsetWidth; box.classList.add("in");
+    if (navigator.vibrate) try { navigator.vibrate([12, 60, 12]); } catch (e) {}
+  }
+}
+$("noticeX").addEventListener("click", function () { if (S.notice) store.set("ckc-notice-x", S.notice.id); $("notice").hidden = true; });
+$("annSend").addEventListener("click", function () {
+  var t = $("annText").value.trim(); if (!t) { $("annNote").textContent = "Write a short message first."; return; }
+  hostAct("/api/host/notice", { text: t }).then(function (j) { if (j && j.ok) { $("annText").value = ""; $("annCount").textContent = "0"; $("annNote").textContent = "Sent to every phone and the TV."; } });
+});
+$("annClear").addEventListener("click", function () { hostAct("/api/host/notice", { clear: true }).then(function () { $("annNote").textContent = "Announcement taken down."; }); });
+$("annText").addEventListener("input", function () { $("annCount").textContent = $("annText").value.length; });
+
 /* ---------- quiet auto-update ----------
    A new deploy ships a new sw.js. The phone checks every 5 minutes and when it comes back to the app.
    The new version takes over in the background; the page reloads only at a safe moment

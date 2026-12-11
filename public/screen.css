@@ -112,3 +112,10 @@ svg.sparkling .glow.on{animation:spk 1.1s ease-out infinite}
 .starlit{animation:starpulse 2s ease-in-out infinite;transform-origin:200px 52px}
 @keyframes starpulse{50%{transform:scale(1.07)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* host announcement banner */
+.tvnotice{position:fixed;left:50%;top:3vh;z-index:15;transform:translateX(-50%);max-width:80vw;display:flex;align-items:baseline;gap:1.4vw;
+  padding:1.4vh 2.2vw;background:#FFF6D8;border:.35vh solid var(--gold);border-left:1vh solid var(--red);border-radius:1.4vh;box-shadow:0 1.2vh 3vh rgba(43,33,24,.25)}
+.tvnotice b{font-family:var(--serif);font-size:4.2vh;line-height:1.2;color:var(--ink);overflow-wrap:anywhere}
+.tvnotice.in{animation:tvn .6s cubic-bezier(.3,1.4,.5,1)}
+@keyframes tvn{from{opacity:0;transform:translate(-50%,-2vh)}to{opacity:1;transform:translate(-50%,0)}}
+@media (prefers-reduced-motion:reduce){.tvnotice.in{animation:none}}

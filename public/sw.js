@@ -1,6 +1,6 @@
 /* Offline shell: the programme, words and photo link work with no signal.
    Live data (/api/*) is never cached. Bump VERSION when files change. */
-var VERSION = "ckc-v13";
+var VERSION = "ckc-v14";
 var SHELL = ["./", "index.html", "styles.css", "spark.css", "data.js", "app.js", "live.js", "tree.js", "spark.js", "vendor/qrcode.js",
   "art/garland-t.png", "art/orn-keys.png", "art/piano-grill-t.png", "icons/icon.svg", "icons/favicon-32.png", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
 self.addEventListener("install", function (e) {

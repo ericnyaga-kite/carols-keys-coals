@@ -210,6 +210,26 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   await logins.goto(BASE + "/gate.html");
   const codes = await logins.evaluate((code) => Promise.all(Array.from({ length: 70 }, () => fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ passcode: code }), credentials: "omit" }).then((r) => r.status))), CODE);
   check(codes.every((x) => x === 200), "70 families logging in at once from one wifi all get in (" + codes.filter((x) => x !== 200).length + " refused)");
+
+  /* host announcement */
+  check((await P(b, "/api/host/notice", { text: "hi" })).status === 403, "only the host can send an announcement");
+  const longMsg = "<b>Food</b> is ready in the garden! " + "x".repeat(300);
+  const sent = await H("/api/host/notice", { text: longMsg });
+  check(sent.ok && sent.notice.text.length === 160, "announcement is capped at 160 characters");
+  await a.waitForSelector("#notice:not([hidden])", { timeout: 8000 }).then(() => check(true, "announcement pops up on an open phone"), () => check(false, "announcement on phone"));
+  check((await a.textContent("#noticeText")).startsWith("<b>Food</b>") && !(await a.$("#noticeText b")), "announcement text is shown as text, never as HTML");
+  await tv.waitForSelector("#tvNotice:not([hidden])", { timeout: 8000 }).then(() => check(true, "announcement shows on the TV"), () => check(false, "announcement on TV"));
+  await shot(tv, "tv-notice"); await shot(a, "phone-notice");
+  await a.click("#noticeX");
+  check(await a.isHidden("#notice"), "a guest can dismiss it");
+  await a.reload(); await a.waitForTimeout(1500);
+  check(await a.isHidden("#notice"), "a dismissed announcement stays dismissed on that phone");
+  const lateN = await (await browser.newContext({ ...devices["Pixel 7"] })).newPage(); watch(lateN, "late-notice");
+  await lateN.goto(BASE + "/#code=" + encodeURIComponent(CODE));
+  await lateN.waitForSelector("#notice:not([hidden])", { timeout: 10000 }).then(() => check(true, "a late joiner sees the current announcement"), () => check(false, "late joiner sees it"));
+  await H("/api/host/notice", { clear: true });
+  await lateN.waitForSelector("#notice", { state: "hidden", timeout: 8000 }).then(() => check(true, "Clear takes it down everywhere"), () => check(false, "clear"));
+  await tv.waitForSelector("#tvNotice", { state: "hidden", timeout: 8000 });
   check(errs.length === 0, "no page errors" + (errs.length ? ": " + errs.join(" | ") : ""));
   await browser.close();
   console.log(fails ? fails + " check(s) failed" : "All checks passed");
