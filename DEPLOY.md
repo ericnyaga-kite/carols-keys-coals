@@ -1,6 +1,6 @@
 # Deploy Carols, Keys & Coals (for the Claude Code chat on Eric's computer)
 
-**Release to deploy: READY TO DEPLOY.** Branch `claude/release-12dec` at `d169ee2` (cache `ckc-v25`): host sign-in on its own screen (More > Hosts: sign in), a "Host mode is on" bar with Leave host mode and the host key status at the top of the Host tab, Wipe everything alone in its own red tile, and the 5-inch phone layout batch (Thanks fits one screen, compact Now header, Cheer pinned while live, photo shortcut, team buttons 2 x 2 with Team scores, larger TV, light tablets with a staff fold). Includes ckc-v24 (programme date and times; plain var `EVENT_DAY = "2026-12-12"` in wrangler.toml) and everything before. If ckc-v21 is not live yet, do step 4a (create the `ckc-photos` bucket) first. All suites pass on `wrangler dev` and `server.js`. Secrets are already live; do not re-enter them.
+**Release to deploy: READY TO DEPLOY.** Branch `claude/release-12dec` at `887091f` (cache `ckc-v26`): Share the cheer, a QR or typed-code way for guests to top up Christmas spirit and add two cheers, with its own Activities switch; works with stickers and zones off. Includes ckc-v25 and everything before. No new secrets, bindings or vars. If ckc-v21 is not live yet, do step 4a (create the `ckc-photos` bucket) first. All suites pass on `wrangler dev` and `server.js`, including the new share test. Secrets are already live; do not re-enter them.
 
 Host playbook for the hosts (matches ckc-v25, no passcode or key in it): https://claude.ai/artifact/ESt7xXKCvsS2nGFXJPDBEd
 
@@ -114,6 +114,15 @@ Each game page was driven with a pretend JasTap UHF reader (the same `window.Jas
 - No reader: every game has big on-screen buttons, and zones have a number pad.
 - No Wi-Fi: the games keep working on the tablet; cheers and quest progress send when it is back; zone surprises show on the tablet.
 - A tablet shows the passcode screen: sign in again with the passcode and Host sign in.
+
+## Share the cheer (ckc-v26)
+
+- One QR: the same rotating Pass it on code. A new phone scanning it joins (as before); a phone that has already joined scanning it shares the cheer and lands on Play with the result. Each phone also shows a 4-character typed code (two letters, two digits, fresh for 3 minutes) for anyone whose camera won't scan.
+- Scanner gets +30% spirit, the one who showed the code +15% (capped at 100%), and the room gets 2 cheers. It is not a zone visit: zone refill rules are unchanged, and a zone visit still fills the meter right up.
+- Limits: not your own code; never the same partner twice in a row; a pair once per 30 minutes; the scanner waits 3 minutes between shares; at most 8 shares per person per day. Typed tries are rate-limited.
+- Both phones see nicknames only ("You shared the cheer with Merry Fox"; "Merry Fox scanned your code"). The TV's spark panel adds "X shared the cheer with Y". No new personal data.
+- Placement: a Share the cheer button on Now, and a card on Play under Your Christmas spirit (Play's first section is named Share the cheer when zones are off). Its own switch in Activities, on by default and independent of stickers. The spirit meter now runs when zones or Share the cheer is on.
+- New test `test/share.cjs`; screenshots in project files `carols/v26/`.
 
 ## Host placement and 5-inch phones (ckc-v25)
 
