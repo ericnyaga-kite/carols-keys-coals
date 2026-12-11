@@ -263,7 +263,7 @@
     }
     function placeLabel(rec) {
       var p = SPOTS[rec.spot], nick = rec.nick, words = nick.split(" "), two = [words[0], words.slice(1).join(" ")].filter(Boolean);
-      var sizes = [11, 9.6, 8.6, 7.8, 7];
+      var sizes = [12.5, 11, 9.6, 8.6, 7.8, 7];
       for (var si = 0; si < sizes.length; si++) {
         var f = sizes[si], forms = [[nick], two.length > 1 ? two : null];
         for (var fi = 0; fi < forms.length; fi++) {
@@ -273,6 +273,14 @@
           for (var ci = 0; ci < c.length; ci++) {
             var rc = { x: c[ci][0], y: c[ci][1], w: w, h: h, spot: rec.spot };
             if (freeAt(rc, rec.spot)) return { rc: rc, lines: lines, f: f, anchor: "middle", ax: rc.x + w / 2 };
+          }
+          // slide outward past the boughs, on a short leader line
+          for (var di = 0; di < 6; di++) {
+            var dx = [10, 24, 40, 60, 84, 110][di];
+            for (var sd = 0; sd < 2; sd++) {
+              var rx = sd ? p[0] - R - 1 - dx - w : p[0] + R + 1 + dx, rc2 = { x: rx, y: p[1] - h / 2, w: w, h: h, spot: rec.spot };
+              if (freeAt(rc2, rec.spot)) return { rc: rc2, lines: lines, f: f, anchor: "middle", ax: rx + w / 2, leader: [sd ? p[0] - R - 1 : p[0] + R + 1, p[1], sd ? rx + w + 1 : rx - 1, p[1]] };
+            }
           }
         }
       }
@@ -287,6 +295,7 @@
       t.setAttribute("font-size", pl.f); t.setAttribute("text-anchor", pl.anchor);
       pl.lines.forEach(function (ln, i) { var s = el("tspan", { x: (pl.ax - rec.x).toFixed(1), y: (pl.rc.y - (rec.y) + pl.f * (.95 + i * 1.08)).toFixed(1) }, t); s.textContent = ln; });
       if (pl.rc) obst.push(pl.rc);
+      if (pl.leader) el("path", { d: "M" + pl.leader[0] + " " + pl.leader[1] + " L" + pl.leader[2] + " " + pl.leader[3], stroke: "#b8872b", "stroke-width": .7, opacity: .6, fill: "none" }, tree.lead);
       rec.lab = pl;
     }
     function relayout() {

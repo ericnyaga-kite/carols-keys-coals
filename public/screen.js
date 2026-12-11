@@ -221,7 +221,7 @@
   function load() { return fetch("/api/state", { credentials: "same-origin" }).then(function (r) { if (r.status === 401) { location.reload(); throw 0; } return r.json(); }).then(function (d) { apply("state", d); }); }
   function startPoll() { if (!poll) poll = setInterval(function () { load().catch(function () {}); }, 4000); }
   function stopPoll() { clearInterval(poll); poll = null; }
-  window.CKCTV = { setSlide: function (n, p) { if (p) slide.pending = p; setSlide(n, true); }, S: S }; // for the screenshot checks
+  window.CKCTV = { tree: tree, setSlide: function (n, p) { if (p) slide.pending = p; setSlide(n, true); }, S: S }; // for the screenshot checks
   renderNow();
   setSlide("tree");
   load().catch(function () {}).then(connect);

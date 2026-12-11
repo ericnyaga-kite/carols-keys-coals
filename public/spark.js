@@ -410,10 +410,11 @@
     // info: { gen, nick, chain: [{nick, g}...] (ancestors then the newcomer, at most 3) }
     var c = ctx(), still = stillNow(), h = head(svg, "A new generation", "", true), P = h.P, gn = genName(info.gen), art = /^[aeiou]/i.test(gn) ? "an" : "a";
     h.title.textContent = "Our first " + gn + "!";
-    var people = info.chain.slice(-3), m = people.length, xs = m === 3 ? [330, 800, 1270] : m === 2 ? [540, 1060] : [800], baseY = 600;
+    var people = info.chain.slice(-3), m = people.length, xs = m === 3 ? [330, 800, 1270] : m === 2 ? [540, 1060] : [800], baseY = 575;
     var fxl = null, conf = null, els = [], nodes;
     var links = [];
-    for (var i = 0; i < m - 1; i++) { var d = "M" + (xs[i] + 110) + " " + (baseY - 170) + " C" + (xs[i] + 230) + " " + (baseY - 280) + " " + (xs[i + 1] - 230) + " " + (baseY - 280) + " " + (xs[i + 1] - 110) + " " + (baseY - 170); links.push(branch(svg, d, { w: 7 })); }
+    for (var i = 0; i < m - 1; i++) { var a0 = people[i], a1 = people[i + 1], hw0 = ICON_HW[Math.min(5, a0.g)] * 2.2 * GROW[Math.min(5, a0.g)] * .75, hw1 = ICON_HW[Math.min(5, a1.g)] * (i + 1 === m - 1 ? 3.1 : 2.2) * GROW[Math.min(5, a1.g)] * .75, my = baseY - 150;
+      var d = "M" + (xs[i] + hw0 + 14) + " " + my + " C" + (xs[i] + hw0 + 110) + " " + (my - 120) + " " + (xs[i + 1] - hw1 - 110) + " " + (my - 120) + " " + (xs[i + 1] - hw1 - 14) + " " + my; links.push(branch(svg, d, { w: 7 })); }
     nodes = el("g", {}, svg); fxl = el("g", {}, svg); conf = el("g", {}, svg);
     people.forEach(function (pp, k) {
       var gnr = Math.min(5, pp.g), last = k === m - 1, kk = (last ? 3.1 : 2.2) * GROW[gnr];
@@ -425,7 +426,7 @@
       els.push({ g: g, body: body, lab: lab, k: k, kk: kk, ic: ic });
       if (!still) { body.setAttribute("class", "sp-lit sp-dim"); lab.setAttribute("opacity", .35); }
     });
-    var cap = T(svg, 800, 738, info.chain.length > 1 ? info.nick + "’s spark has travelled through " + info.chain.length + " phones." : info.nick + " is " + art + " " + gn + "!", 36, "#1F4D36", { "font-family": SERIF });
+    var cap = T(svg, 800, 752, info.chain.length > 1 ? info.nick + "’s spark has travelled through " + info.chain.length + " phones." : info.nick + " is " + art + " " + gn + "!", 36, "#1F4D36", { "font-family": SERIF });
     if (still) { return { stop: c.stop, dur: 9000 }; }
     h.title.setAttribute("opacity", 0); cap.setAttribute("opacity", 0); links.forEach(function (b) { b.line.setAttribute("opacity", 0); b.under.setAttribute("opacity", 0); });
     function light(k) { var e = els[k]; e.lab.setAttribute("opacity", 1); var cen = { x: xs[k], y: baseY - 55 * e.kk }; ring(fxl, cen.x, cen.y, 60 * e.kk, "#F2B431"); if (k) ring(fxl, cen.x, cen.y, 40 * e.kk, "#D9381E");
