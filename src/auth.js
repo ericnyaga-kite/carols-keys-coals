@@ -3,6 +3,7 @@
  *   ckg cookie   "<gid>.<sig>"  this phone's identity, made when it joins (QR or passcode)
  *   ckc cookie   gate pass for host devices (TV, host phone) that log in with the passcode
  *   /j/<ref>/<win>-<sig>        rotating join link; <ref> is the inviting phone's gid or "tv"
+ *   /j/print/<sig>              the printed code; the room accepts new phones only while the host has it on
  *   /r/<gid>.<sig>              resume link used as the installed app's start_url (iOS keeps
  *                               home-screen apps in a separate cookie jar)
  */
@@ -46,6 +47,9 @@ export async function verifyGid(secret, signed) {
 }
 export async function gidCookie(secret, gid, secure) { return setCookie("ckg", await signGid(secret, gid), secure); }
 export async function guestOf(cookieHeader, secret) { return verifyGid(secret, cookie(cookieHeader, "ckg")); }
+
+/* The printed code: one fixed link that only works while the host has it switched on (see core.js). */
+export async function printPath(secret) { return "/j/print/" + (await hmac(secret, "ckc-print")).slice(0, 16); }
 
 /* rotating join tokens */
 function win(now) { return Math.floor((now || Date.now()) / JOIN_WINDOW_MS); }

@@ -11,18 +11,18 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   const errs = [];
   const watch = (p, tag) => {
     p.on("pageerror", (e) => errs.push(tag + ": " + e.message));
-    p.on("console", (m) => { if (m.type() === "error" && !/40[13459]|429|ERR_INTERNET_DISCONNECTED/.test(m.text())) errs.push(tag + ": " + m.text()); });
+    p.on("console", (m) => { if (m.type() === "error" && !/40[13459]|429|ERR_INTERNET_DISCONNECTED|Blocked call to navigator.vibrate/.test(m.text())) errs.push(tag + ": " + m.text()); });
   };
   const shot = (p, name) => SHOTS ? p.screenshot({ path: SHOTS + "/" + name + ".png" }) : null;
 
   /* TV logs in with passcode + host key and is not counted as a guest */
   const tv = await (await browser.newContext({ viewport: { width: 1920, height: 1080 } })).newPage(); watch(tv, "tv");
   await tv.goto(BASE + "/screen.html#code=" + encodeURIComponent(CODE) + "&host=" + KEY);
-  await tv.waitForSelector("#tvQr svg", { timeout: 15000 });
+  await tv.waitForSelector("#tvGuests", { timeout: 15000 });
   const H = (p, body) => tv.evaluate(([p, body, k]) => fetch(p, { method: "POST", headers: { "X-Host-Key": k, "Content-Type": "application/json" }, body: JSON.stringify(body) }).then((r) => r.json()), [p, body, KEY]);
   await H("/api/host/wipe", {});
   await tv.waitForTimeout(800);
-  check(/Waiting/.test(await tv.textContent("#tvGuests")), "TV shows the join code and counts no guests after a wipe");
+  check(/Waiting/.test(await tv.textContent("#tvGuests")), "TV counts no guests after a wipe");
   check(!(await tv.$("#hostKeys[hidden]")), "TV shows the star draw button for the host");
 
   /* iPhone: types the passcode link, gets a festive nickname and iPhone install steps */
@@ -54,6 +54,35 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   const again = await (await browser.newContext()).newPage();
   await again.goto(BASE + "/j/tv/zz-abcdefabcdef");
   check(/expired/.test(again.url()) && /changed/.test(await again.textContent("#msg")), "an old or forged join code is turned away kindly");
+
+  /* the printed code: off by default, on for a while, then off again */
+  check(!(await tv.$("#tvQr")), "TV shows no join code");
+  const printUrl = (await tv.evaluate((k) => fetch("/api/printlink", { headers: { "X-Host-Key": k } }).then((r) => r.json()), KEY)).url.replace(/^https?:\/\/[^/]+/, BASE);
+  check(await a.evaluate(() => fetch("/api/printlink").then((r) => r.status)) === 403, "only the host can get the printed code");
+  const fresh = async (tag) => { const p = await (await browser.newContext({ ...devices["Pixel 7"] })).newPage(); watch(p, tag); await p.goto(printUrl); return p; };
+  const early = await fresh("early");
+  check(/gate\.html#closed/.test(early.url()), "the printed code does nothing until the host switches it on");
+  check((await H("/api/host/door", { minutes: 15 })).left > 14 * 60000, "host switches the printed code on for 15 minutes");
+  const c = await fresh("print");
+  await c.waitForSelector("#welcome:not([hidden])", { timeout: 10000 });
+  check(true, "printed code lets a new phone straight in, no passcode");
+  const nickC = (await c.textContent("#wNick")).trim();
+  const meC = () => c.evaluate(() => fetch("/api/me").then((r) => r.json()));
+  check((await meC()).by === "", "a printed-code joiner is in nobody's chain yet");
+  const link = async (p) => (await p.evaluate(() => fetch("/api/qr").then((r) => r.json()))).url.replace(/^https?:\/\/[^/]+/, BASE);
+  const before = (await a.evaluate(() => fetch("/api/me").then((r) => r.json()))).invites;
+  await c.goto(await link(a));
+  check((await meC()).by === nickA, "scanning a friend afterwards puts them in the friend's chain");
+  await c.goto(await link(a));
+  check((await a.evaluate(() => fetch("/api/me").then((r) => r.json()))).invites === before + 1, "the friend is credited once");
+  await a.goto(await link(c));
+  check((await a.evaluate(() => fetch("/api/me").then((r) => r.json()))).by === "", "no chain loop when the friend scans back");
+  await H("/api/host/door", { minutes: 0 });
+  const late = await fresh("late");
+  check(/gate\.html#closed/.test(late.url()), "after switch-off the printed code turns new phones away");
+  await c.goto(printUrl);
+  check(!/gate/.test(c.url()), "a phone already in stays in after switch-off");
+  await a.click('a[data-tab="tree"]'); // back to where the next steps expect the iPhone
 
   /* one shared cheer total */
   for (let i = 0; i < 20; i++) await b.click("#cheerBtn");

@@ -6,7 +6,7 @@
  *     assets.fetch(Request) -> Response   static files from public/
  *     room.fetch(Request)   -> Response   the live room (src/room.js)
  */
-import { isPublicPath, normalisePasscode, safeEqual, secretOf, guestOf, gidCookie, gateCookie, hasGate, joinPath, checkJoin, verifyGid, signGid } from "./auth.js";
+import { isPublicPath, normalisePasscode, safeEqual, secretOf, guestOf, gidCookie, gateCookie, hasGate, joinPath, checkJoin, printPath, verifyGid, signGid } from "./auth.js";
 
 const SECURITY = {
   "X-Content-Type-Options": "nosniff",
@@ -62,15 +62,18 @@ export async function edge(request, env, io) {
   async function join(ref) {
     const h = new Headers({ "Content-Type": "application/json", "X-Edge-Internal": "1", "X-Edge-IP": io.ip || "?" });
     const r = await io.room.fetch(new Request(new URL("/api/join", url), { method: "POST", headers: h, body: JSON.stringify({ ref, gid }) }));
+    if (r.status === 403) return { closed: true };
     return r.ok ? r.json() : null;
   }
 
   /* scan to join: /j/<ref>/<token> */
   let m = p.match(/^\/j\/([a-z0-9]{2,10})\/([A-Za-z0-9_-]{3,30})$/);
   if (m) {
-    if (!(await checkJoin(secret, m[1], m[2]))) return redirect("/gate.html#expired");
+    const valid = m[1] === "print" ? safeEqual(p, await printPath(secret)) : await checkJoin(secret, m[1], m[2]);
+    if (!valid) return redirect("/gate.html#expired");
     const j = await join(m[1]);
     if (!j) return redirect("/gate.html#busy");
+    if (j.closed) return redirect("/gate.html#closed");
     return redirect(j.existing ? "/#now" : "/#welcome", [await gidCookie(secret, j.gid, secure)]);
   }
   /* installed app start: /r/<gid>.<sig> */
@@ -106,8 +109,12 @@ export async function edge(request, env, io) {
     const start = gid ? "/r/" + (await signGid(secret, gid)) : "/";
     return new Response(JSON.stringify(manifest(start)), { headers: Object.assign({ "Content-Type": "application/manifest+json", "Cache-Control": "no-store" }, SECURITY) });
   }
+  if (p === "/api/printlink") {
+    if (!isHostReq) return json(403, { error: "host key" });
+    return json(200, { url: url.origin + (await printPath(secret)) });
+  }
   if (p === "/api/qr") {
-    // this phone's own rotating join link; the TV (host key) gets one that credits nobody
+    // this phone's own rotating join link; a host device that has not joined gets one that credits nobody
     const ref = gid || (isHostReq ? "tv" : "");
     if (!ref) return json(403, { error: "join first" });
     const j = await joinPath(secret, ref);

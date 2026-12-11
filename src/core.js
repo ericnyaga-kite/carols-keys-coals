@@ -45,6 +45,7 @@ export function emptyState(day) {
   return {
     day, now: -1, rev: 0,
     cheers: 0,                  // one shared applause total for the whole room
+    door: 0,                    // the printed code lets new phones in until this time; 0 = off
     requests: [], messages: [],
     teams: { names: TEAMS.map((t) => t.name), emoji: TEAMS.map((t) => t.emoji), score: [0, 0, 0, 0], n: 4 },
     moment: null, answers: {}, quest: null,
@@ -121,6 +122,21 @@ function smallestTeam(s) {
   return best;
 }
 
+function credit(s, parent, nick) {
+  parent.invites++;
+  if (parent.invites <= MAX_INVITE_BAUBLES) parent.baubles++;
+  s.chain.unshift({ from: parent.nick, to: nick, at: Date.now() });
+  s.chain.length = Math.min(s.chain.length, 40);
+}
+/* Is `who` the guest `g` or someone above `g` in the chain? Stops two people crediting each other. */
+function upline(s, g, who) {
+  for (let i = 0; g && i < 500; i++) {
+    if (g === who) return true;
+    g = s.guests[s.nicks[g.by]];
+  }
+  return false;
+}
+
 /*
  * Handle one API call against state s.
  * Returns { status, body, event?: [type, data], cheer?: true, wipe?: true }.
@@ -158,19 +174,23 @@ export function handle(s, method, path, body, ctx) {
   /* ---- joining (called by the edge after it checked the QR token or passcode) ---- */
   if (path === "/api/join") {
     if (!ctx.internal) return err(403, "internal");
-    if (body.gid && s.guests[body.gid]) return ok({ gid: body.gid, existing: true });   // one count per device
+    const known = body.gid && s.guests[body.gid];
+    if (known) {                                                                        // one count per device
+      // Came in by the printed code or passcode, now scanning a friend: they join that friend's chain.
+      const friend = s.guests[body.ref];
+      if (!friend || known.by || upline(s, friend, known)) return ok({ gid: body.gid, existing: true });
+      known.by = friend.nick;
+      credit(s, friend, known.nick);
+      return game({ gid: body.gid, existing: true });
+    }
+    if (body.ref === "print" && !(s.door > Date.now())) return err(403, "closed");
     if (!ctx.allow(ctx.ip, 1, 240, "join")) return err(429, "slow down");
     const gid = newId(), nick = nickname(s), ref = typeof body.ref === "string" ? body.ref : "";
     const parent = s.guests[ref];
     s.guests[gid] = { nick, team: smallestTeam(s), by: parent ? parent.nick : (ref === "tv" ? "the TV" : ""), at: Date.now(), baubles: 0, hung: 0, invites: 0 };
     s.nicks[nick] = gid;
     s.spark.joins++;
-    if (parent) {
-      parent.invites++;
-      if (parent.invites <= MAX_INVITE_BAUBLES) parent.baubles++;
-      s.chain.unshift({ from: parent.nick, to: nick, at: Date.now() });
-      s.chain.length = Math.min(s.chain.length, 40);
-    }
+    if (parent) credit(s, parent, nick);
     return game({ gid, nick, existing: false });
   }
 
@@ -351,6 +371,11 @@ export function handle(s, method, path, body, ctx) {
       if (body.kind === "bauble") { delete s.tree[body.spot | 0]; return game(); }
       s.requests = s.requests.filter((x) => x.id !== body.id);
       return changed("requests", { requests: s.requests });
+    }
+    if (path === "/api/host/door") { // switch the printed code on for a few minutes, or off; no minutes = just ask
+      if (body.minutes !== undefined) s.door = (body.minutes | 0) > 0 ? Date.now() + Math.min(60, body.minutes | 0) * 60000 : 0;
+      const b = { ok: true, left: Math.max(0, s.door - Date.now()) };
+      return body.minutes !== undefined ? game(b) : ok(b);
     }
     if (path === "/api/host/wipe") return ok({ ok: true }, { wipe: true });
     if (path === "/api/host/teams") {

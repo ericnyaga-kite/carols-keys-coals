@@ -461,7 +461,7 @@ if (hm) {
     function (e) { if (isNetErr(e)) { store.set("ckc-host", k); showHost(); } else { hostKey = ""; toast("That host link didn’t work."); } });
 }
 function isHost() { return !!hostKey && !!store.get("ckc-host"); }
-function showHost() { $("host").hidden = !isHost(); renderWall(); renderNotes(); renderHostGames(); }
+function showHost() { $("host").hidden = !isHost(); renderWall(); renderNotes(); renderHostGames(); if (isHost()) loadDoor(); }
 function hostAct(path, body) { return post(path, body, true).catch(function (e) { toast(e.status === 403 ? "Host key not accepted." : "Couldn’t reach the server."); }); }
 function setNow(v) {
   v = Math.max(-1, Math.min(N, v));
@@ -474,6 +474,23 @@ function setNow(v) {
 $("next").addEventListener("click", function () { setNow(S.now + 1); });
 $("prev").addEventListener("click", function () { setNow(S.now - 1); });
 $("reset").addEventListener("click", function () { setNow(-1); });
+/* the printed code: on for a short while, then people come in by a friend's spark */
+var doorUntil = 0;
+function renderDoor() {
+  var left = doorUntil - Date.now();
+  $("doorNote").textContent = left > 0 ? "On: switches itself off in " + Math.ceil(left / 60000) + " min." : "Off: new people join from a friend’s phone.";
+}
+function door(body) { return post("/api/host/door", body, true).then(function (j) { doorUntil = Date.now() + j.left; renderDoor(); }, function (e) { $("doorNote").textContent = e.status === 403 ? "Host key not accepted." : "Couldn’t reach the server."; }); }
+var printDrawn = false;
+function loadDoor() {
+  door({});
+  if (printDrawn) return;
+  fetch("/api/printlink", { headers: { "X-Host-Key": hostKey }, credentials: "same-origin" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function (j) { printDrawn = true; drawQr($("printQr"), j.url); }).catch(function () {});
+}
+$("doorOpen").addEventListener("click", function () { door({ minutes: 15 }); });
+$("doorClose").addEventListener("click", function () { door({ minutes: 0 }); });
+setInterval(function () { if (isHost() && doorUntil) renderDoor(); }, 10000);
 $("hostOff").addEventListener("click", function () { store.del("ckc-host"); hostKey = ""; showHost(); toast("Host mode is off on this phone."); });
 var wipeArmed = false;
 $("hostWipe").addEventListener("click", function () {

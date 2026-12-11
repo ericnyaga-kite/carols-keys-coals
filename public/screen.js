@@ -134,24 +134,6 @@
     });
   });
 
-  /* ---------- join QR (credits nobody: the TV is the root of the spark) ---------- */
-  var qrExp = 0, qrSkew = 0, qrT = null;
-  function drawQr(url) {
-    var q = qrcode(0, "M"); q.addData(url); q.make();
-    var n = q.getModuleCount(), mg = 2, d = "";
-    for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (q.isDark(r, c)) d += "M" + (c + mg) + " " + (r + mg) + "h1v1h-1z";
-    $("tvQr").innerHTML = '<svg viewBox="0 0 ' + (n + 2 * mg) + " " + (n + 2 * mg) + '" shape-rendering="crispEdges" role="img" aria-label="Scan to join"><rect width="100%" height="100%" fill="#fff"/><path d="' + d + '" fill="#1b1712"/></svg>';
-  }
-  function refreshQr() {
-    clearTimeout(qrT);
-    fetch("/api/qr", { headers: { "X-Host-Key": KEY }, credentials: "same-origin" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) {
-      qrSkew = j.now - Date.now(); qrExp = j.expires; drawQr(j.url);
-      qrT = setTimeout(refreshQr, Math.max(2000, qrExp - (Date.now() + qrSkew) + 300));
-    }).catch(function () { qrT = setTimeout(refreshQr, 5000); });
-  }
-  setInterval(function () { if (qrExp) $("tvQrBar").style.width = (Math.max(0, qrExp - (Date.now() + qrSkew)) / 45000 * 100).toFixed(1) + "%"; }, 500);
-  refreshQr();
-
   /* ---------- live ---------- */
   function applyGame(d) { ["teams", "moment", "quest", "tree", "spark", "chain", "leaders", "guests", "star"].forEach(function (k) { if (d[k] !== undefined) S[k] = d[k]; }); }
   function all() { renderNow(); renderTree(); renderBoards(); renderMoment(); checkStar(); }
@@ -174,5 +156,4 @@
   function stopPoll() { clearInterval(poll); poll = null; }
   renderNow();
   load().catch(function () {}).then(connect);
-  document.addEventListener("visibilitychange", function () { if (!document.hidden) refreshQr(); });
 })();

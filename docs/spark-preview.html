@@ -1,0 +1,125 @@
+<title>Spark Family Slides</title>
+<style>
+:root{color-scheme:light;--paper:#F8F1E0;--card:#FFFAEE;--ink:#2B2118;--muted:#5E5242;--red:#7E1717;--green:#1F4D36;--gold:#B8872B;--gold-text:#7A5710;--line:#DCCBA0;
+--serif:Georgia,"Iowan Old Style","Palatino Linotype",Palatino,"Times New Roman",serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans)}
+.wrap{max-width:1100px;margin:0 auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-family:var(--serif);color:var(--red);margin:0 0 4px;font-size:28px}
+h2{font-family:var(--serif);color:var(--green);margin:28px 0 6px;font-size:22px}
+p{margin:0 0 12px;line-height:1.45;color:var(--muted)}
+.tv{border:6px solid var(--ink);border-radius:12px;overflow:hidden;background:#FFFDF6}
+.tv svg{display:block;width:100%;height:auto}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+button{font:700 15px var(--sans);min-height:44px;padding:8px 14px;border-radius:10px;border:2px solid var(--green);background:var(--card);color:var(--green);cursor:pointer}
+button[aria-pressed="true"]{background:var(--green);color:#FFF6DC}
+.phone{max-width:340px;border:6px solid var(--ink);border-radius:30px;background:var(--paper);overflow:hidden}
+.ph-top{background:var(--green);color:#FFF6DC;font-family:var(--serif);font-weight:700;padding:14px 18px;border-bottom:3px solid var(--gold)}
+.ph-card{margin:14px;background:var(--card);border:2px solid var(--gold);border-radius:12px;padding:16px;text-align:center}
+.ph-card h3{font-family:var(--serif);color:var(--red);margin:4px 0;font-size:26px}
+.ph-card p{margin:0 0 6px}
+.reach{font-family:var(--serif);font-size:44px;font-weight:700;color:var(--green);line-height:1}
+.mini{display:flex;justify-content:center;gap:14px;margin:10px 0;flex-wrap:wrap}
+.mini div{font-size:13px;font-weight:700;color:var(--ink)}
+.mini svg{display:block;margin:0 auto}
+@media (prefers-reduced-motion:reduce){.flick{animation:none!important}}
+.flick{animation:flick 1.8s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes flick{0%,100%{transform:scale(1,1)}40%{transform:scale(.95,1.07)}70%{transform:scale(1.03,.96)}}
+</style>
+<div class="wrap">
+  <h1>The Spark Family on the TV</h1>
+  <p>A preview with made-up nicknames. The TV changes slide by itself; tap a button to jump. On a phone, turn it sideways for a bigger TV.</p>
+  <div class="tv"><svg id="tv" viewBox="0 0 1600 900" role="img" aria-label="Preview of the television slides"></svg></div>
+  <div class="bar" id="bar"></div>
+  <h2>What each person sees on their phone</h2>
+  <p>On the Tree tab, here for Jolly Fox.</p>
+  <div class="phone">
+    <div class="ph-top">Your spark</div>
+    <div class="ph-card">
+      <svg width="70" height="90" viewBox="-35 -80 70 90" id="meFlame" aria-hidden="true"></svg>
+      <h3>You’re a Candle</h3>
+      <p><b>Frosty Otter</b> lit you.</p>
+    </div>
+    <div class="ph-card">
+      <p>You lit</p>
+      <div class="mini" id="kids"></div>
+      <div class="reach">3</div>
+      <p>phones your spark has reached</p>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+var NS="http://www.w3.org/2000/svg";
+var GEN=[null,{n:"First Spark",c:"#F2B431",s:.8},{n:"Candle",c:"#EE8A1F",s:.9},{n:"Lantern",c:"#D95A1B",s:1},{n:"Bonfire",c:"#B8331C",s:1.15},{n:"Star",c:"#7E1717",s:1.25}];
+// [name, who lit them] in the order they joined
+var JOIN=[["Frosty Otter",""],["Golden Robin",""],["Jolly Fox","Frosty Otter"],["Merry Owl","Frosty Otter"],["Minty Bell","Golden Robin"],["Snowy Penguin",""],["Cosy Elf","Jolly Fox"],["Twinkly Hedgehog","Merry Owl"],["Toasty Badger","Snowy Penguin"],["Starry Mitten","Merry Owl"],["Cheery Cocoa","Minty Bell"],["Bouncy Pinecone","Cosy Elf"],["Gingery Lantern","Jolly Fox"],["Sparkly Squirrel","Twinkly Hedgehog"],["Fuzzy Cracker",""],["Sleepy Candle","Bouncy Pinecone"]];
+var N={},roots=[];
+JOIN.forEach(function(j){var p=N[j[1]];var n={name:j[0],p:p||null,kids:[],g:p?p.g+1:1};N[j[0]]=n;(p?p.kids:roots).push(n);});
+var leaves=0;(function lay(list){list.forEach(function(n){if(!n.kids.length){n.u=leaves++;}else{lay(n.kids);n.u=(n.kids[0].u+n.kids[n.kids.length-1].u)/2;}});})(roots);
+Object.keys(N).forEach(function(k){var n=N[k];n.x=330+n.u*(1200/Math.max(1,leaves-1));n.y=812-(n.g-1)*127;});
+function el(p,t,a,txt){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;if(p)p.appendChild(e);return e;}
+function T(p,x,y,s,size,fill,opt){var a={x:x,y:y,"font-size":size,fill:fill,"text-anchor":"middle","font-family":"system-ui,sans-serif","font-weight":700};for(var k in opt||{})a[k]=opt[k];return el(p,"text",a,s);}
+var SERIF={"font-family":"Georgia,serif"};
+function flame(p,x,y,g,scale){var G=GEN[Math.min(g,5)],s=(scale||1)*G.s*.88;
+  var o=el(p,"g",{transform:"translate("+x+" "+y+") scale("+s+")"}),f=el(o,"g",{"class":"flick",style:"animation-delay:-"+((x%17)/10)+"s"});
+  el(f,"circle",{cx:0,cy:-24,r:40,fill:G.c,opacity:.16});
+  el(f,"path",{d:"M0 -70C8 -48 28 -40 28 -18C28 0 15 10 0 10C-15 10 -28 0 -28 -18C-28 -34 -14 -40 -12 -54C-4 -48 -2 -42 -2 -36C4 -46 4 -58 0 -70Z",fill:G.c});
+  el(f,"path",{d:"M0 -34C6 -22 13 -17 13 -7C13 2 7 7 0 7C-7 7 -13 2 -13 -7C-13 -17 -4 -22 0 -34Z",fill:"#FFE9A6"});
+  if(g>=5){el(f,"path",{d:"M0 -104l6 15h16l-13 10 5 16-14-10-14 10 5-16-13-10h16z",fill:"#B8872B"});}
+  return o;}
+function name(p,n,dy){var a=n.name.split(" "),h={"paint-order":"stroke",stroke:"#FFFAEE","stroke-width":8,"stroke-linejoin":"round"};T(p,n.x,n.y+dy,a[0],22,"#2B2118",h);T(p,n.x,n.y+dy+23,a[1],22,"#2B2118",h);}
+function curve(a,b){var m=(a.y+b.y)/2-34;return"M"+a.x+" "+(a.y-34)+"C"+a.x+" "+m+" "+b.x+" "+m+" "+b.x+" "+(b.y-34);}
+function frame(svg,kicker,title){el(svg,"rect",{x:0,y:0,width:1600,height:900,fill:"#FFFAEE"});
+  T(svg,60,62,kicker.toUpperCase(),24,"#7A5710",{"text-anchor":"start","letter-spacing":4});
+  T(svg,60,122,title,56,"#7E1717",{"text-anchor":"start","font-family":"Georgia,serif"});
+  el(svg,"line",{x1:60,y1:148,x2:1540,y2:148,stroke:"#B8872B","stroke-width":3});}
+function rows(svg){for(var g=1;g<=5;g++){var y=812-(g-1)*127;el(svg,"line",{x1:250,y1:y+10,x2:1550,y2:y+10,stroke:"#DCCBA0","stroke-width":2,"stroke-dasharray":"4 10"});
+  flame(svg,80,y+4,g,.55);T(svg,112,y,GEN[g].n,27,"#1F4D36",{"text-anchor":"start","font-family":"Georgia,serif"});}}
+var timers=[],raf=0,still=matchMedia("(prefers-reduced-motion:reduce)").matches;
+function later(f,ms){timers.push(setTimeout(f,ms));}
+function spark(layer,path,done){var d=el(layer,"circle",{r:11,fill:"#FFD34D",stroke:"#B8331C","stroke-width":3}),L=path.getTotalLength(),t0=null;
+  function step(t){if(!d.isConnected)return;if(!t0)t0=t;var k=Math.min(1,(t-t0)/450),pt=path.getPointAtLength(L*k);d.setAttribute("cx",pt.x);d.setAttribute("cy",pt.y);path.setAttribute("stroke-dasharray",L*k+" "+L);if(k<1)requestAnimationFrame(step);else{d.remove();done();}}
+  requestAnimationFrame(step);}
+
+function sTree(svg){frame(svg,"Light the Spark","Our tree, as it is today");
+  el(svg,"image",{href:"SHOT",x:208,y:172,width:1184,height:666,preserveAspectRatio:"xMidYMid meet"});
+  T(svg,800,876,"The tree stays as the first slide.",26,"#5E5242");}
+function sFamily(svg){frame(svg,"Pass the spark","Our spark family");rows(svg);
+  var lines=el(svg,"g",{}),nodes=el(svg,"g",{});
+  var count=T(svg,1540,122,"0 sparks",44,"#1F4D36",{"text-anchor":"end","font-family":"Georgia,serif"});
+  var i=0;
+  function next(){if(i>=JOIN.length)return;var n=N[JOIN[i++][0]];
+    function pop(){flame(nodes,n.x,n.y-14,n.g);name(nodes,n,14);count.textContent=i+(i===1?" spark":" sparks");later(next,260);}
+    if(n.p){var path=el(lines,"path",{d:curve(n.p,n),fill:"none",stroke:"#B8872B","stroke-width":5,"stroke-linecap":"round"});if(still){pop();}else{path.setAttribute("stroke-dasharray","0 9999");spark(nodes,path,pop);}}else pop();}
+  if(still){while(i<JOIN.length){var n=N[JOIN[i++][0]];if(n.p)el(lines,"path",{d:curve(n.p,n),fill:"none",stroke:"#B8872B","stroke-width":5});flame(nodes,n.x,n.y-14,n.g);name(nodes,n,14);}count.textContent=JOIN.length+" sparks";}else next();}
+function sCheer(svg){frame(svg,"A new generation","Our first Lantern!");
+  var xs=[330,800,1270],who=["Frosty Otter","Jolly Fox","Cosy Elf"];
+  for(var i=0;i<2;i++){el(svg,"line",{x1:xs[i]+110,y1:470,x2:xs[i+1]-120,y2:470,stroke:"#B8872B","stroke-width":8,"stroke-dasharray":"4 22","stroke-linecap":"round"});}
+  who.forEach(function(w,i){var big=i===2?2.7:1.8;flame(svg,xs[i],540,i+1,big);T(svg,xs[i],630,w,44,"#2B2118",SERIF);T(svg,xs[i],676,GEN[i+1].n,28,"#7A5710");});
+  T(svg,800,790,"Cosy Elf’s spark has travelled from phone to phone to phone.",38,"#1F4D36",SERIF);
+  for(var k=0;k<46;k++){var c=el(svg,"circle",{cx:(k*397)%1500+50,cy:180+(k*211)%170,r:5+k%4,fill:["#F2B431","#B8331C","#1F4D36","#B8872B"][k%4]});if(!still)el(c,"animate",{attributeName:"opacity",values:"0;1;0",dur:(1.4+(k%5)/4)+"s",begin:(k%9)/6+"s",repeatCount:"indefinite"});}}
+function sAwards(svg){frame(svg,"Spark awards","Longest chain and biggest family");rows(svg);
+  var deep=null;Object.keys(N).forEach(function(k){if(!deep||N[k].g>deep.g)deep=N[k];});
+  var chain={},c=deep;while(c){chain[c.name]=1;c=c.p;}
+  function size(n){return n.kids.reduce(function(a,k){return a+1+size(k);},0);}
+  var big=roots.slice().sort(function(a,b){return size(b)-size(a);})[0],fam={};(function m(n){fam[n.name]=1;n.kids.forEach(m);})(big);
+  Object.keys(N).forEach(function(k){var n=N[k];if(n.p){el(svg,"path",{d:curve(n.p,n),fill:"none",stroke:chain[k]?"#7E1717":fam[k]?"#B8872B":"#DCCBA0","stroke-width":chain[k]?10:5,"stroke-linecap":"round"});}});
+  Object.keys(N).forEach(function(k){var n=N[k],o=el(svg,"g",{opacity:chain[k]||fam[k]?1:.28});flame(o,n.x,n.y-14,n.g);name(o,n,14);});
+  el(svg,"rect",{x:1080,y:166,width:470,height:150,rx:16,fill:"#FFFDF6",stroke:"#B8872B","stroke-width":3});
+  el(svg,"line",{x1:1108,y1:212,x2:1158,y2:212,stroke:"#7E1717","stroke-width":10,"stroke-linecap":"round"});
+  T(svg,1176,222,"Longest chain: "+deep.g+" people",28,"#2B2118",{"text-anchor":"start"});
+  el(svg,"line",{x1:1108,y1:266,x2:1158,y2:266,stroke:"#B8872B","stroke-width":10,"stroke-linecap":"round"});
+  T(svg,1176,264,big.name+"’s family",28,"#2B2118",{"text-anchor":"start"});
+  T(svg,1176,298,(size(big)+1)+" people",26,"#5E5242",{"text-anchor":"start"});}
+
+var SLIDES=[["The tree",sTree,6000],["Spark family",sFamily,17000],["New generation",sCheer,8000],["Awards",sAwards,10000]];
+var svg=document.getElementById("tv"),bar=document.getElementById("bar"),cur=0,auto=true,nextT=0,btns=[];
+function show(i){cur=i;timers.forEach(clearTimeout);timers=[];clearTimeout(nextT);while(svg.firstChild)svg.firstChild.remove();SLIDES[i][1](svg);
+  btns.forEach(function(b,k){b.setAttribute("aria-pressed",k===i);});if(auto)nextT=setTimeout(function(){show((cur+1)%SLIDES.length);},SLIDES[i][2]);}
+SLIDES.forEach(function(s,i){var b=document.createElement("button");b.type="button";b.textContent=(i+1)+". "+s[0];b.onclick=function(){show(i);};bar.appendChild(b);btns.push(b);});
+var pz=document.createElement("button");pz.type="button";pz.textContent="Pause";pz.onclick=function(){auto=!auto;pz.textContent=auto?"Pause":"Play";if(auto)show(cur);else clearTimeout(nextT);};bar.appendChild(pz);
+flame(document.getElementById("meFlame"),0,0,2,1);
+var kids=document.getElementById("kids");N["Jolly Fox"].kids.forEach(function(k){var d=document.createElement("div"),s=el(null,"svg",{width:60,height:76,viewBox:"-35 -80 70 90","aria-hidden":"true"});flame(s,0,0,k.g,.85);d.appendChild(s);d.appendChild(document.createTextNode(k.name));kids.appendChild(d);});
+show(1);
+})();
+</script>

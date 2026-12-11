@@ -16,8 +16,8 @@ Deploy main to Cloudflare Workers from this computer. Check with Eric before eac
    - TV, opened once in the TV browser: `https://<address>/screen.html#code=<passcode>&host=<HOST_KEY>`
    - Host phone (keep private): `https://<address>/#code=<passcode>&host=<HOST_KEY>`
    - Tablets: `https://<address>/games/index.html#code=<passcode>&host=<HOST_KEY>`
-   - Guests: scan the TV's QR, or open `https://<address>/` and type the passcode
-8. Check: `curl -s -o /dev/null -w "%{http_code}" https://<address>/` returns 200 and shows the passcode page, and the TV link shows the tree and a join QR.
+   - Guests: scan the printed code (while the host has it switched on) or a friend's code, or open `https://<address>/` and type the passcode
+8. Check: `curl -s -o /dev/null -w "%{http_code}" https://<address>/` returns 200 and shows the passcode page, and the TV link shows the tree.
 
 **Redeploying later:** `git pull` on main, then `npx wrangler deploy`. The secrets stay set. Keep the `name` change in `wrangler.toml` local (don't commit it), or the address will be in the repo.
 **On the day:** live data wipes at midnight Nairobi time. If something goes wrong, `node server.js` on a laptop on the home Wi-Fi is the fallback (see README).

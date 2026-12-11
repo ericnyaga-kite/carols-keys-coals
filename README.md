@@ -10,7 +10,8 @@ A TV in the room shows a Christmas tree that lights up as the family joins in, a
 phones drive it. Nothing rates the young performers: applause is one shared room total, and the
 leaderboard shows guests and teams only.
 
-- **Scan to join.** The TV shows a join QR. Scanning it opens the app, gives the phone a random
+- **Scan to join.** The host switches the printed code on for a few minutes (Now tab, host controls);
+  after that people join from a friend's phone. Scanning opens the app, gives the phone a random
   festive nickname (no typed names) and a team (the smallest team, so teams stay even), then shows
   Add to Home Screen steps matched to the phone (iPhone: Safari Share, Add to Home Screen; Android:
   the install button or Chrome's menu).
@@ -76,7 +77,7 @@ Everything used is on Cloudflare's free plan (Workers, static assets, SQLite-bac
 
 - **TV:** open `https://<address>/screen.html#code=<passcode>&host=<HOST_KEY>` once in the TV's browser (or a laptop on HDMI).
   It remembers itself after that. Tap *Turn on the chimes* once for sound. The TV is not counted as a guest.
-- **Guests:** scan the code on the TV or on any guest's phone. Typing `https://<address>/` and the passcode also works.
+- **Guests:** scan the printed code while the host has it on, or the code on any guest's phone. Typing `https://<address>/` and the passcode also works.
 - **Hosts (keep private):** `https://<address>/#code=<passcode>&host=<HOST_KEY>` on each host phone. It turns on
   *Host controls* on the Now tab: move *Playing now*, ask Name That Tune, team points, the star lucky draw,
   mark requests sung, remove a request, note or bauble, and *Wipe everything*. *Leave host mode* turns it off.
