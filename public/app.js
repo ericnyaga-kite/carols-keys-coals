@@ -872,6 +872,17 @@ function safeToReload() {
   for (var i = 0; i < f.length; i++) if (f[i].value && f[i].id !== "familyName" && f[i].id !== "stickerN") return false;
   return true;
 }
+var pill = null;
+function showUpdatePill() {
+  if (pill) return;
+  pill = document.createElement("button"); pill.type = "button"; pill.className = "updpill";
+  pill.setAttribute("aria-label", "An update is ready. Tap to apply it.");
+  pill.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5l1.2 3.3 3.3 1.2-3.3 1.2L8 10.5 6.8 7.2 3.5 6 6.8 4.8z"/></svg>';
+  pill.appendChild(document.createTextNode("Update ready"));
+  pill.addEventListener("click", function () { applyUpdate(true); });
+  document.body.appendChild(pill);
+  requestAnimationFrame(function () { pill.classList.add("in"); });
+}
 function applyUpdate(force) {
   if (!updateReady || (!force && !safeToReload())) return;
   updateReady = false;
@@ -886,7 +897,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
   navigator.serviceWorker.addEventListener("controllerchange", function () {
     if (!hadSW) { hadSW = true; return; } // first install, not an update
     updateReady = true;
-    if (document.hidden) applyUpdate(false);
+    if (document.hidden) applyUpdate(false); else showUpdatePill();
   });
   window.addEventListener("load", function () {
     navigator.serviceWorker.register("/sw.js").then(function (reg) {

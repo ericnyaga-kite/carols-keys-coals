@@ -491,3 +491,11 @@ body{padding-bottom:calc(var(--tabh) + env(safe-area-inset-bottom,0px) + 2.2rem)
 .tabs a[aria-current="page"] .glint{z-index:2}
 .tabs a[aria-current="page"] .fl{top:-.55rem;height:.7rem;left:-.35rem;right:-.35rem}
 .tabs a[aria-current="page"] .tic::before{top:-.36rem}
+/* "Update ready": small, out of the way under the ribbon; tap to apply */
+.updpill{position:fixed;z-index:45;right:max(18px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 4.1rem);
+  display:inline-flex;align-items:center;gap:.35rem;min-height:36px;padding:.3rem .8rem .3rem .6rem;border-radius:99px;
+  border:1.5px solid var(--gold);background:var(--card);color:var(--green);font-size:.8rem;font-weight:700;
+  box-shadow:0 3px 10px rgba(43,33,24,.15);opacity:0;transform:translateY(-6px);transition:opacity .35s,transform .35s}
+.updpill.in{opacity:1;transform:none}
+.updpill svg{width:14px;height:14px;fill:#D4A23A}
+@media (prefers-reduced-motion:reduce){.updpill{transition:none}}
