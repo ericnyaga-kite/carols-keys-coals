@@ -15,7 +15,7 @@
   function ico(kind, px, team) { return CKCTree.icon(kind, px, team); }
   function setBtn(b, kind, text) { b.textContent = ""; b.appendChild(ico(kind, 18)); b.appendChild(document.createTextNode(text)); }
   setBtn($("soundBtn"), "bell", "Turn on the chimes"); setBtn($("starBtn"), "star", "Star draw");
-  var tree = CKCTree.create($("tvTree"), { id: "tv", names: true, sound: false });
+  var tree = CKCTree.create($("tvTree"), { id: "tv", names: true, callouts: true, sound: false });
   var first = true;
 
   /* ---------- sound needs one tap on most TV browsers ---------- */
@@ -36,7 +36,7 @@
   /* ---------- the tree ---------- */
   function renderTree() {
     tree.setTree(S.tree, first);
-    var n = CKCTree.lights(S); tree.setLights(n); tree.setStar(!!S.star && !starHold);
+    var n = CKCTree.lights(S); tree.setLights(n); tree.setStar(!!S.star && !starHold, first);
     $("lightFill").style.width = (n / CKCTree.BULBS * 100).toFixed(1) + "%";
     var baubles = Object.keys(S.tree || {}).length;
     $("lightTxt").textContent = n >= CKCTree.BULBS ? "Every light is on!  " + baubles + " baubles hung" : n + " of " + CKCTree.BULBS + " lights on · " + baubles + (baubles === 1 ? " bauble" : " baubles") + " hung";
@@ -203,12 +203,12 @@
 
   /* ---------- live ---------- */
   function applyGame(d) { ["teams", "moment", "quest", "tree", "spark", "chain", "leaders", "guests", "star", "family"].forEach(function (k) { if (d[k] !== undefined) S[k] = d[k]; }); }
-  function all() { renderNow(); renderTree(); renderBoards(); renderMoment(); checkStar(); checkGen(); slidesGate(); }
+  function all() { renderNow(); checkStar(); renderTree(); renderBoards(); renderMoment(); checkGen(); slidesGate(); }
   function apply(type, d) {
     if (type === "state" || type === "reset") { S.now = d.now; S.cheers = d.cheers || 0; applyGame(d); if (type === "reset") { first = true; tree.setTree({}, true); starAt = null; celebrated = 1; } all(); return; }
     if (type === "now") { S.now = d.now; renderNow(); }
     if (type === "cheers") { var up = d.cheers > S.cheers; S.cheers = d.cheers; renderCheers(); if (up) tree.twinkle(); renderTree(); }
-    if (type === "game" || type === "hang" || type === "zone") { applyGame(d); renderTree(); renderBoards(); renderMoment(); checkStar(); checkGen(); }
+    if (type === "game" || type === "hang" || type === "zone") { applyGame(d); checkStar(); renderTree(); renderBoards(); renderMoment(); checkGen(); }
   }
   var es = null, poll = null;
   function connect() {
@@ -221,6 +221,7 @@
   function load() { return fetch("/api/state", { credentials: "same-origin" }).then(function (r) { if (r.status === 401) { location.reload(); throw 0; } return r.json(); }).then(function (d) { apply("state", d); }); }
   function startPoll() { if (!poll) poll = setInterval(function () { load().catch(function () {}); }, 4000); }
   function stopPoll() { clearInterval(poll); poll = null; }
+  window.CKCTV = { tree: tree, setSlide: function (n, p) { if (p) slide.pending = p; setSlide(n, true); }, S: S }; // for the screenshot checks
   renderNow();
   setSlide("tree");
   load().catch(function () {}).then(connect);
