@@ -84,6 +84,15 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   check(!/gate/.test(c.url()), "a phone already in stays in after switch-off");
   await a.click('a[data-tab="tree"]'); // back to where the next steps expect the iPhone
 
+  /* the spark family: the room names who lit whom, the TV and the phone card show it */
+  const fam = (await a.evaluate(() => fetch("/api/state").then((r) => r.json()))).family;
+  check(fam.some((f) => f[0] === nickB && f[1] === nickA) && fam.every((f) => f.length === 2), "the room lists who lit whom (nicknames only)");
+  await a.waitForFunction(() => !document.getElementById("sparkCard").hidden, null, { timeout: 8000 });
+  check(/First Spark/.test(await a.textContent("#spGen")) && +(await a.textContent("#spReach")) >= 1, "the phone card says your generation and how many phones your spark reached");
+  await tv.evaluate(() => CKCTV.setSlide("family"));
+  await tv.waitForSelector("#sparkSvg .sp-catch", { timeout: 8000 }).then(() => check(true, "the TV spark-family slide draws people as they catch the spark"), () => check(false, "TV spark-family slide"));
+  await tv.evaluate(() => CKCTV.setSlide("tree"));
+
   /* one shared cheer total */
   for (let i = 0; i < 20; i++) await b.click("#cheerBtn");
   await tv.waitForFunction(() => /20 cheers/.test(document.getElementById("tvCheers").textContent), null, { timeout: 8000 }).then(() => check(true, "20 cheers from a phone reach the TV as one room total"), () => check(false, "cheers reach the TV"));
@@ -177,6 +186,7 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   const t1 = await H("/api/host/tags", { set: { "E2801160600002": 7, "E2801160600003": 150 } });
   const t2 = await H("/api/host/tags", {});
   check(t1.tags.E2801160600002 === 7 && t2.tags.E2801160600003 === 150, "tablets share one sticker-roll map");
+  require("./layout.cjs")(check); // spark-family layout, 1 to 60 people
   check(errs.length === 0, "no page errors" + (errs.length ? ": " + errs.join(" | ") : ""));
   await browser.close();
   console.log(fails ? fails + " check(s) failed" : "All checks passed");

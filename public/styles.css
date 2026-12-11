@@ -299,7 +299,7 @@ body{padding-bottom:calc(5.2rem + env(safe-area-inset-bottom,0px))}
 /* a cheer adds a sparkle halo; the bulbs themselves keep their own rhythm, so nothing jumps */
 .bulbs-glow,.glow{transform-box:fill-box;transform-origin:center;pointer-events:none}
 svg.sparkling .glow.on{animation:spk 1s ease-out infinite}
-@keyframes spk{0%{opacity:.95;transform:scale(.7)}100%{opacity:0;transform:scale(3.4)}}
+@keyframes spk{0%{opacity:.95;transform:scale(.7)}100%{opacity:0;transform:scale(5.2)}}
 @keyframes tw{0%,100%{opacity:1}50%{opacity:.55}}
 .tag{opacity:0;transition:opacity .4s}
 .tag.on{opacity:1}

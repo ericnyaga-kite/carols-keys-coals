@@ -108,12 +108,12 @@
       [1318.5, 1975.5, 2637].forEach(function (f, k) { var o = ac.createOscillator(), g = ac.createGain(); o.type = "sine"; o.frequency.value = f; g.gain.setValueAtTime(.0001, t + k * .05); g.gain.exponentialRampToValueAtTime(.12 / (k + 1), t + k * .05 + .01); g.gain.exponentialRampToValueAtTime(.0001, t + k * .05 + 1.1); o.connect(g); g.connect(ac.destination); o.start(t + k * .05); o.stop(t + k * .05 + 1.2); });
     } catch (e) {}
   }
-  function spring(u) { return u >= 1 ? 1 : 1 - Math.exp(-6.5 * u) * Math.cos(7.5 * u); }
+  function spring(u) { return u >= 1 ? 1 : 1 - Math.exp(-4.6 * u) * Math.cos(6 * u); }
   function frame(now) {
     for (var i = 0; i < live.length; i++) {
       var r = live[i], t = (now - r.t0) / 1000, dx = 0, dy = 0, sc = 1, ang = 0, T0 = .75;
       if (r.from) {
-        T0 = .55; var u = Math.min(1, t / T0), e = spring(u);
+        T0 = .75; var u = Math.min(1, t / T0), e = spring(u);
         dx = r.from.x * (1 - e); dy = r.from.y * (1 - e); sc = 1 + ((r.from.scale || 1) - 1) * (1 - e);
         ang = t < T0 ? Math.sin(t * 11) * 5 * (1 - u) : 0;
       } else if (t < T0) { dy = -(1 - easeOut(t / T0)) * Math.min(260, r.y + 40); ang = Math.sin(t * 9) * 4 * (1 - t / T0); }
@@ -132,7 +132,7 @@
       var tr = trees[j], sf = tr.starFall;
       if (!sf || sf.done) continue;
       var st = (now - sf.t0) / 1000, D = 1.5;
-      if (st >= D) { sf.done = true; sf.g.removeAttribute("transform"); sf.g.style.opacity = ""; burst(tr, 200, 52, 22, 56); if (tr.opts.sound) chime(); continue; }
+      if (st >= D) { sf.done = true; sf.g.removeAttribute("transform"); sf.g.style.opacity = ""; burst(tr, 200, 52, 32, 84); if (tr.opts.sound) chime(); continue; }
       var q = st / D, fall = q < .78 ? easeOut(q / .78) : 1, bounce = q < .78 ? 0 : Math.sin((q - .78) / .22 * Math.PI) * 5;
       sf.g.style.opacity = Math.min(1, st / .25);
       sf.g.setAttribute("transform", "translate(0 " + (-170 * (1 - fall) - bounce).toFixed(1) + ") rotate(" + ((1 - fall) * -24).toFixed(1) + " 200 52)");
@@ -397,6 +397,10 @@
     else if (kind === "tree") { el("rect", { x: 10.4, y: 18.6, width: 3.2, height: 3.6, fill: "#7a4e2c" }, s); [[12, 2.2, 6.2, 9], [12, 6.2, 8, 13], [12, 10.4, 10, 19]].forEach(function (t) { el("path", { d: "M" + t[0] + " " + t[1] + "L" + (t[0] + t[2]) + " " + t[3] + "Q12 " + (t[3] + 1.6) + " " + (t[0] - t[2]) + " " + t[3] + "Z", fill: "#2f7351", stroke: "#1f4d36", "stroke-width": 1, "stroke-linejoin": "round" }, s); }); }
     else if (kind === "snowman") { el("circle", { cx: 12, cy: 17, r: 5.4, fill: "#fff", stroke: "#8aa0b8", "stroke-width": 1.2 }, s); el("circle", { cx: 12, cy: 8.8, r: 3.9, fill: "#fff", stroke: "#8aa0b8", "stroke-width": 1.2 }, s); el("rect", { x: 8.6, y: 2.6, width: 6.8, height: 2.8, rx: .8, fill: "#2B2118" }, s); el("rect", { x: 7.2, y: 5, width: 9.6, height: 1.2, rx: .6, fill: "#2B2118" }, s); el("path", { d: "M8.4 12.200h7.2", stroke: "#c8283d", "stroke-width": 1.8, "stroke-linecap": "round" }, s); el("circle", { cx: 10.7, cy: 8.6, r: .6, fill: "#2B2118" }, s); el("circle", { cx: 13.3, cy: 8.6, r: .6, fill: "#2B2118" }, s); el("path", { d: "M12 9.600l2.2.8-2.2.5Z", fill: "#d97706" }, s); }
     else if (kind === "reindeer") { el("path", { d: "M8.6 8C7 6.6 6 4.4 6.2 2.400M6.7 5.2 4.4 4.800M15.4 8C17 6.6 18 4.4 17.8 2.400M17.3 5.200l2.3-.4", stroke: "#7a4e2c", "stroke-width": 1.5, fill: "none", "stroke-linecap": "round" }, s); el("path", { d: "M7.6 8.600C7.6 7.8 9.4 7.4 12 7.400s4.4.4 4.4 1.200c0 3.8-1.6 8.2-4.4 12.400C9.2 16.8 7.6 12.4 7.6 8.600Z", fill: "#a8703c", stroke: "#7a4e2c", "stroke-width": 1, "stroke-linejoin": "round" }, s); el("circle", { cx: 10, cy: 11.4, r: .9, fill: "#2B2118" }, s); el("circle", { cx: 14, cy: 11.4, r: .9, fill: "#2B2118" }, s); el("circle", { cx: 12, cy: 19.2, r: 1.9, fill: "#c8283d" }, s); }
+    else if (kind === "piano") { el("rect", { x: 2.5, y: 5, width: 19, height: 14, rx: 2, fill: "#fffdf6", stroke: "#2B2118", "stroke-width": 1.4 }, s); [8.8, 15.2].forEach(function (x) { el("line", { x1: x, y1: 12, x2: x, y2: 19, stroke: "#2B2118", "stroke-width": 1 }, s); }); [6.4, 11.6, 14.2, 19].forEach(function (x) { el("rect", { x: x - 1.5, y: 5.7, width: 3, height: 7, rx: .6, fill: "#2B2118" }, s); }); }
+    else if (kind === "notes") { el("path", { d: "M9 17V5.5l10-2V15", stroke: "#1f4d36", "stroke-width": 1.6, fill: "none", "stroke-linejoin": "round" }, s); el("ellipse", { cx: 6.8, cy: 17.4, rx: 3, ry: 2.4, fill: "#1f4d36" }, s); el("ellipse", { cx: 16.8, cy: 15.4, rx: 3, ry: 2.4, fill: "#1f4d36" }, s); }
+    else if (kind === "dice") { el("rect", { x: 3.5, y: 3.5, width: 17, height: 17, rx: 3.4, fill: "#fffdf6", stroke: "#c8283d", "stroke-width": 1.6 }, s); [[8.4, 8.4], [15.6, 8.4], [12, 12], [8.4, 15.6], [15.6, 15.6]].forEach(function (p) { el("circle", { cx: p[0], cy: p[1], r: 1.4, fill: "#c8283d" }, s); }); }
+    else if (kind === "letter") { el("rect", { x: 2.5, y: 5, width: 19, height: 14, rx: 2, fill: "#fffdf6", stroke: "#7e1717", "stroke-width": 1.5 }, s); el("path", { d: "M3 6.5l9 7 9-7", stroke: "#7e1717", "stroke-width": 1.5, fill: "none", "stroke-linejoin": "round" }, s); }
     else if (kind === "cheer") { for (var i = 0; i < 8; i++) { var a = i * Math.PI / 4; el("path", { d: "M" + (12 + 5 * Math.cos(a)).toFixed(1) + " " + (12 + 5 * Math.sin(a)).toFixed(1) + "L" + (12 + 10 * Math.cos(a)).toFixed(1) + " " + (12 + 10 * Math.sin(a)).toFixed(1), stroke: i % 2 ? G : "#c8283d", "stroke-width": 2.2, "stroke-linecap": "round" }, s); } el("circle", { cx: 12, cy: 12, r: 3, fill: Y }, s); }
     else /* sparkle */ el("path", { d: "M12 1.600C12.8 8 16 11.2 22.4 12 16 12.8 12.8 16 12 22.4 11.2 16 8 12.8 1.6 12 8 11.2 11.2 8 12 1.600Z", fill: Y, stroke: G, "stroke-width": 1, "stroke-linejoin": "round" }, s);
     return s;

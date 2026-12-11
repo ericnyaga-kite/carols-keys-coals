@@ -314,6 +314,7 @@ function renderCheers() {
   $("cheerText").textContent = shownCheers ? "The room has cheered " + shownCheers.toLocaleString() + " times. Every cheer twinkles the TV tree." : "Every cheer twinkles the lights on the TV tree.";
 }
 
+(function () { var K = { now: "piano", tree: "tree", sing: "notes", play: "dice", more: "letter" }; [].forEach.call(document.querySelectorAll(".tabs a[data-tab] span"), function (sp) { var k = K[sp.parentNode.getAttribute("data-tab")]; if (k) { sp.textContent = ""; sp.appendChild(ico(k, 24)); } }); })();
 (function () { var b = $("cheerBtn"); b.textContent = ""; b.appendChild(ico("cheer", 26)); b.appendChild(document.createTextNode("Cheer")); })();
 
 /* ---------- the tree on the phone: hang your baubles ---------- */
@@ -370,7 +371,7 @@ function endDrag() {
   removeEventListener("pointermove", moveDrag); removeEventListener("pointercancel", cancelDrag); if (!drag) return;
   var d = drag, near = d.near; drag = null; myTree.highlight(-1);
   if (near >= 0) { d.gh.remove(); var g = document.querySelector("#tray .grab"); if (g) g.style.opacity = ""; hangFrom(near, d.x, d.y - 2, BAUBLE_PX); }
-  else springBack(d);
+  else { formMsg("hangMsg", "Drop it on a glowing spot."); springBack(d); }
 }
 function cancelDrag() { removeEventListener("pointermove", moveDrag); removeEventListener("pointerup", endDrag); if (!drag) return; var d = drag; drag = null; myTree.highlight(-1); springBack(d); }
 /* a drop that misses springs back to the tray instead of vanishing */
@@ -382,7 +383,7 @@ function springBack(d) {
   var a = d.gh.animate([
     { transform: "translate(" + (d.x - 36) + "px," + (d.y - 20) + "px) rotate(" + d.rot + "deg) scale(1)" },
     { transform: "translate(" + tx + "px," + ty + "px) rotate(0deg) scale(" + (r.width / 40 / BAUBLE_PX) + ")" }
-  ], { duration: 460, easing: "cubic-bezier(.34,1.45,.5,1)", fill: "forwards" });
+  ], { duration: 560, easing: "cubic-bezier(.34,1.45,.5,1)", fill: "forwards" });
   a.onfinish = done; a.oncancel = done;
   formMsg("hangMsg", "Drop it on a glowing spot.");
 }
