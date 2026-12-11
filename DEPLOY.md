@@ -1,6 +1,6 @@
 # Deploy Carols, Keys & Coals (for the Claude Code chat on Eric's computer)
 
-**Release to deploy: READY TO DEPLOY.** Branch `claude/release-12dec` at `569c3fb` (cache `ckc-v20`): one release for 12 Dec with the passcode page fix (host link shows only the host form), the frame and layout sweep, the full-screen song reader, deliberate sticker and card numbering, and a dress rehearsal of the whole day; plus everything in `f5e2fef` (tab redesign). Pass/fail with screenshots: https://claude.ai/artifact/Mf92uchxyJwDVnBEAWTsVP . All suites pass on `wrangler dev` and `server.js`, 11 Dec. Secrets PASSCODE and HOST_KEY are already live on the Worker; `npx wrangler deploy` keeps them, so do not re-enter them or add them to `[vars]`.
+**Release to deploy: READY TO DEPLOY.** Branch `claude/release-12dec` at `5af81e1` (cache `ckc-v21`): in-app camera with festive colour filters and Christmas frames, a private photo gallery, about 35 buttons and tabs renamed in plain words, "Now playing: Name · 1 of 7" in the top bar at every width, and the bottom bar tidied; plus everything in ckc-v20 (`569c3fb`). **New this time: create the photo bucket before deploying (step 4a).** Pass/fail with screenshots and the label list: https://claude.ai/artifact/96Vi8cuSkZmTqCm4raTWrD . All suites pass on `wrangler dev` and `server.js`, 11 Dec. Secrets PASSCODE and HOST_KEY are already live on the Worker; `npx wrangler deploy` keeps them, so do not re-enter them or add them to `[vars]`.
 
 Run from an up-to-date `main`. Hosting: Cloudflare Workers at an unlisted workers.dev address (agreed with Eric).
 Deploy main to Cloudflare Workers from this computer. Check with Eric before each step that changes anything.
@@ -9,6 +9,7 @@ Deploy main to Cloudflare Workers from this computer. Check with Eric before eac
 2. `npm install`
 3. In `wrangler.toml`, change `name = "ckc-recital-change-me"` to a fresh random name made on this computer, e.g. the output of `echo ckc-$(openssl rand -hex 4)`. This repo is public, so never commit that name: it is what keeps the address unlisted. Leave `EVENT_TZ = "Africa/Nairobi"`.
 4. `npx wrangler login` (Eric signs in to Cloudflare in the browser)
+4a. Once only: `npx wrangler r2 bucket create ckc-photos` (the private store for guests' photos; if it says the bucket already exists, carry on). If Cloudflare asks to turn on R2 for the account, Eric accepts it in the dashboard (the free allowance is 10 GB). Optional backstop: in the dashboard, R2 › ckc-photos › Settings › Object lifecycle rules, delete objects after 31 days.
 5. `npx wrangler deploy`. It prints `https://<name>.<subdomain>.workers.dev`.
 6. Straight away, set the secrets (the site is open until PASSCODE is set). Ask Eric for the family passcode, and don't print it in logs:
    - `printf '%s' 'THE PASSCODE' | npx wrangler secret put PASSCODE`
@@ -111,6 +112,40 @@ Each game page was driven with a pretend JasTap UHF reader (the same `window.Jas
 - No reader: every game has big on-screen buttons, and zones have a number pad.
 - No Wi-Fi: the games keep working on the tablet; cheers and quest progress send when it is back; zone surprises show on the tablet.
 - A tablet shows the passcode screen: sign in again with the passcode and Host sign in.
+
+## Camera and photo gallery (ckc-v21)
+Screenshots, the full label list and pass/fail: https://claude.ai/artifact/96Vi8cuSkZmTqCm4raTWrD
+
+| Suite | What | Node | Wrangler |
+|---|---|---|---|
+| `test/photos.cjs` (new) | 43 checks: camera and picker buttons, 6 colours and 5 frame choices each change the picture, Save to my phone, notice before the first upload (not pre-ticked), gallery, own and host delete, hosts-only view, zip download, video size cap, byte ranges, photos survive Wipe everything, Drive link wording | PASS | PASS (local R2) |
+| `test/frames.cjs` | 87 page states | PASS 87/87 | PASS 87/87 |
+| `test/rehearsal.cjs` | The whole day | PASS 12/12 | PASS 12/12 |
+| `test/smoke.cjs`, `workability.cjs`, `fit.cjs`, `games.cjs` | As before, with the new labels | PASS | PASS |
+
+What to create at deploy: the R2 bucket `ckc-photos` (step 4a). `wrangler.toml` already binds it as `PHOTOS` and sets `PHOTO_DAYS = "30"` and `PHOTO_VIEW = "guests"`. No new secrets. If the bucket is missing, `wrangler deploy` stops with an error; nothing else changes.
+
+How it works:
+- More › Photos: **Take a photo or video** opens the phone camera; **Add from my phone** picks one or several. Photos open in an editor with colours (Original, Warm glow, Candlelight, Frosty, Festive, Silent night) and frames (Gold card, Holly garland, Snowfall, Fairy lights), then **Save to my phone** (share sheet on phones, download elsewhere) or **Add to the gallery**. Colours are done pixel by pixel, not with `ctx.filter`, so iPhone Safari matches Android. There is no live camera preview, so `Permissions-Policy: camera=()` stays as it is.
+- Videos go up unfiltered, up to 50 MB (stopped on the phone with a plain message, and refused by the server). Photos up to 12 MB; 80 uploads per guest per day.
+- The gallery is stored in R2, not in the room, so the midnight wipe and Wipe everything leave it alone. Photos are deleted after `PHOTO_DAYS` days (checked whenever the gallery is opened; the lifecycle rule above is the backstop).
+- Signed-in guests see the gallery. Host tab › Photos switches it to **Hosts only** (guests then see just their own) and back, and has **Download all photos and videos (zip)**. To make hosts-only the starting setting, set `PHOTO_VIEW = "hosts"`.
+- The uploader can delete their own; the host phone can delete any (two taps).
+- Before the first upload: four lines (who sees it, children are in pictures, kept 30 days, you can delete yours) and an unticked "I understand".
+- Keeping photos for 30 days goes past the "nothing stored past the day" rule, so it is Eric's decision. One setting changes it: `PHOTO_DAYS = "day"` deletes at midnight; `PHOTO_DAYS = "0"` turns the gallery off and guests save to their own phones only.
+- The Google Drive link moved to the Sing tab and now reads "Open the programme and words sheet (Google Drive)". The folder holds the printed programme, the sing-along words and a photos subfolder. **The folder is set to "anyone with the link can edit"**; its owner should change that to "can view" (S10, still open).
+
+Labels renamed (more in the artifact): Now tab Players → Programme, The day → Schedule; Tree tab Tree → Hang baubles, Pass it on → Invite someone, Leaders → Team scores, Picture → Save the tree; Play Requests → Request a carol, Go → Enter code, Add → Add number, Add to the wall → Request it; More Notes → Write a note, Keepsakes → Read notes; Take a bow → Light up the players' names; Show → Show key; Lovely! → Close; host Send → Send to all phones and the TV, Clear → Take it down, Back → Previous player, Switch it off → Turn off the door code, Ask the phones → Send the question to phones, Reveal → Show the answer, Sung → Mark as sung; TV Star draw → Run the star draw; tablets Pass → Skip, nobody got it, Swap card → Draw a different card, Done → Done, next person, keypad Go → Enter, Redo → Read it again, ‹ now read aloud as "Back to the games". Section buttons share the width and wrap to two lines instead of scrolling off the side.
+
+Top and bottom bar: the top bar reads "Now playing: Mwenda · 1 of 7" at every width (checked at 320, 360 and 390 px; the nickname chip shrinks to make room), and players are numbered 1 to 7 instead of I to VII. The bottom bar has one gold line behind the raised tab.
+
+Needs a real phone: the camera button on an iPhone and an Android phone, a HEIC photo from an iPhone (the app falls back to adding it unedited if the phone can't show it), and a phone video playing in the gallery on an iPhone. The cloud has Chromium only, no Safari.
+
+### Still needs the owner (ckc-v21)
+1. Answer the photo question in the project thread (30 days, midnight, or phone only). The build uses 30 days.
+2. Create the bucket (step 4a), then deploy.
+3. Restrict the Google Drive folder to "can view".
+4. Try the camera, a HEIC photo and a video on one iPhone and one Android phone.
 
 ## Release for 12 December (ckc-v20): checks
 Screenshots of every page and state, and of the dress rehearsal: https://claude.ai/artifact/Mf92uchxyJwDVnBEAWTsVP
