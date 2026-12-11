@@ -231,10 +231,13 @@
     <div class="photos card" data-in="photos" id="phBox">
       <p class="intro" id="phIntro">Take a picture, add a Christmas colour or frame, then save it to your phone or add it to the family gallery.</p>
       <div class="row phadd">
-        <button type="button" id="phCamBtn">Take a photo or video</button>
+        <button type="button" id="phCamBtn">Take a photo</button>
+        <button type="button" id="phVidBtn">Record a video</button>
         <button type="button" id="phPickBtn" class="alt">Add from my phone</button>
       </div>
-      <input type="file" id="phCam" accept="image/*,video/*" capture="environment" hidden>
+      <!-- Android opens the camera only when accept names one kind, so photo and video have a button each -->
+      <input type="file" id="phCam" accept="image/*" capture="environment" hidden>
+      <input type="file" id="phVidIn" accept="video/*" capture="environment" hidden>
       <input type="file" id="phPick" accept="image/*,video/*" multiple hidden>
       <p class="fine" id="phKeep"></p>
       <p class="formmsg" id="phMsg" role="status" aria-live="polite"></p>

@@ -34,9 +34,16 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   for (const it of ((await api(a, "/api/photos", { headers: { "X-Host-Key": KEY } })).j.items || [])) await api(a, "/api/photos/" + it.id, { method: "DELETE", headers: { "X-Host-Key": KEY } });
 
   await a.goto(BASE + "/#photos"); await a.waitForTimeout(500);
-  check(await a.isVisible("#phCamBtn") && /Take a photo or video/.test(await a.textContent("#phCamBtn")), "Photos page shows Take a photo or video");
+  check(await a.isVisible("#phCamBtn") && /^Take a photo$/.test((await a.textContent("#phCamBtn")).trim()), "Photos page shows Take a photo");
+  check(await a.isVisible("#phVidBtn") && /^Record a video$/.test((await a.textContent("#phVidBtn")).trim()), "Photos page shows Record a video");
   check(/Add from my phone/.test(await a.textContent("#phPickBtn")), "Photos page shows Add from my phone");
-  check((await a.getAttribute("#phCam", "capture")) === "environment" && /image\/\*,video\/\*/.test(await a.getAttribute("#phCam", "accept")), "the camera button opens the phone camera for photo or video");
+  /* Android opens the camera only when accept names a single kind */
+  check((await a.getAttribute("#phCam", "capture")) === "environment" && (await a.getAttribute("#phCam", "accept")) === "image/*", "Take a photo: accept image/* only, with capture (opens the camera on Android)");
+  check((await a.getAttribute("#phVidIn", "capture")) === "environment" && (await a.getAttribute("#phVidIn", "accept")) === "video/*", "Record a video: accept video/* only, with capture (opens the video camera on Android)");
+  check(!(await a.getAttribute("#phPick", "capture")) && (await a.getAttribute("#phPick", "multiple")) !== null, "Add from my phone: no capture, several files");
+  const [fcv] = await Promise.all([a.waitForEvent("filechooser"), a.click("#phVidBtn")]);
+  check(!!fcv, "Record a video opens a file chooser for video");
+  await fcv.setFiles([]);
   check(/30 days/.test(await a.textContent("#phKeep")), "the page says how long photos are kept: " + (await a.textContent("#phKeep")));
   await shot(a, "photos-page");
 

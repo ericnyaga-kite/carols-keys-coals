@@ -327,8 +327,9 @@ $("hpTile").addEventListener("toggle", function () { if (this.open) refresh(); }
 
 /* ---------- wiring ---------- */
 $("phCamBtn").addEventListener("click", function () { $("phCam").click(); });
+$("phVidBtn").addEventListener("click", function () { $("phVidIn").click(); });
 $("phPickBtn").addEventListener("click", function () { $("phPick").click(); });
-["phCam", "phPick"].forEach(function (id) { $(id).addEventListener("change", function () { var f = this.files; if (f && f.length) openEditor(f); this.value = ""; }); });
+["phCam", "phVidIn", "phPick"].forEach(function (id) { $(id).addEventListener("change", function () { var f = this.files; if (f && f.length) openEditor(f); this.value = ""; }); });
 $("phEdX").addEventListener("click", closeEditor);
 $("phSkip").addEventListener("click", next);
 $("phUp").addEventListener("click", upload);

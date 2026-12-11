@@ -1040,7 +1040,7 @@ function showUpdatePill() {
 function placePill() {
   if (!pill) return;
   var nb = $("notice"), h = nb.hidden ? 0 : nb.offsetHeight + 10;
-  pill.style.top = "calc(env(safe-area-inset-top, 0px) + " + (h ? "3.6rem + " + h + "px" : "4.1rem") + ")";
+  pill.style.top = "calc(env(safe-area-inset-top, 0px) + var(--ribh, 3.4rem) + " + (h ? (h + 4) + "px" : ".7rem") + ")";
 }
 function applyUpdate(force) {
   if (!updateReady || (!force && !safeToReload())) return;
@@ -1072,8 +1072,9 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 });
 document.addEventListener("keydown", function (e) { if (e.key === "Escape") [].forEach.call(document.querySelectorAll("details.tile[open]"), function (d) { d.open = false; }); });
 /* the segment strip sticks just under the ribbon */
-function setRibH() { var r = $("ribbon"); if (r) document.documentElement.style.setProperty("--ribh", r.offsetHeight + "px"); }
+function setRibH() { var r = $("ribbon"); if (r) document.documentElement.style.setProperty("--ribh", r.offsetHeight + "px"); if (typeof placePill === "function") placePill(); }
 setRibH(); window.addEventListener("resize", setRibH);
+if (window.ResizeObserver) new ResizeObserver(setRibH).observe($("ribbon"));
 /* go to whatever holds an element: its tab, its segment, and its host sheet (used by links and by the tests) */
 function revealEl(e) {
   if (!e || !e.closest) return false;

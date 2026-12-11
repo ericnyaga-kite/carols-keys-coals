@@ -118,7 +118,7 @@ window.CKC = {
     if (t.day > C.EVENT_DAY) return { kind: "after", ribbon: "Thank you for coming", label: "Saturday 12 December 2026", name: "Thank you for coming", next: "That was the day. Everything shared here has been cleared. Merry Christmas from the Kyakas!" };
     if (now > N) return { kind: "end", ribbon: "Thank you for coming", label: "That’s a wrap", name: "Merry Christmas, and thank you!", next: "Save your tree picture on the Tree tab, and players can save their notes on More." };
     if (now === N) return { kind: "sing", ribbon: "Carol sing-along", label: "Now", name: "The grand carol sing-along", next: "" };
-    if (now >= 0) return { kind: "play", ribbon: "Now playing: " + C.PERF[now].name + " · " + (now + 1) + " of " + N };
+    if (now >= 0) return { kind: "play", ribbon: "Now playing: " + C.PERF[now].name + " · " + (now + 1) + "\u00a0of\u00a0" + N };
     if (t.day < C.EVENT_DAY) return { kind: "before", ribbon: "See you Saturday", label: "Saturday 12 December", name: "See you at 1:00 PM", next: "Arrival and BBQ feast from 1:00 PM, then the recital at 3:00 PM." };
     if (t.min < 13 * 60) return { kind: "before", ribbon: "BBQ from 1:00 PM", label: "Today", name: "Arrival and BBQ from 1:00 PM", next: "The recital starts at 3:00 PM. First up: " + first + "." };
     if (t.min < 14 * 60 + 45) return { kind: "bbq", ribbon: "BBQ time · recital at 3:00", label: "The BBQ is on", name: "Recital at 3:00 PM", next: "First up: " + first + ". Gather around the piano at 2:45." };
