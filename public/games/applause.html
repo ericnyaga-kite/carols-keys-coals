@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="applause.css">
 </head>
-<body>
+<body data-act="cheer">
 <div class="snow"></div>
 <header class="top">
   <a class="back" href="index.html" aria-label="Back to the games">‹</a>
@@ -23,7 +23,7 @@
     <div class="tube"><i id="fill"></i><b id="count">0</b></div>
     <div class="side">
       <button id="clap" title="Cheer">👏</button>
-      <div class="narrow sub center">Wave your programme sticker at the tablet, or press the big button!</div>
+      <div class="narrow sub center" data-rfid>Wave your programme sticker at the tablet, or press the big button!</div><div class="narrow sub center" data-nofid>Press the big button to cheer!</div>
     </div>
   </div>
   <div class="row ctrl">
@@ -33,7 +33,7 @@
 
   <details class="gap setup card">
     <summary>Set up (grown-ups)</summary>
-    <p class="hint">One cheer total for the whole room, for the whole evening. It never counts cheers for a particular player. Open cheering after each piece; each programme sticker counts once each time cheering opens, and button presses count one each, so guests without a sticker can join in. When the live link is on, guests' phone cheers add to the same total.</p>
+    <p class="hint">One cheer total for the whole room, for the whole evening. It never counts cheers for a particular player. Open cheering after each piece. <span data-rfid>Each programme sticker counts once each time cheering opens, and button presses count one each, so guests without a sticker can join in.</span><span data-nofid>Each press of the big button counts one.</span> When the live link is on, guests' phone cheers add to the same total.</p>
     <div class="row mt">
       <label>Cheers to light the star <input type="number" id="target" min="20" max="5000" step="10"></label>
     </div>

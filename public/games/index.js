@@ -13,3 +13,4 @@ CKC.onTag(function(t){
   $('test').classList.remove('flash');void $('test').offsetWidth;$('test').classList.add('flash');
   CKC.beep(988,120);
 });
+CKC.onActs(function(a){$('allOff').hidden=!!(a.quest||a.tune||a.charades||a.cheer||a.zones);});

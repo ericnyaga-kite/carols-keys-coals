@@ -130,6 +130,62 @@ const T = (hhmm, day) => new Date("2026-12-" + (day || "12") + "T" + hhmm + ":00
   await soft(C.waitForSelector("#reveal:not([hidden])", { timeout: 8000 }), "no sticker: the small phone types the code on the garden sign");
   await C.click("#rvOk");
 
+  /* ---------- 14:10  the reader plays up: the host switches stickers off, then on again ---------- */
+  act("Switch: stickers off and on mid-event", "14:10–14:40");
+  await at(T("14:10"));
+  {
+    const flip = async (on) => {
+      await host.click('#tabs a[data-tab="host"]');
+      await host.evaluate(() => { const d = document.getElementById("actTile"); document.querySelectorAll("details.tile[open]").forEach((o) => { if (o !== d) o.open = false; }); d.open = true; });
+      const box = host.locator('#acts input[data-act="stickers"]');
+      if ((await box.isChecked()) !== on) await box.click();
+      await host.waitForFunction((on) => /switched/.test(document.getElementById("actNote").textContent) && document.querySelector('#acts input[data-act="stickers"]').checked === on, on, { timeout: 8000 });
+      await host.evaluate(() => { document.getElementById("actTile").open = false; });
+    };
+    const before = await state();
+    const visitsBefore = await B.evaluate(() => fetch("/api/me").then((r) => r.json()).then((m) => m.visits));
+    await shot(host, "13a-host-switches");
+    await flip(false);
+    await soft(Z.waitForFunction(() => document.body.classList.contains("nofid"), null, { timeout: 8000 }), "stickers off: the zone tablet switches live, no reload");
+    await Z.waitForSelector("#idle:not(.hidden)", { timeout: 10000 }).catch(() => {});
+    check(await Z.isVisible("#pad button") && !/sticker|hold your|card here/i.test(await Z.evaluate(() => document.body.innerText)), "stickers off: the zone tablet shows the number pad and never mentions stickers");
+    check(/Buttons only/.test(await Z.textContent("#pill")), "stickers off: the tablet's reader pill says Buttons only");
+    await Z.evaluate(() => window.onUHFTagScanned("E290000003", -30)); await Z.waitForTimeout(400);
+    check(await Z.isHidden("#show") && await Z.isHidden("#phone"), "stickers off: a stray sticker read does nothing");
+    await shot(Z, "13b-zone-no-stickers");
+    await soft(B.waitForFunction(() => document.getElementById("famForm").hidden && !document.getElementById("zoneCode").closest("form").hidden, null, { timeout: 8000 }), "stickers off: phones switch live to the typed code only");
+    await tab(B, "play"); await B.click('.segs[data-for="play"] button[data-seg="zones"]');
+    check(!/sticker|tap/i.test(await B.innerText("#zonesCard")) && !/sticker|tap/i.test(await B.innerText("#spiritCard")), "stickers off: the phone's zones and spirit cards never mention stickers or tapping");
+    await shot(B, "13c-phone-no-stickers");
+    const mid = await state();
+    check(mid.cheers === before.cheers && JSON.stringify(mid.teams.score) === JSON.stringify(before.teams.score) && mid.spark.stations === before.spark.stations, "switching keeps cheers, team points and lights");
+    /* the iPhone's sticker 1 was tapped at the piano; now it types the piano code: the same visit, not a second one */
+    await B.fill("#zoneCode", "PIANO"); await B.press("#zoneCode", "Enter");
+    await soft(B.waitForSelector("#reveal:not([hidden])", { timeout: 8000 }), "the iPhone types the piano code");
+    const after = await state();
+    check(after.spark.stations === before.spark.stations && JSON.stringify(after.teams.score) === JSON.stringify(before.teams.score), "typed code after a sticker tap at the same zone does not count twice");
+    const visitsAfter = await B.evaluate(() => fetch("/api/me").then((r) => r.json()).then((m) => m.visits));
+    check((visitsAfter["1"] || []).filter((v) => v.zone === "piano").length === (visitsBefore["1"] || []).filter((v) => v.zone === "piano").length + 1 && !visitsAfter.me, "it is logged under the same sticker number (second visit, k=2)");
+    check(/different zone/.test(await B.textContent("#rvSpirit")), "and the spirit refill isn't given twice for the same zone");
+    await B.click("#rvOk");
+    /* a typed number on the tablet counts like the same sticker read */
+    await Z.click('#pad button[data-k="2"]'); await Z.click('#pad button[data-k="Go"]');
+    await soft(Z.waitForSelector("#show:not(.hidden)", { timeout: 8000 }), "the tablet takes a typed number with stickers off");
+    check(/Number 2/.test(await Z.textContent("#who")), "and calls it Number 2");
+    await Z.click("#done");
+    await at(T("14:40"));
+    await flip(true);
+    await soft(Z.waitForFunction(() => !document.body.classList.contains("nofid"), null, { timeout: 8000 }), "stickers back on: the tablet switches back live");
+    check(/Hold your phone sticker/.test(await Z.evaluate(() => document.body.innerText)), "stickers on: the tablet asks for a sticker again");
+    await Z.evaluate(() => window.onUHFTagScanned("E290000002", -30));
+    await soft(Z.waitForSelector("#show:not(.hidden)", { timeout: 8000 }), "a sticker read works again at once");
+    const v2 = await tv.evaluate(() => fetch("/api/state").then((r) => r.json()));
+    check(v2.cheers === before.cheers, "cheers unchanged through the switch and back");
+    await Z.click("#done");
+    await B.waitForFunction(() => !document.getElementById("famForm").hidden, null, { timeout: 8000 }).then(() => check(true, "phones show the sticker form again"), () => check(false, "phones show the sticker form again"));
+    check(await B.isVisible("#zoneCode"), "typed sign codes stay available with stickers on");
+  }
+
   /* ---------- 14:45  gather; requests ---------- */
   act("Gather: carol requests", "14:45");
   await at(T("14:45"));

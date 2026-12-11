@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="charades.css">
 </head>
-<body>
+<body data-act="charades">
 <div class="snow"></div>
 <header class="top">
   <a class="back" href="index.html" aria-label="Back to the games">‹</a>
@@ -19,7 +19,7 @@
   <section id="pick">
     <p class="x1 big center">Who's acting?</p>
     <div class="tiers" id="tiers"></div>
-    <div class="center"><p class="x2 sub">Now tap a charade card on the reader, or…</p>
+    <div class="center"><p class="x2 sub" data-rfid>Now tap a charade card on the reader, or…</p>
       <button class="x3 btn" id="draw">🃏 Draw a card</button></div>
     <div class="tally" id="tally"></div>
   </section>
@@ -59,8 +59,8 @@
     <div class="x14 row">
       <label>Seconds per go <input type="number" id="secs" min="20" max="180" step="10"></label>
     </div>
-    <p class="x11 sub">Any sticker works as a charade card: tapping it draws a card for whoever is selected above. If you like, also make three special cards that pick the age group themselves:</p>
-    <div id="enrol"></div>
+    <div data-rfid><p class="x11 sub">Any sticker works as a charade card: tapping it draws a card for whoever is selected above. If you like, also make three special cards that pick the age group themselves:</p>
+    <div id="enrol"></div></div>
     <button class="x15 btn alt" id="resetdeck">Shuffle the deck again</button>
   </details>
 </main>

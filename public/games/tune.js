@@ -89,7 +89,7 @@ CKC.onTag(function(t){if(t.info&&t.info.kind==='team')buzz(t.info.slot-1);});
 $('nteams').value=S.n;$('names').value=S.names.slice(0,S.n).join('\n');
 $('nteams').onchange=function(){S.n=+this.value;persist();pushTeams();en.setSlots(slots());renderTeams();};
 $('names').onchange=function(){var a=this.value.split('\n').map(function(s){return s.trim();});for(var i=0;i<4;i++)if(a[i])S.names[i]=a[i];persist();pushTeams();en.setSlots(slots());renderTeams();};
-$('reset').onclick=function(){S.score=[0,0,0,0];pushTeams({score:[0,0,0,0]});CKC.live(function(L){L.clear();});S.idx=-1;S.order=CKC.shuffle(TUNES.map(function(_,i){return i;}));persist();phase='idle';out={};buzzed=null;setStage('Get your team cards ready!','🎄 Ready?','Host: press <b>Next tune</b> to begin.');show(['next']);renderTeams();};
+$('reset').onclick=function(){S.score=[0,0,0,0];pushTeams({score:[0,0,0,0]});CKC.live(function(L){L.clear();});S.idx=-1;S.order=CKC.shuffle(TUNES.map(function(_,i){return i;}));persist();phase='idle';out={};buzzed=null;setStage('Get your teams ready!','🎄 Ready?','Host: press <b>Next tune</b> to begin.');show(['next']);renderTeams();};
 $('tunelist').innerHTML=TUNES.map(function(t){return CKC.esc(t.t);}).join(' · ');
 var en=CKC.enrolList($('enrol'),'team',slots());
 

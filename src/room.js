@@ -34,9 +34,12 @@ export class Room {
     if (saved && saved.day === today) this.s = Object.assign(emptyState(today), saved);
     else if (saved) await this.storage.deleteAll();
   }
-  async wipe() {
+  /* keep: the host switches survive Wipe everything (a host setting, not guest data); midnight starts all on */
+  async wipe(keep) {
+    const acts = keep ? this.s.acts : null;
     await this.storage.deleteAll();
     this.s = emptyState(dayKey(this.tz));
+    if (acts) { this.s.acts = acts; await this.storage.put("state", this.s); }
     this.send("reset", publicState(this.s));
   }
   async rollDay() { if (this.s.day !== dayKey(this.tz)) await this.wipe(); }
@@ -83,7 +86,7 @@ export class Room {
       allow: this.allow,
     };
     const r = handle(this.s, request.method, url.pathname, body, ctx);
-    if (r.wipe) { await this.wipe(); return json(200, { ok: true }); }
+    if (r.wipe) { await this.wipe(true); return json(200, { ok: true }); }
     if (r.event) { this.send(r.event[0], r.event[1]); this.save(true); }
     if (r.cheer) {
       this.save(false);

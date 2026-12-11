@@ -155,9 +155,16 @@
       <p class="fine" id="myTeam"></p>
       <div class="chips" id="teamChips" role="group" aria-label="Choose your team"></div>
     </div>
+    <div class="card spiritcard" id="spiritCard" data-in="zones" hidden>
+      <h3>Your Christmas spirit</h3>
+      <div class="spbar" role="meter" aria-labelledby="spiritTxt" aria-valuemin="0" aria-valuemax="100" id="spiritBar"><i id="spiritFill"></i></div>
+      <p class="fine" id="spiritTxt"></p>
+      <p class="fine" id="spiritHow"></p>
+    </div>
     <div class="card zonescard" id="zonesCard" data-in="zones">
-      <h3>Sticker zones</h3>
-      <p class="fine">Everyone can have a card or sticker: you, your partner, the children, nieces and nephews, guests. Add each number here, then tap the card on the tablet at the piano, in the garden or by the coals. The surprise pops up on this phone.</p>
+      <h3 id="zonesH">Sticker zones</h3>
+      <p class="fine" id="zonesFid">Everyone can have a card or sticker: you, your partner, the children, nieces and nephews, guests. Add each number here, then tap the card on the tablet at the piano, in the garden or by the coals. The surprise pops up on this phone.</p>
+      <p class="fine" id="zonesNoFid" hidden>Find the zone signs at the piano, in the garden and by the coals. Type the code on the sign here and your surprise pops up on this phone.</p>
       <form id="famForm" class="zrow" autocomplete="off">
         <label for="famN">Add a card or sticker number</label>
         <input id="famN" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" enterkeyhint="done" placeholder="e.g. 7 or 142" aria-describedby="famHint">
@@ -168,7 +175,7 @@
       </form>
       <ul class="famlist" id="famList" aria-label="Cards and stickers on this phone"></ul>
       <form id="codeForm" class="zrow" autocomplete="off">
-        <label for="zoneCode">No tablet? Type the code on the sign</label>
+        <label for="zoneCode" id="zoneCodeL">No tablet? Type the code on the sign</label>
         <input id="zoneCode" enterkeyhint="go" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="12" placeholder="Code">
         <button type="submit" class="small">Enter code</button>
       </form>
@@ -317,7 +324,24 @@
         </details>
         </div>
       </details>
-      <details class="hostmore tile" name="host">
+      <details class="hostmore tile" name="host" id="actTile">
+        <summary><span id="actSum">Activities: all on</span></summary>
+        <div class="sheet" role="dialog" aria-label="Activities">
+          <div class="sheethead"><b>Activities</b><button type="button" class="link sheetx">Close</button></div>
+        <p class="fine">Switch an activity off and it disappears from guests’ phones, the TV and the tablet games menu straight away. Everything is on again at midnight; Wipe everything keeps your choices.</p>
+        <div class="acts" id="acts">
+          <label class="act master"><input type="checkbox" role="switch" data-act="stickers"><span><b>Use stickers and cards</b><small id="actStickersNote">Off: every game, zone and refill runs on on-screen buttons and typed numbers. Typed numbers and sign codes also work while it is on, so a reader that fails needs no switch.</small></span></label>
+          <label class="act"><input type="checkbox" role="switch" data-act="quest"><span><b>Garden Carol Quest</b></span></label>
+          <label class="act"><input type="checkbox" role="switch" data-act="tune"><span><b>Name That Tune</b></span></label>
+          <label class="act"><input type="checkbox" role="switch" data-act="charades"><span><b>Christmas Charades</b></span></label>
+          <label class="act"><input type="checkbox" role="switch" data-act="cheer"><span><b>Room Cheer</b><small>The tablet cheer meter. The Cheer button on phones always works.</small></span></label>
+          <label class="act"><input type="checkbox" role="switch" data-act="zones"><span><b>Sticker zones</b></span></label>
+          <label class="act"><input type="checkbox" role="switch" data-act="spirit"><span><b>Christmas spirit refills</b><small>Each phone’s spirit meter runs down; a visit to a zone fills it up. Needs the zones on.</small></span></label>
+        </div>
+        <p class="fine" id="actNote" role="status" aria-live="polite"></p>
+        </div>
+      </details>
+      <details class="hostmore tile" name="host" id="hgTile">
         <summary>Name That Tune</summary>
         <div class="sheet" role="dialog" aria-label="Name That Tune">
           <div class="sheethead"><b>Name That Tune</b><button type="button" class="link sheetx">Close</button></div>
@@ -422,6 +446,7 @@
     <h2 id="rvTitle"></h2>
     <p id="rvBody"></p>
     <p class="rvsecret" id="rvSecret" hidden></p>
+    <p class="rvspirit" id="rvSpirit" hidden></p>
     <button type="button" id="rvOk">Close</button>
   </div>
 </div>

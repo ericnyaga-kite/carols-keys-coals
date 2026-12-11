@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="quest.css">
 </head>
-<body>
+<body data-act="quest">
 <div class="snow"></div>
 <header class="top">
   <a class="back" href="index.html" aria-label="Back to the games">‹</a>
@@ -15,14 +15,15 @@
   <span class="pill" id="pill">…</span>
 </header>
 <main>
-  <div class="card meter" id="meter">
+  <div class="card meter" id="meter" data-rfid>
     <div class="t" id="heat">❄️ Cold</div>
     <div class="bar"><i id="heatbar"></i></div>
   </div>
-  <p class="x1 sub center" id="msg">Walk around the garden. When the meter gets hot, a star is close. Hold the tablet right up to it!</p>
+  <p class="x1 sub center" id="msg" data-rfid>Walk around the garden. When the meter gets hot, a star is close. Hold the tablet right up to it!</p>
+  <p class="x1 sub center" data-nofid>Walk around the garden and look for the star cards. When you find one, tap its box below.</p>
 
   <div class="stars" id="stars"></div>
-  <p class="hint center">No reader? Tap a star's box when you find its card in the garden.</p>
+  <p class="hint center" data-rfid>No reader? Tap a star's box when you find its card in the garden.</p>
 
   <div class="x2 row">
     <button class="btn alt" id="restart">Start again</button>
@@ -34,8 +35,8 @@
     <select id="preset"></select>
     <textarea class="x5" id="lines" rows="7"></textarea>
     <div class="x5 row"><label class="x6">Carol title (shown at the end)<input type="text" id="title"></label></div>
-    <p class="x7 sub">2. Stick a sticker on the back of each star card, then scan them here.</p>
-    <div id="enrol"></div>
+    <div data-rfid><p class="x7 sub">2. Stick a sticker on the back of each star card, then scan them here.</p>
+    <div id="enrol"></div></div>
   </details>
 </main>
 

@@ -5,7 +5,11 @@ var visits=CKC.load('ckc-zone-visits',{});         // offline fallback: "zone:n"
 var recent={},timer=null;
 var COOLDOWN=45000;                                // the same number at the same zone, at most once per 45 s
 
-function screen(id){['pick','idle','phone','show'].forEach(function(s){$(s).classList.toggle('hidden',s!==id);});}
+function screen(id){['pick','idle','phone','show'].forEach(function(s){$(s).classList.toggle('hidden',s!==id);});if(id==='idle'&&CKC.acts&&!CKC.acts.stickers)$('pad').closest('details').open=true;}
+// stickers switched off: the number pad is the way in, so keep it open
+CKC.onActs(function(a){var d=$('pad')&&$('pad').closest('details');if(d)d.open=!a.stickers;});
+// with stickers off, a typed number is just a number
+function lbl(n){return CKC.acts.stickers?(Z.isCard(n)?'Card ':'Sticker ')+n:'Number '+n;}
 function home(){clearTimeout(timer);screen('idle');}
 function later(ms){clearTimeout(timer);timer=setTimeout(home,ms);}
 
@@ -15,7 +19,7 @@ function setZone(z){
   home();
 }
 function pick(){
-  screen('pick');$('title').textContent='Sticker zone';
+  screen('pick');$('title').textContent=CKC.acts.stickers?'Sticker zone':'Zone';
   $('zones').innerHTML=Object.keys(Z.ZONES).map(function(k){var d=Z.ZONES[k];return '<button data-z="'+k+'"><span>'+d.icon+'</span>'+CKC.esc(d.name)+'</button>';}).join('');
 }
 $('zones').onclick=function(e){var b=e.target.closest('button');if(b)setZone(b.dataset.z);};
@@ -25,7 +29,7 @@ function ctx(){return{now:live?live.now:-1,PERF:CKC.PERF||[],PIECE:CKC.PIECE||{}
 function arrive(n,how){
   if(!n||!zone)return;
   var key=zone+':'+n,now=Date.now();
-  if(recent[key]&&now-recent[key]<COOLDOWN){$('lastmsg').textContent=(Z.isCard(n)?'Card ':'Sticker ')+n+' was just here. Try another zone!';return;}
+  if(recent[key]&&now-recent[key]<COOLDOWN){$('lastmsg').textContent=lbl(n)+' was just here. Try another zone!';return;}
   recent[key]=now;CKC.beep(988,120);
   var localK=visits[key]=(visits[key]||0)+1;CKC.save('ckc-zone-visits',visits);
   if(window.CKCLive&&window.CKCLive.zone&&window.CKCLive.online){
@@ -39,14 +43,14 @@ function result(n,j,localK){
   // a phone sticker that a phone has claimed: the phone shows the reveal
   if(j&&j.nick&&!Z.isCard(n)){
     $('phonetxt').textContent=j.nick+', check your phone!';
-    $('phonesub').textContent='Sticker '+n+' · '+Z.ZONES[zone].icon+' '+Z.ZONES[zone].name;
+    $('phonesub').textContent=lbl(n)+' · '+Z.ZONES[zone].icon+' '+Z.ZONES[zone].name+(j.spirit&&j.spirit.refilled?' · ✨ Christmas spirit refilled!':'');
     screen('phone');CKC.cheer();later(5000);return;
   }
   var r=Z.reveal(zone,n,k,ctx());
-  $('who').textContent=(Z.isCard(n)?'Card ':'Sticker ')+n;
+  $('who').textContent=lbl(n);
   $('ricon').textContent=r.icon;$('rtitle').textContent=r.title;$('rbody').textContent=r.body;
-  $('link').textContent=(j&&j.nick)?'This also popped up on '+j.nick+'’s phone.':
-    'Tip: add number '+n+' under Sticker zones on the Play tab of the recital app, and next time this pops up on your phone too.';
+  $('link').textContent=(j&&j.nick)?'This also popped up on '+j.nick+'’s phone.'+(j.spirit&&j.spirit.refilled?' ✨ Their Christmas spirit is full again!':''):
+    (CKC.acts.stickers?'Tip: add number '+n+' under Sticker zones on the Play tab of the recital app, and next time this pops up on your phone too.':'');
   $('cover').classList.toggle('hidden',!r.secret);$('rv').classList.toggle('hidden',!!r.secret);
   screen('show');CKC.cheer();later(r.secret?30000:20000);
 }

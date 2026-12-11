@@ -69,9 +69,10 @@ function showSeg(view, seg) {
   var nav = document.querySelector('.segs[data-for="' + view + '"]');
   if (!nav) return;
   var btns = [].slice.call(nav.querySelectorAll("button[data-seg]"));
-  btns.forEach(function (b) { b.hidden = segIsEmpty(view, b.dataset.seg) && b !== btns[0]; });
+  btns.forEach(function (b) { b.hidden = segIsEmpty(view, b.dataset.seg); });
+  if (btns.every(function (b) { return b.hidden; })) btns[0].hidden = false;
   var ok = btns.filter(function (b) { return !b.hidden && b.dataset.seg === seg; })[0];
-  seg = ok ? seg : btns[0].dataset.seg;
+  seg = ok ? seg : btns.filter(function (b) { return !b.hidden; })[0].dataset.seg;
   segOf[view] = seg;
   btns.forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.seg === seg ? "true" : "false"); });
   [].forEach.call(document.querySelectorAll("#view-" + view + " [data-in]"), function (e) { e.classList.toggle("segoff", e.dataset.in !== seg); });
@@ -154,7 +155,7 @@ function setConn(ok) {
 }
 function applyGame(d) {
   var before = S.star ? S.star.at : 0;
-  ["teams", "moment", "quest", "tree", "spark", "chain", "leaders", "guests", "star", "family", "notice"].forEach(function (k) { if (d[k] !== undefined) S[k] = d[k]; });
+  ["teams", "moment", "quest", "tree", "spark", "chain", "leaders", "guests", "star", "family", "notice", "acts"].forEach(function (k) { if (d[k] !== undefined) S[k] = d[k]; });
   renderNotice();
   if (S.star && S.star.at !== before && ME && S.star.nick === ME.nick) toast("The star draw picked you! Go and put the star on the tree.");
 }
@@ -180,7 +181,7 @@ function apply(type, d) {
   if (type === "cheers") { var up = d.cheers > S.cheers; S.cheers = d.cheers; renderCheers(); if (up) myTree.twinkle(); renderLights(); }
   if (type === "requests") { S.requests = d.requests; renderWall(); }
   if (type === "messages") { applyNotes(d); renderNotes(); renderHostNotes(); }
-  if (type === "zone") { applyGame(d); renderGames(); renderTree(); if (ME && (ME.sticker === d.n || (ME.cards || []).indexOf(d.n) >= 0)) { showReveal(d.zone, d.n, d.k); loadMeSoon(); } return; }
+  if (type === "zone") { applyGame(d); renderGames(); renderTree(); if (ME && (ME.sticker === d.n || (ME.cards || []).indexOf(d.n) >= 0)) { showReveal(d.zone, d.n, d.k, d.spirit); loadMeSoon(); } return; }
   if (type === "game" || type === "hang") { applyGame(d); renderGames(); renderTree(); loadMeSoon(); }
 }
 var es = null, pollT = null;
@@ -207,7 +208,7 @@ function loadMeSoon() { clearTimeout(meT); meT = setTimeout(loadMe, 250); }
 function loadMe() {
   getJSON("/api/me").then(function (m) {
     var had = ME && ME.unhung;
-    ME = m; renderMe(); checkVisits(); renderSpark();
+    ME = m; if (m.srv) clockSkew = Date.now() - m.srv; renderMe(); checkVisits(); renderSpark(); renderSpirit();
     if (m.fresh) toast("The day started afresh. You’re " + m.nick + " now.");
     if (m.unhung > 0 && !had && current !== "tree") { $("treeDot").hidden = false; toast("You earned a bauble! Hang it on the Tree tab."); }
   }, function () { ME = null; renderMe(); });
@@ -246,7 +247,8 @@ fetch("/zones.js", { method: "HEAD", credentials: "same-origin" }).then(function
 }, function () {});
 function seenSet() { try { return JSON.parse(store.get("ckc-seen") || "{}"); } catch (e) { return {}; } }
 function markSeen(key) { var s = seenSet(); s[key] = 1; store.set("ckc-seen", JSON.stringify(s)); }
-function showReveal(zone, n, k) {
+function showReveal(zone, n, k, sp) {
+  spiritLine(sp);
   var key = n + "|" + zone + "|" + k; markSeen(key);
   var r = null;
   try { if (window.CKCZones && CKCZones.reveal) r = CKCZones.reveal(zone, n, k, { now: S.now, PERF: PERF, PIECE: PIECE }); } catch (e) { r = null; }
@@ -280,8 +282,37 @@ LABELS.forEach(function (L) {
 function paintLabels() { [].forEach.call($("famLabels").querySelectorAll("button"), function (b) { b.setAttribute("aria-pressed", b.dataset.label === famLabel ? "true" : "false"); }); }
 function labelName(k) { for (var i = 0; i < LABELS.length; i++) if (LABELS[i][0] === k) return LABELS[i][1]; return ""; }
 function famNumbers() { var l = (ME.sticker ? [ME.sticker] : []); (ME.cards || []).forEach(function (n) { if (l.indexOf(n) < 0) l.push(n); }); return l; }
+/* ---------- Christmas spirit: this phone's own meter, refilled at the zones ---------- */
+var ZONE_WORDS = { piano: "the piano", garden: "the garden", coals: "the coals" }, lowWarned = false;
+function spiritOn() { var A = acts(); return !!(A.spirit && A.zones && ME && ME.spirit); }
+function spiritLevel() {
+  if (!spiritOn()) return 100;
+  var sp = ME.spirit, ms = ME.spiritMs || 4500000;
+  return Math.max(0, Math.min(100, sp.v - (Date.now() - (sp.t + clockSkew)) / ms * 100));
+}
+var clockSkew = 0;
+function renderSpirit() {
+  var on = spiritOn(); $("spiritCard").hidden = !on;
+  if (!on) return;
+  var v = Math.round(spiritLevel()), fid = acts().stickers;
+  $("spiritFill").style.width = v + "%"; $("spiritBar").setAttribute("aria-valuenow", String(v));
+  $("spiritBar").className = "spbar" + (v < 25 ? " low" : v < 60 ? " mid" : "");
+  $("spiritTxt").textContent = v >= 90 ? "Full of Christmas spirit! " + v + "%" : v >= 25 ? v + "%. It runs down slowly, so top it up now and then." : v > 0 ? "Running low: " + v + "%. Time for a refill!" : "Empty! Go and refill your Christmas spirit.";
+  var last = ME.spirit.z, where = ["piano", "garden", "coals"].filter(function (z) { return z !== last; }).map(function (z) { return ZONE_WORDS[z]; });
+  $("spiritHow").textContent = "Refill at " + where.join(" or ") + (last ? " (a different zone from your last one)" : "") + ": " + (fid ? "tap your sticker or card on the tablet, or type the code on the sign below." : "type the code on the sign below.");
+  if (v < 25 && !lowWarned) { lowWarned = true; toast("Your Christmas spirit is running low. Refill it at a zone on the Play tab."); }
+  if (v >= 25) lowWarned = false;
+}
+setInterval(function () { if (ME) renderSpirit(); }, 30000);
+function spiritLine(sp) {
+  var p = $("rvSpirit");
+  if (!sp || !acts().spirit) { p.hidden = true; return; }
+  p.hidden = false;
+  p.textContent = sp.refilled ? "✨ Christmas spirit refilled to 100%!" : sp.same ? "Your spirit was topped up here a moment ago. Try a different zone." : "";
+  if (!p.textContent) p.hidden = true;
+}
 function renderZones() {
-  $("zonesCard").hidden = !ME;
+  $("zonesCard").hidden = !ME || !acts().zones; refreshSegs();
   if (!ME) return;
   var ul = $("famList"); ul.textContent = "";
   var labels = ME.labels || {};
@@ -321,7 +352,7 @@ $("codeForm").addEventListener("submit", function (e) {
   e.preventDefault(); var c = $("zoneCode").value.trim(); if (!c) return;
   post("/api/me/zone", { code: c }).then(function (r) {
     $("zoneCode").value = ""; formMsg("zoneMsg", "");
-    var n = r.n || "me"; showReveal(r.zone, n, r.k); loadMeSoon();
+    var n = r.n || "me"; if (r.me) { ME = r.me; if (r.me.srv) clockSkew = Date.now() - r.me.srv; renderSpirit(); } showReveal(r.zone, n, r.k, r.spirit); loadMeSoon();
   }, function (e) { formMsg("zoneMsg", isNetErr(e) ? "That didn’t send. Try again when you have signal." : e.message, true); });
 });
 
@@ -560,8 +591,35 @@ function renderGames() {
   });
   $("leadersEmpty").hidden = (S.leaders || []).length > 0;
   $("treeIntro").textContent = (S.guests ? S.guests + (S.guests === 1 ? " phone has" : " phones have") + " joined. " : "") + "Every phone that joins, every cheer and every right answer lights the tree on the TV.";
-  renderMoment(); renderQuest(); teamChips(); renderHostGames(); renderMe0();
+  renderActs(); renderMoment(); renderQuest(); teamChips(); renderHostGames(); renderMe0();
 }
+/* ---------- host switches: activities on or off, and whether stickers and cards are used ---------- */
+var ACT_NAMES = { stickers: "Stickers and cards", quest: "Garden Carol Quest", tune: "Name That Tune", charades: "Christmas Charades", cheer: "Room Cheer", zones: "Sticker zones", spirit: "Christmas spirit refills" };
+function acts() { return Object.assign({ stickers: true, quest: true, tune: true, charades: true, cheer: true, zones: true, spirit: true }, S.acts || {}); }
+function renderActs() {
+  var A = acts(), fid = A.stickers;
+  $("zonesCard").hidden = !ME || !A.zones;
+  $("zonesH").textContent = fid ? "Sticker zones" : "Zones";
+  var zb = document.querySelector('.segs[data-for="play"] button[data-seg="zones"]'); if (zb) zb.textContent = fid ? "Sticker zones" : "Zones";
+  $("zonesFid").hidden = !fid; $("famForm").hidden = !fid; $("famList").hidden = !fid; $("zonesNoFid").hidden = fid;
+  $("zoneCodeL").textContent = fid ? "No tablet? Type the code on the sign" : "Type the code on the zone sign";
+  $("hgTile").hidden = !A.tune;
+  renderSpirit();
+  var off = Object.keys(ACT_NAMES).filter(function (k) { return !A[k]; });
+  $("actSum").textContent = off.length ? "Activities: " + off.length + " off" : "Activities: all on";
+  [].forEach.call(document.querySelectorAll('#acts input[data-act]'), function (i) { if (!i.busy) i.checked = !!A[i.dataset.act]; });
+  refreshSegs();
+}
+[].forEach.call(document.querySelectorAll('#acts input[data-act]'), function (i) {
+  i.addEventListener("change", function () {
+    var k = i.dataset.act, on = i.checked, body = {}; body[k] = on; i.busy = true;
+    formMsg("actNote", "Saving…");
+    post("/api/host/acts", body, true).then(function (j) {
+      i.busy = false; S.acts = j.acts; renderActs();
+      formMsg("actNote", ACT_NAMES[k] + (on ? " switched on." : " switched off.") + " Phones, the TV and tablets update now.");
+    }, function (e) { i.busy = false; i.checked = !on; formMsg("actNote", e.status === 403 ? "Host key not accepted." : "Couldn’t reach the server. Nothing changed.", true); });
+  });
+});
 function renderMe0() { if (ME && S.teams) setChip(); }
 function teamChips() {
   var box = $("teamChips"); box.textContent = "";
@@ -574,7 +632,7 @@ function teamChips() {
   })(i);
 }
 function renderQuest() {
-  var q = S.quest; $("quest").hidden = !q; refreshSegs();
+  var q = acts().quest ? S.quest : null; $("quest").hidden = !q; refreshSegs();
   if (!q) return;
   $("questCount").textContent = q.found + " of " + q.total + " stars found in the garden" + (q.found >= q.total ? ". Every star found!" : ".");
   $("questStars").textContent = Array(q.found + 1).join("★") + Array(Math.max(0, q.total - q.found) + 1).join("☆");

@@ -54,6 +54,8 @@
   CKC.emit = function (id, rssi, source) {
     id = String(id || '').trim().toUpperCase();
     if (!id) return;
+    // the hosts switched stickers and cards off: every game runs on its on-screen buttons and typed numbers
+    if (CKC.acts && CKC.acts.stickers === false) return;
     // every UHF read, near or far, for games that use signal strength
     if (source === 'uhf') signalFns.forEach(function (fn) { try { fn(id, rssi); } catch (e) {} });
     // numbering a sticker or card: every read goes to the deliberate capture, near or far
@@ -115,13 +117,14 @@
     if (!el) return;
     function paint() {
       var s = CKC.hasBridge ? CKC.bridge.status() : null, cls = 'off', txt;
-      if (!CKC.hasBridge) { txt = 'Tap mode (no reader)'; }
+      if (CKC.acts && CKC.acts.stickers === false) { txt = 'Buttons only'; }
+      else if (!CKC.hasBridge) { txt = 'Tap mode (no reader)'; }
       else if (s && s.connected && s.scanning) { cls = 'on'; txt = 'Reader on'; }
       else if (s && s.connected) { cls = 'warn'; txt = 'Reader paused'; CKC.bridge.resume(); }
       else { cls = 'warn'; txt = 'Reader starting'; }
       el.className = 'pill ' + cls; el.textContent = txt;
     }
-    paint(); setInterval(paint, 3000);
+    paint(); setInterval(paint, 3000); actFns.push(paint);
   };
 
   /* ---------- sounds (no files needed) ---------- */
@@ -254,6 +257,38 @@
    * served by the recital server. Opened any other way, it is missing and
    * every CKC.live(...) call quietly does nothing, so the games still work. */
   CKC.live = function (fn) { if (!window.CKCLive) return; try { fn(window.CKCLive); } catch (e) { console.warn(e); } };
+
+  /* ---------- host switches (Host tab on the host phone) ----------
+   * acts = {stickers, quest, tune, charades, cheer, zones}, all true unless the hosts switch one off.
+   * Body classes: "nofid" when stickers are off, "off-<activity>" per switched-off activity; style.css hides
+   * [data-rfid] / shows [data-nofid] and hides [data-act~=...] to match. A page whose own activity
+   * (<body data-act="...">) is off shows a notice with a way back to the games menu.
+   * The last switches seen are kept on the tablet, so a reload with no Wi-Fi still follows them. */
+  var ACTS = ['stickers', 'quest', 'tune', 'charades', 'cheer', 'zones', 'spirit'], actFns = [];
+  var NAMES = { stickers: 'Stickers and cards', quest: 'Garden Carol Quest', tune: 'Name That Tune', charades: 'Christmas Charades', cheer: 'Room Cheer', zones: 'The sticker zones' };
+  CKC.acts = Object.assign({ stickers: true, quest: true, tune: true, charades: true, cheer: true, zones: true, spirit: true }, load('ckc-acts', {}));
+  CKC.onActs = function (fn) { actFns.push(fn); try { fn(CKC.acts); } catch (e) {} };
+  function applyActs() {
+    var b = document.body; if (!b) return;
+    b.classList.toggle('nofid', !CKC.acts.stickers);
+    ACTS.forEach(function (k) { b.classList.toggle('off-' + k, !CKC.acts[k]); });
+    var mine = b.getAttribute('data-act'), off = mine && !CKC.acts[mine], box = document.getElementById('actoff');
+    if (off && !box) {
+      box = document.createElement('div'); box.id = 'actoff'; box.setAttribute('role', 'alert');
+      box.innerHTML = '<div class="huge">🎄</div><div class="big"></div><p class="sub">The hosts can switch it back on from the Host tab.</p><a class="btn" href="index.html">Back to the games</a>';
+      b.appendChild(box);
+    }
+    if (box) { box.hidden = !off; if (off) box.querySelector('.big').textContent = NAMES[mine] + (mine === 'zones' || mine === 'stickers' ? ' are' : ' is') + ' switched off for now'; }
+    actFns.forEach(function (fn) { try { fn(CKC.acts); } catch (e) {} });
+  }
+  CKC.setActs = function (a) {
+    if (!a || typeof a !== 'object') return;
+    var changed = false;
+    ACTS.forEach(function (k) { if (typeof a[k] === 'boolean' && a[k] !== CKC.acts[k]) { CKC.acts[k] = a[k]; changed = true; } });
+    if (changed) { save('ckc-acts', CKC.acts); applyActs(); }
+  };
+  if (document.body) applyActs(); else document.addEventListener('DOMContentLoaded', applyActs);
+  CKC.live(function (L) { L.onState(function (st) { if (st && st.acts) CKC.setActs(st.acts); }); });
 
   /* ---------- small helpers ---------- */
   CKC.$ = function (id) { return document.getElementById(id); };

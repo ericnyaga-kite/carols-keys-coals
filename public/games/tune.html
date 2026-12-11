@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="tune.css">
 </head>
-<body>
+<body data-act="tune">
 <div class="snow"></div>
 <header class="top">
   <a class="back" href="index.html" aria-label="Back to the games">‹</a>
@@ -16,7 +16,7 @@
 </header>
 <main>
   <div class="card" id="stage">
-    <div class="sub" id="round">Get your team cards ready!</div>
+    <div class="sub" id="round">Get your teams ready!</div>
     <div class="big" id="big">🎄 Ready?</div>
     <div class="sub" id="small">Host: press <b>Next tune</b> to begin.</div>
     <div class="row" id="hostrow">
@@ -30,7 +30,7 @@
   </div>
 
   <div class="teams" id="teams"></div>
-  <p class="hint center">When buzzers are open, slap your team card on the reader, or tap your team's box.</p>
+  <p class="hint center" data-rfid>When buzzers are open, slap your team card on the reader, or tap your team's box.</p><p class="hint center" data-nofid>When buzzers are open, tap your team's box.</p>
 
   <details class="x1 setup card">
     <summary>Set up (grown-ups)</summary>
@@ -40,8 +40,8 @@
     </div>
     <p class="x4 sub">Team names (one per line):</p>
     <textarea id="names" rows="4"></textarea>
-    <p class="x5 sub">Stick a sticker on each team card, then scan them here:</p>
-    <div id="enrol"></div>
+    <div data-rfid><p class="x5 sub">Stick a sticker on each team card, then scan them here:</p>
+    <div id="enrol"></div></div>
     <p class="x5 sub">Tunes in this round (the pianist can play any carol; these are what the tablet can play itself):</p>
     <div id="tunelist" class="sub"></div>
     <button class="x6 btn alt" id="reset">Reset scores</button>

@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="zone.css">
 </head>
-<body>
+<body data-act="zones">
 <div class="snow"></div>
 <header class="top">
   <a class="back" href="index.html" aria-label="Back to the games">‹</a>
@@ -25,14 +25,15 @@
   <section id="idle" class="hidden center">
     <div class="huge" id="zicon"></div>
     <div class="big" id="zname"></div>
-    <p class="sub bigsub">Hold your phone sticker or your card here 👇</p>
-    <div class="pulse">📶</div>
+    <p class="sub bigsub" data-rfid>Hold your phone sticker or your card here 👇</p>
+    <div class="pulse" data-rfid>📶</div>
+    <p class="sub bigsub" data-nofid>Type your number to see your surprise 👇</p>
     <p class="sub mt" id="lastmsg"></p>
     <details class="setup card mt left">
-      <summary>No sticker? Type your number</summary>
+      <summary><span data-rfid>No sticker? Type your number</span><span data-nofid>Type your number</span></summary>
       <div class="pad" id="pad"></div>
     </details>
-    <p class="hint mt">Kids: pop your card in the box by the door when you go home 💝</p>
+    <p class="hint mt" data-rfid>Kids: pop your card in the box by the door when you go home 💝</p>
     <p class="hint" id="offline"></p>
   </section>
 

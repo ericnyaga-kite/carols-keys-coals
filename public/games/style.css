@@ -55,3 +55,11 @@ main,header{position:relative;z-index:1}
 #stage.saved .huge{color:#6ee7a0}
 #stage.reading{box-shadow:0 0 0 3px #f2b632 inset}
 details.card>summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+/* host switches: stickers off (body.nofid) and switched-off activities (body.off-*) */
+body.nofid [data-rfid]{display:none!important}
+body:not(.nofid) [data-nofid]{display:none!important}
+body.off-quest [data-act~="quest"],body.off-tune [data-act~="tune"],body.off-charades [data-act~="charades"],
+body.off-cheer [data-act~="cheer"],body.off-zones [data-act~="zones"]{display:none!important}
+#actoff{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;padding:2rem;text-align:center;
+  background:radial-gradient(circle at 20% 0%,#24563c 0,var(--night) 60%) fixed}
+#actoff[hidden]{display:none}

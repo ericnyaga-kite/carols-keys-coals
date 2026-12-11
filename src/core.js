@@ -19,6 +19,7 @@ const LABELS = ["me", "spouse", "child", "niece", "guest"]; // optional tap labe
 export const TEAMS = [
   { emoji: "🔔", name: "Bells" }, { emoji: "🎄", name: "Trees" }, { emoji: "⛄", name: "Snowmen" }, { emoji: "🦌", name: "Reindeer" },
 ];
+const GAME_ACT = { tune: "tune", charades: "charades", quest: "quest" };
 export const GAMES = { tune: "Name That Tune", charades: "Christmas Charades", quest: "Garden Carol Quest", poll: "Quick question" };
 
 const ADJ = ["Jingle", "Frosty", "Twinkly", "Merry", "Cosy", "Snowy", "Sparkly", "Jolly", "Toasty", "Glittery", "Starry", "Fuzzy", "Minty", "Gingery", "Cheery", "Sleepy", "Bouncy", "Golden"];
@@ -42,6 +43,26 @@ export function newId() {
   return Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
 }
 
+/* Host switches for the sticker and card activities. "stickers" is the master: off = no screen asks for a sticker,
+ * and every activity runs on its on-screen buttons and typed numbers. All on by default, every new day. */
+export const ACTS = ["stickers", "quest", "tune", "charades", "cheer", "zones", "spirit"];
+export function allOn() { const a = {}; ACTS.forEach((k) => { a[k] = true; }); return a; }
+export function actsOf(s) { return Object.assign(allOn(), s.acts || {}); }
+
+/* Christmas spirit: each phone's own meter runs down from full to empty in SPIRIT_MS, and a visit to a zone
+ * (sticker, card or typed code) fills it again. Only the phone sees its own level: no one is ranked by it.
+ * A refill needs a different zone from the last one, or the same zone after SPIRIT_SAME_MS, so people move around. */
+export const SPIRIT_MS = 75 * 60 * 1000, SPIRIT_SAME_MS = 10 * 60 * 1000;
+function spiritNow(g, now) { const sp = g.sp || { v: 100, t: g.at || now }; return Math.max(0, Math.min(100, sp.v - ((now - sp.t) / SPIRIT_MS) * 100)); }
+function refill(s, g, zone, now) {
+  if (!g || !actsOf(s).spirit || !actsOf(s).zones) return null;
+  const sp = g.sp || { v: 100, t: g.at || now, z: "", zt: 0 };
+  const before = spiritNow(g, now);
+  if (sp.z === zone && now - (sp.zt || 0) < SPIRIT_SAME_MS) return { refilled: false, level: Math.round(before), same: true };
+  g.sp = { v: 100, t: now, z: zone, zt: now };
+  return { refilled: true, level: 100, was: Math.round(before) };
+}
+
 export function emptyState(day) {
   return {
     day, now: -1, rev: 0,
@@ -59,6 +80,7 @@ export function emptyState(day) {
     cards: {},                  // kids' card number 101..199 -> gid of the phone that paired it
     tags: {},                   // sticker-roll map shared by the tablets: EPC -> number
     visits: {},                 // number (or "g:"+gid when typed without a sticker) -> [{zone, k, at}]
+    acts: allOn(),              // host switches (kept through Wipe everything, back to all on at midnight)
     star: null,                 // the lucky-draw winner who puts the star on the tree: {nick, team, at, tickets, pool}
   };
 }
@@ -83,6 +105,7 @@ export function gameState(s) {
   return {
     teams: s.teams, moment: publicMoment(s), quest: s.quest, tree: s.tree, spark: s.spark, chain: s.chain.slice(0, 8),
     leaders: leaders(s), guests: Object.keys(s.guests).length, star: s.star || null, family: family(s), notice: s.notice || null,
+    acts: actsOf(s),
   };
 }
 /* Notes to players stay sealed: guests get counts only until the host opens them. The host reads them
@@ -102,7 +125,8 @@ export function me(s, gid) {
   for (const n of keys) if (s.visits[n]) visits[n] = s.visits[n];
   if (s.visits["g:" + gid]) visits.me = s.visits["g:" + gid];
   return { nick: g.nick, team: g.team, baubles: g.baubles, unhung: g.baubles - g.hung, invites: g.invites, by: g.by,
-    sticker: g.sticker || null, cards: g.cards || [], labels: g.labels || {}, visits };
+    sticker: g.sticker || null, cards: g.cards || [], labels: g.labels || {}, visits,
+    spirit: g.sp ? { v: g.sp.v, t: g.sp.t, z: g.sp.z || "" } : { v: 100, t: g.at || Date.now(), z: "" }, spiritMs: SPIRIT_MS, srv: Date.now() };
 }
 
 export function makeLimiter() {
@@ -161,13 +185,24 @@ function visit(s, key, zone, ownerGid) {
   const k = list.filter((v) => v.zone === zone).length + 1;
   list.push({ zone, k, at: Date.now() });
   const owner = ownerGid ? s.guests[ownerGid] : null;
+  const sp = refill(s, owner, zone, Date.now());
   if (k === 1) {
     s.spark.stations++;
     if (owner && owner.team < s.teams.n) s.teams.score[owner.team]++;
   }
-  return { k, nick: owner ? owner.nick : null, team: owner ? owner.team : null };
+  return { k, nick: owner ? owner.nick : null, team: owner ? owner.team : null, spirit: sp };
 }
 function ownerOf(s, n) { return s.cards[n] || s.stickers[n]; }
+/* Zones typed before this phone had a sticker count for the sticker once it is paired: a zone visited by typed code
+ * and then by sticker (or the other way round) is one visit, so nothing counts twice when the reader comes or goes. */
+function mergeTyped(s, gid, n) {
+  const t = s.visits["g:" + gid];
+  if (!t || !n) return;
+  const list = s.visits[n] || (s.visits[n] = []);
+  for (const v of t) if (!list.some((x) => x.zone === v.zone)) list.push(v);
+  list.sort((a, b) => a.at - b.at);
+  delete s.visits["g:" + gid];
+}
 
 /* A phone retrying after a lost reply sends the same cid: answer "ok" and do nothing twice. */
 function seenCid(s, cid) {
@@ -252,7 +287,7 @@ export function handle(s, method, path, body, ctx) {
     const prevC = s.guests[s.cards[n]];
     if (prevC) { prevC.cards = (prevC.cards || []).filter((c) => c !== n); delete s.cards[n]; }
     if (guest.sticker && s.stickers[guest.sticker] === ctx.gid) delete s.stickers[guest.sticker];
-    s.stickers[n] = ctx.gid; guest.sticker = n;
+    s.stickers[n] = ctx.gid; guest.sticker = n; mergeTyped(s, ctx.gid, n);
     return ok({ ok: true, me: me(s, ctx.gid) });
   }
   if (path === "/api/me/card") { // any family member's card or sticker (1-199); this phone shows their surprises
@@ -268,6 +303,7 @@ export function handle(s, method, path, body, ctx) {
       return ok({ ok: true, me: me(s, ctx.gid) });
     }
     if (body.label !== undefined) { if (LABELS.includes(body.label)) labels[n] = body.label; else delete labels[n]; }
+    if (labels[n] === "me" && !guest.sticker) mergeTyped(s, ctx.gid, n);
     if (guest.sticker === n) return ok({ ok: true, me: me(s, ctx.gid) }); // already this phone's sticker
     if (!cards.includes(n)) {
       if (cards.length >= MAX_CARDS) return err(409, "That’s " + MAX_CARDS + " on this phone. Remove one to add another.");
@@ -285,12 +321,13 @@ export function handle(s, method, path, body, ctx) {
     const zone = ZONE_CODES[String(body.code || "").trim().toUpperCase()];
     if (!ctx.allow(ctx.ip, 1, 60, "code")) return err(429, "Too many tries. Wait a minute.");
     if (!zone) return err(404, "That code isn’t one of ours. Check the sign.");
+    if (!actsOf(s).zones) return err(409, "The zones are closed for now.");
     const mine = (guest.cards || []).find((c) => guest.labels && guest.labels[c] === "me");
     const n = guest.sticker || mine || null, key = n || "g:" + ctx.gid;
     const v = visit(s, key, zone, ctx.gid);
     s.rev++;
     // the reveal comes back in the response; the room only hears about lights and team points
-    return ok({ ok: true, zone, n, k: v.k, me: me(s, ctx.gid) }, { event: ["game", Object.assign({ rev: s.rev }, gameState(s))] });
+    return ok({ ok: true, zone, n, k: v.k, spirit: v.spirit, me: me(s, ctx.gid) }, { event: ["game", Object.assign({ rev: s.rev }, gameState(s))] });
   }
   if (path === "/api/hang") {
     if (!guest) return err(401, "join first");
@@ -367,7 +404,17 @@ export function handle(s, method, path, body, ctx) {
       s.now = Math.max(-1, Math.min(STAGES - 1, body.now | 0));
       return changed("now", { now: s.now }, { ok: true, now: s.now });
     }
+    if (path === "/api/host/acts") { // switch activities on or off: {stickers|quest|tune|charades|cheer|zones: bool}
+      const a = actsOf(s);
+      ACTS.forEach((k) => { if (typeof body[k] === "boolean") a[k] = body[k]; });
+      s.acts = a;
+      // a question from a game that has just been switched off comes off the phones and the TV
+      if (s.moment && GAME_ACT[s.moment.game] && !a[GAME_ACT[s.moment.game]]) { s.moment = null; s.answers = {}; }
+      if (!a.quest) s.quest = null;
+      return game({ ok: true, acts: a });
+    }
     if (path === "/api/host/clap") { // sticker cheers from the tablet: same shared total
+      if (!actsOf(s).cheer) return err(409, "Room Cheer is switched off.");
       s.cheers += Math.max(1, Math.min(50, body.n | 0)); s.rev++;
       return ok({ ok: true }, { cheer: true });
     }
@@ -396,10 +443,11 @@ export function handle(s, method, path, body, ctx) {
     if (path === "/api/host/zone") { // a tablet in a zone read sticker or card n
       const zone = String(body.zone || ""), n = body.n | 0;
       if (!ZONES.includes(zone)) return err(400, "zone");
+      if (!actsOf(s).zones) return err(409, "The zones are switched off.");
       if (n < 1 || n > 199) return err(400, "number");
       const v = visit(s, n, zone, ownerOf(s, n));
       s.rev++;
-      return ok(v, { event: ["zone", Object.assign({ rev: s.rev, n, zone, k: v.k }, gameState(s))] });
+      return ok(v, { event: ["zone", Object.assign({ rev: s.rev, n, zone, k: v.k, spirit: v.spirit }, gameState(s))] });
     }
     if (path === "/api/host/notice") { // a short host announcement on every phone and the TV
       if (body.clear) { s.notice = null; return game(); }
@@ -448,6 +496,7 @@ export function handle(s, method, path, body, ctx) {
     }
     if (path === "/api/host/moment") {
       const g = GAMES[body.game] ? body.game : "poll";
+      if (GAME_ACT[g] && !actsOf(s)[GAME_ACT[g]]) return err(409, GAMES[g] + " is switched off.");
       const options = Array.isArray(body.options) ? body.options.map((o) => text(o, 60)).filter(Boolean).slice(0, 6) : [];
       if (options.length < 2) return err(400, "Give at least two options");
       const answer = body.answer == null ? -1 : body.answer | 0;
@@ -478,7 +527,7 @@ export function handle(s, method, path, body, ctx) {
     }
     if (path === "/api/host/moment/clear") { s.moment = null; s.answers = {}; return game(); }
     if (path === "/api/host/quest") {
-      if (body.clear) s.quest = null;
+      if (body.clear || !actsOf(s).quest) s.quest = null;
       else s.quest = {
         found: Math.max(0, Math.min(20, body.found | 0)), total: Math.max(1, Math.min(20, body.total | 0)),
         lines: Array.isArray(body.lines) ? body.lines.map((l) => text(l, 120)).slice(0, 20) : [],
