@@ -136,7 +136,7 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   await tv.click("#starBtn"); await tv.click("#starBtn");
   await tv.waitForSelector("#drawName.win", { timeout: 10000 });
   const winner = (await tv.textContent("#drawName")).replace("⭐", "").trim();
-  check([nickA, nickB].includes(winner), "star draw lands on a guest: " + winner);
+  check([nickA, nickB, nickC].includes(winner), "star draw lands on a guest: " + winner);
   await shot(tv, "tv-star");
   await a.waitForTimeout(400);
   check((await a.$$("#pTree .starlit")).length === 1, "the star lights on phones too");
