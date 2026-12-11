@@ -106,12 +106,12 @@
       if (r.settle) { // placed by hand: it is already at its spot, so it just swings in
         if (!r.landed) { r.landed = true; if (r.tag) r.tag.classList.add("on"); burst(r.tree, r.x, r.y + DROP, 8, 20); if (r.tree.opts.sound) chime(); }
         ang = t < 0 ? 0 : 9 * Math.exp(-t / .8) * Math.sin(t * 2 * Math.PI / .9) + idle * Math.min(1, t / 1.2);
-      } else if (t < .75) { dy = -(1 - easeOut(t / .75)) * Math.min(260, r.y + 40); ang = Math.sin(t * 9) * 4 * (1 - t / .75); }
+      } else if (t < .75) { dy = -(1 - easeOut(t / .75)) * Math.min(120, r.y + 40); ang = Math.sin(t * 9) * 4 * (1 - t / .75); }
       else {
         var s = t - .75;
         if (!r.landed) { r.landed = true; if (r.tag) r.tag.classList.add("on"); burst(r.tree, r.x, r.y + DROP, 10, 26); if (r.tree.opts.sound) chime(); }
         // sin starts at zero, so the swing begins exactly where the fall ended
-        ang = 22 * Math.exp(-s / .85) * Math.sin(s * 2 * Math.PI / .9) + idle * Math.min(1, s / 1.2);
+        ang = 26 * Math.exp(-s / .95) * Math.sin(s * 2 * Math.PI / .9) + idle * Math.min(1, s / 1.2);
       }
       if (still) { ang = 0; dy = 0; }
       r.g.setAttribute("transform", "translate(" + r.x + " " + (r.y + dy).toFixed(1) + ")");
@@ -182,7 +182,7 @@
     drawTree(svg, id);
     var lg = el("g", { "class": "garland" }, svg);
     GARLANDS.forEach(function (g) { el("path", { d: "M" + g[0] + " " + g[1] + " Q200 " + (g[1] + 26 * g[4]) + " " + g[2] + " " + g[3], fill: "none", stroke: "#e9cf7a", "stroke-width": 1.4, opacity: .8 }, lg); });
-    var bulbs = BULBS.map(function (b) { var c = el("circle", { cx: b[0].toFixed(1), cy: b[1].toFixed(1), r: 3.4, fill: "#6f7d72", stroke: "#4a574e", "stroke-width": .6, "class": "bulb" }, lg); c.style.animationDelay = b[3] + "s"; return c; });
+    var bulbs = BULBS.map(function (b) { var c = el("circle", { cx: b[0].toFixed(1), cy: b[1].toFixed(1), r: 3.4, fill: "#8b9a91", stroke: "#cfdad3", "stroke-width": .7, "class": "bulb" }, lg); c.style.animationDelay = b[3] + "s"; return c; });
     var tree = { svg: svg, id: id, opts: opts, star: el("g", {}, svg), lead: el("g", { "class": "leaders" }, svg), bb: el("g", {}, svg), labels: el("g", {}, svg), spots: el("g", {}, svg), fx: el("g", {}, svg), have: {}, pickOn: false, lit: 0, settle: {}, gut: GUT };
     trees.push(tree);
 
@@ -204,12 +204,12 @@
       el("polygon", { points: starPts(200, 52, 30, 13), fill: "none", stroke: "#c9962e", "stroke-width": 2.5, "stroke-dasharray": "5 4" }, tree.star).setAttribute("opacity", .6);
       shape.style.transformOrigin = "200px 52px"; shape.style.transformBox = "view-box";
       var a2 = shape.animate([
-        { transform: "translateY(-190px) rotate(-14deg)", opacity: 0, offset: 0 },
+        { transform: "translateY(-330px) rotate(-16deg)", opacity: 0, offset: 0 },
         { transform: "translateY(-120px) rotate(-8deg)", opacity: 1, offset: .12 },
         { transform: "translateY(7px) rotate(5deg)", opacity: 1, offset: .74 },
         { transform: "translateY(-2px) rotate(-2deg)", opacity: 1, offset: .88 },
         { transform: "translateY(0) rotate(0)", opacity: 1, offset: 1 }
-      ], { duration: 1700, easing: "cubic-bezier(.3,.1,.3,1)", fill: "both" });
+      ], { duration: 2300, easing: "cubic-bezier(.3,.1,.3,1)", fill: "both" });
       a2.onfinish = lightUp;
     };
     tree.setStar(false);
@@ -218,7 +218,7 @@
       n = Math.max(0, Math.min(BULBS.length, n | 0));
       for (var i = 0; i < ORDER.length; i++) {
         var c = bulbs[ORDER[i]], on = i < n;
-        c.setAttribute("fill", on ? BULBS[ORDER[i]][2] : "#6f7d72");
+        c.setAttribute("fill", on ? BULBS[ORDER[i]][2] : "#8b9a91");
         c.classList.toggle("on", on);
         if (on && i >= tree.lit && tree.lit > 0 && !still) burst(tree, BULBS[ORDER[i]][0], BULBS[ORDER[i]][1], 4, 10);
       }
@@ -230,12 +230,14 @@
       if (still) return;
       var now = performance.now(); if (now - glintT < 600) return; glintT = now;
       var on = []; for (var i = 0; i < tree.lit; i++) on.push(ORDER[i]);
-      for (var k = 0; k < Math.min(10, on.length); k++) {
-        var b = BULBS[on[(Math.random() * on.length) | 0]], r = 4 + Math.random() * 4;
-        var p = el("path", { d: "M0 " + -r * 2.4 + "Q.6 -.6 " + r * 2.4 + " 0Q.6 .6 0 " + r * 2.4 + "Q-.6 .6 " + -r * 2.4 + " 0Q-.6 -.6 0 " + -r * 2.4 + "Z", fill: "#fffbe6", transform: "translate(" + b[0].toFixed(1) + " " + b[1].toFixed(1) + ")", opacity: 0 }, tree.fx);
-        var q = el("g", {}, tree.fx); q.appendChild(p); p.style.transformBox = "fill-box"; p.style.transformOrigin = "center";
-        var an = p.animate ? p.animate([{ opacity: 0, scale: .2 }, { opacity: 1, scale: 1, offset: .4 }, { opacity: 0, scale: .3 }], { duration: 900, delay: Math.random() * 1500, easing: "ease-in-out" }) : null;
-        (function (pp, qq, a) { if (a) a.onfinish = function () { pp.remove(); qq.remove(); }; else { pp.remove(); qq.remove(); } })(p, q, an);
+      for (var k = 0; k < Math.min(12, on.length); k++) {
+        var b = BULBS[on[(Math.random() * on.length) | 0]], r = 6 + Math.random() * 5, cx = b[0].toFixed(1), cy = b[1].toFixed(1);
+        var g = el("g", { transform: "translate(" + cx + " " + cy + ")", opacity: 0 }, tree.fx);
+        el("circle", { r: r * 1.5, fill: "#fff6c8", opacity: .55, filter: "url(#soft" + id + ")" }, g);
+        el("path", { d: "M0 " + -r * 2.6 + "Q" + r * .22 + " " + -r * .22 + " " + r * 2.6 + " 0Q" + r * .22 + " " + r * .22 + " 0 " + r * 2.6 + "Q" + -r * .22 + " " + r * .22 + " " + -r * 2.6 + " 0Q" + -r * .22 + " " + -r * .22 + " 0 " + -r * 2.6 + "Z", fill: "#fffdf0", stroke: "#e9b83a", "stroke-width": .6 }, g);
+        g.style.transformBox = "fill-box"; g.style.transformOrigin = "center";
+        var an = g.animate ? g.animate([{ opacity: 0, transform: "translate(" + cx + "px," + cy + "px) scale(.2) rotate(0deg)" }, { opacity: 1, transform: "translate(" + cx + "px," + cy + "px) scale(1.15) rotate(25deg)", offset: .45 }, { opacity: 0, transform: "translate(" + cx + "px," + cy + "px) scale(.3) rotate(50deg)" }], { duration: 1000, delay: Math.random() * 1600, easing: "ease-in-out", fill: "backwards" }) : null;
+        (function (gg, a) { if (a) a.onfinish = function () { gg.remove(); }; else gg.remove(); })(g, an);
       }
     };
 

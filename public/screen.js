@@ -119,7 +119,7 @@
         setTimeout(function () {
           card.hidden = true; card.classList.remove("out"); drawing = false;
           tree.setStar(true); starHold = true;
-          setTimeout(function () { starHold = false; renderMoment(); slidesGate(); }, 2600);
+          setTimeout(function () { starHold = false; renderMoment(); slidesGate(); }, 3200);
         }, still ? 0 : 450);
       }, 7000);
     })(t0);

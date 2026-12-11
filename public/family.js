@@ -67,7 +67,7 @@
     }
     pg.roots.forEach(lay);
     var minG = 9, maxG = 1; list.forEach(function (n) { minG = Math.min(minG, n.g); maxG = Math.max(maxG, Math.min(n.g, 5)); });
-    var rows = maxG, bh = Math.min(170, 566 / rows), pitch = (X1 - X0) / Math.max(1, cnt);
+    var rows = maxG, bh = Math.min(170, (566 - 22) / rows), pitch = (X1 - X0) / Math.max(1, cnt);
     var maxWd = 6; list.forEach(function (n) { maxWd = Math.max(maxWd, wlen(n.n)); });
     var fs = Math.max(13, Math.min(.145 * bh, 24, pitch / (maxWd * .6 * 1.08))), ho = Math.min((rows >= 4 ? .4 : .46) * bh, pitch * 1.05, 120);
     list.forEach(function (n) {
@@ -110,15 +110,15 @@
     var L = path.getTotalLength();
     if (still) { path.removeAttribute("stroke-dasharray"); done(); return; }
     path.setAttribute("stroke-dasharray", "0 " + (L + 2));
-    var trail = [], N = 9, t0 = null, head = el("g", {}, layer), glow = el("circle", { r: 20, fill: "#FFD34D", opacity: .35 }, head), core = el("circle", { r: 8, fill: "#FFF3B0", stroke: "#E9A826", "stroke-width": 3 }, head);
-    for (var i = 0; i < N; i++) trail.push(el("circle", { r: 7 - i * .6, fill: "#F2B431", opacity: 0 }, layer));
+    var trail = [], N = 9, t0 = null, head = el("g", {}, layer), glow = el("circle", { r: 32, fill: "#FFD34D", opacity: .4 }, head), core = el("circle", { r: 12, fill: "#FFF3B0", stroke: "#E9A826", "stroke-width": 4 }, head);
+    for (var i = 0; i < N; i++) trail.push(el("circle", { r: 11 - i * .95, fill: "#F2B431", opacity: 0 }, layer));
     layer.appendChild(head);
     function at(k) { var pt = path.getPointAtLength(L * k), pk = path.getPointAtLength(L * Math.min(1, k + .01)), nx = -(pk.y - pt.y), ny = pk.x - pt.x, nl = Math.hypot(nx, ny) || 1, lift = Math.sin(Math.PI * k) * 16; return { x: pt.x + nx / nl * lift, y: pt.y + ny / nl * lift }; }
     s.loop(function (t) {
       if (!t0) t0 = t; var k = Math.min(1, (t - t0) / ms), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, pt = at(e);
       head.setAttribute("transform", "translate(" + pt.x.toFixed(1) + " " + pt.y.toFixed(1) + ")");
       path.setAttribute("stroke-dasharray", (L * e).toFixed(1) + " " + (L + 2));
-      for (var i = 0; i < N; i++) { var q = at(Math.max(0, e - (i + 1) * .028)); trail[i].setAttribute("cx", q.x.toFixed(1)); trail[i].setAttribute("cy", q.y.toFixed(1)); trail[i].setAttribute("opacity", (k < 1 ? (1 - i / N) * .55 : 0).toFixed(2)); }
+      for (var i = 0; i < N; i++) { var q = at(Math.max(0, e - (i + 1) * .032)); trail[i].setAttribute("cx", q.x.toFixed(1)); trail[i].setAttribute("cy", q.y.toFixed(1)); trail[i].setAttribute("opacity", (k < 1 ? (1 - i / N) * .55 : 0).toFixed(2)); }
       if (k >= 1) { head.remove(); trail.forEach(function (c) { c.remove(); }); path.removeAttribute("stroke-dasharray"); done(); return false; }
     });
   }
@@ -201,8 +201,9 @@
   function celebrate(svg, F, nick, o) {
     var s = Slide(svg), node = F.by[nick], chain = [], c = node; while (c && chain.length < 3) { chain.unshift(c); c = c.p; }
     var g = Math.min(node.g, 5), nm = gen(g).name;
+    var conf = el("g", {}, svg);
     head(svg, "A new generation", "Our first " + nm + "!");
-    var xs = chain.length === 3 ? [380, 800, 1220] : chain.length === 2 ? [560, 1040] : [800], conf = el("g", {}, svg), layer = el("g", {}, svg), edges = el("g", {}, svg), fx = el("g", {}, svg);
+    var xs = chain.length === 3 ? [380, 800, 1220] : chain.length === 2 ? [560, 1040] : [800], layer = el("g", {}, svg), edges = el("g", {}, svg), fx = el("g", {}, svg);
     var objs = [];
     chain.forEach(function (n, i) {
       var last = i === chain.length - 1, sc = last ? 2.3 : 1.7, gg = el("g", { transform: "translate(" + xs[i] + " 470) scale(" + sc + ")" }, layer), ob = A.object(gg, Math.min(n.g, 5), { live: !still });
@@ -244,7 +245,7 @@
       T(gg, x, base + 8 + fs, w[0], fs, INK, o2); if (w[1]) T(gg, x, base + 8 + fs * 2.15, w[1], fs, INK, o2);
       parts.push({ g: gg, ob: ob, x: x, y: base - ho * .45 });
     });
-    var segs = []; for (var i = 0; i < parts.length - 1; i++) { var a = parts[i], b = parts[i + 1], y = top + ho * .55; var seg = el("path", { d: "M" + (a.x + ho * .32) + " " + y + "Q" + ((a.x + b.x) / 2) + " " + (y - 26) + " " + (b.x - ho * .32) + " " + y, fill: "none", stroke: RED, "stroke-width": 7, "stroke-linecap": "round", opacity: still ? 1 : .0 }, fx); segs.push(seg); }
+    var segs = []; for (var i = 0; i < parts.length - 1; i++) { var a = parts[i], b = parts[i + 1], y = top + ho * .55; var seg = el("path", { d: "M" + (a.x + ho * .55) + " " + y + "Q" + ((a.x + b.x) / 2) + " " + (y - 26) + " " + (b.x - ho * .55) + " " + y, fill: "none", stroke: RED, "stroke-width": 7, "stroke-linecap": "round", opacity: still ? 1 : .0 }, fx); segs.push(seg); }
     el("line", { x1: 60, y1: 392, x2: 1540, y2: 392, stroke: LINE, "stroke-width": 2, "stroke-dasharray": "4 10" }, svg);
     /* biggest family */
     var by = 424;
@@ -252,13 +253,13 @@
     var bg = el("g", { opacity: still ? 1 : 0 }, svg);
     var rg = el("g", { transform: "translate(150 596) scale(1.2)" }, bg), rob = A.object(rg, 1, { live: false });
     T(bg, 150, 628, big.n, 28, INK, { "font-family": SERIF }); T(bg, 150, 654, "lit the first spark", 20, MUTED, { "font-weight": 600 });
-    T(bg, 330, 520, big.size + (big.size === 1 ? " person" : " people"), 64, RED, { "text-anchor": "start", "font-family": SERIF });
+    var bigT = T(bg, 330, 520, big.size + (big.size === 1 ? " person" : " people"), 64, RED, { "text-anchor": "start", "font-family": SERIF });
     T(bg, 330, 562, big.n + "’s family", 28, MUTED, { "text-anchor": "start" });
     var cnt = {}; (function walk(nn) { cnt[Math.min(nn.g, 5)] = (cnt[Math.min(nn.g, 5)] || 0) + 1; nn.kids.forEach(walk); })(big);
-    var gl = Object.keys(cnt).map(Number).sort(), gx = 820, gstep = Math.min(150, 720 / Math.max(1, gl.length)), grp = [];
-    gl.forEach(function (g, i) { var x = gx + gstep * (i + .5), q = el("g", { opacity: still ? 1 : 0 }, svg), og = el("g", { transform: "translate(" + x + " 560) scale(.8)" }, q); A.object(og, g, { live: false }); T(q, x, 600, cnt[g] + " × " + gen(g).name, 22, INK, {}); grp.push(q); });
+    var gl = Object.keys(cnt).map(Number).sort(), gx = 820, gstep = Math.min(170, 740 / Math.max(1, gl.length)), grp = [];
+    gl.forEach(function (g, i) { var x = gx + gstep * (i + .5), q = el("g", { opacity: still ? 1 : 0 }, svg), og = el("g", { transform: "translate(" + x + " 560) scale(.8)" }, q); A.object(og, g, { live: false }); T(q, x, 604, "× " + cnt[g], 30, RED, { "font-family": SERIF }); T(q, x, 632, gen(g).name, 20, INK, {}); grp.push(q); });
     if (!still) {
-      fade(bg, 300); A.grow(rob, 400);
+      fade(bg, 300); A.grow(rob, 400); (function () { var t0 = null; s.loop(function (t) { if (!t0) t0 = t + 400; var k = Math.max(0, Math.min(1, (t - t0) / 1000)), v = Math.round(big.size * (1 - Math.pow(1 - k, 3))); bigT.textContent = v + (big.size === 1 ? " person" : " people"); if (k >= 1) return false; }); })();
       grp.forEach(function (q, i) { s.later(function () { fade(q, 0); }, 1200 + i * 260); });
       var t = 400; parts.forEach(function (p, i) {
         s.later(function () { fade(p.g, 0); p.g.setAttribute("opacity", 1); if (p.ob) A.grow(p.ob, 0); if (p.y) ring(s, fx, p.x, p.y, 20, 60, RED); }, t);

@@ -114,3 +114,10 @@ button .ico-svg{vertical-align:-.3em;margin-right:.3em}
 .leaders{gap:.5vh}
 .chain{padding:.8vh 1.4vw}
 .chain li{font-size:2vh}
+/* drawn icons scale with the screen, like the type */
+.teams .ico-svg{width:3.6vh;height:3.6vh}
+.leaders .nk .ico-svg{width:3vh;height:3vh}
+.leaders .pts .ico-svg{width:2.8vh;height:2.8vh}
+button .ico-svg{width:2.8vh;height:2.8vh}
+#tvCheers .ico-svg{width:3.2vh;height:3.2vh}
+.drawcard h2 .ico-svg{width:8vh;height:8vh}

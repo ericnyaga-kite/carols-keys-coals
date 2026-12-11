@@ -344,3 +344,4 @@ body{padding-bottom:calc(5.2rem + env(safe-area-inset-bottom,0px))}
 .cheerbtn .ico-svg{vertical-align:-.3em;margin-right:.2em}
 .spot circle{fill:rgba(255,246,216,.14);stroke:#f4d88a}
 .spot.near circle{fill:rgba(255,246,216,.4);stroke:#fff}
+.spot circle{stroke-dasharray:none!important;stroke-width:1.6;fill:rgba(255,246,216,.2)}
