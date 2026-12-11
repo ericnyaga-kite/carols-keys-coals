@@ -1,5 +1,7 @@
 # Deploy Carols, Keys & Coals (for the Claude Code chat on Eric's computer)
 
+**Release to deploy:** branch `claude/release-12dec` at `8c52b0b` or later (family-sheet lyrics, festive tab bar, diagnostics fixes; cache `ckc-v11`). Smoke test: all checks pass on `wrangler dev` and `server.js`.
+
 Run from an up-to-date `main`. Hosting: Cloudflare Workers at an unlisted workers.dev address (agreed with Eric).
 Deploy main to Cloudflare Workers from this computer. Check with Eric before each step that changes anything.
 
