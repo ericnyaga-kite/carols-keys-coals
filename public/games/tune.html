@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Name That Tune</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="tune.css">
+</head>
+<body>
+<div class="snow"></div>
+<header class="top">
+  <a class="back" href="index.html">‹</a>
+  <h1>🎹 Name That Tune</h1>
+  <span class="pill" id="pill">…</span>
+</header>
+<main>
+  <div class="card" id="stage">
+    <div class="sub" id="round">Get your team cards ready!</div>
+    <div class="big" id="big">🎄 Ready?</div>
+    <div class="sub" id="small">Host: press <b>Next tune</b> to begin.</div>
+    <div class="row" id="hostrow">
+      <button class="btn" id="next">Next tune ▶</button>
+      <button class="btn alt hidden" id="play">🔊 Play on tablet</button>
+      <button class="btn green hidden" id="yes">✅ Right!</button>
+      <button class="btn red hidden" id="no">❌ Not quite</button>
+      <button class="btn alt hidden" id="reveal">Give up, show answer</button>
+    </div>
+    <div class="peek" id="peek"></div>
+  </div>
+
+  <div class="teams" id="teams"></div>
+  <p class="hint center">When buzzers are open, slap your team card on the reader, or tap your team's box.</p>
+
+  <details class="x1 setup card">
+    <summary>Set up (grown-ups)</summary>
+    <div class="x2 row">
+      <label>Teams <select id="nteams"><option>2</option><option>3</option><option selected>4</option></select></label>
+      <label class="x3 row"><input type="checkbox" id="kidsfirst"> Under-10s get 5 seconds to answer first</label>
+    </div>
+    <p class="x4 sub">Team names (one per line):</p>
+    <textarea id="names" rows="4"></textarea>
+    <p class="x5 sub">Stick a sticker on each team card, then scan them here:</p>
+    <div id="enrol"></div>
+    <p class="x5 sub">Tunes in this round (the pianist can play any carol; these are what the tablet can play itself):</p>
+    <div id="tunelist" class="sub"></div>
+    <button class="x6 btn alt" id="reset">Reset scores</button>
+  </details>
+</main>
+
+<script src="/live.js"></script>
+<script src="rfid.js"></script>
+<script src="tune.js"></script>
+</body>
+</html>

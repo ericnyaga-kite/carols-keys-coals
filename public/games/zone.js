@@ -1,0 +1,76 @@
+var $=CKC.$,N=window.CKCNumbers,Z=window.CKCZones;
+var zone=(new URLSearchParams(location.search).get('zone')||CKC.load('ckc-zone','')||'').toLowerCase();
+var live=null;                                     // latest live state (for "who is playing now")
+var visits=CKC.load('ckc-zone-visits',{});         // offline fallback: "zone:n" -> count
+var recent={},timer=null;
+var COOLDOWN=45000;                                // the same number at the same zone, at most once per 45 s
+
+function screen(id){['pick','idle','phone','show'].forEach(function(s){$(s).classList.toggle('hidden',s!==id);});}
+function home(){clearTimeout(timer);screen('idle');}
+function later(ms){clearTimeout(timer);timer=setTimeout(home,ms);}
+
+function setZone(z){
+  zone=z;CKC.save('ckc-zone',z);var d=Z.ZONES[z];
+  document.title=d.name;$('title').textContent=d.icon+' '+d.name;$('zicon').textContent=d.icon;$('zname').textContent=d.name;
+  home();
+}
+function pick(){
+  screen('pick');$('title').textContent='Sticker zone';
+  $('zones').innerHTML=Object.keys(Z.ZONES).map(function(k){var d=Z.ZONES[k];return '<button data-z="'+k+'"><span>'+d.icon+'</span>'+CKC.esc(d.name)+'</button>';}).join('');
+}
+$('zones').onclick=function(e){var b=e.target.closest('button');if(b)setZone(b.dataset.z);};
+
+function ctx(){return{now:live?live.now:-1,PERF:CKC.PERF||[],PIECE:CKC.PIECE||{}};}
+
+function arrive(n,how){
+  if(!n||!zone)return;
+  var key=zone+':'+n,now=Date.now();
+  if(recent[key]&&now-recent[key]<COOLDOWN){$('lastmsg').textContent=(Z.isCard(n)?'Card ':'Sticker ')+n+' was just here. Try another zone!';return;}
+  recent[key]=now;CKC.beep(988,120);
+  var localK=visits[key]=(visits[key]||0)+1;CKC.save('ckc-zone-visits',visits);
+  if(window.CKCLive&&window.CKCLive.zone&&window.CKCLive.online){
+    var done=false;
+    window.CKCLive.zone(zone,n).then(function(j){if(done)return;done=true;result(n,j,localK);});
+    setTimeout(function(){if(!done){done=true;result(n,null,localK);}},2500); // slow Wi-Fi: show it here
+  }else result(n,null,localK);
+}
+function result(n,j,localK){
+  var k=(j&&j.k)||localK;
+  // a phone sticker that a phone has claimed: the phone shows the reveal
+  if(j&&j.nick&&!Z.isCard(n)){
+    $('phonetxt').textContent=j.nick+', check your phone!';
+    $('phonesub').textContent='Sticker '+n+' · '+Z.ZONES[zone].icon+' '+Z.ZONES[zone].name;
+    screen('phone');CKC.cheer();later(5000);return;
+  }
+  var r=Z.reveal(zone,n,k,ctx());
+  $('who').textContent=(Z.isCard(n)?'Card ':'Sticker ')+n;
+  $('ricon').textContent=r.icon;$('rtitle').textContent=r.title;$('rbody').textContent=r.body;
+  $('link').textContent=Z.isCard(n)?'Grown-ups: add card '+n+' on the Play tab of the recital app to see this on your phone too.':
+    'Tip: in the recital app, open Play and choose "I have sticker '+n+'", and next time this shows on your phone.';
+  $('cover').classList.toggle('hidden',!r.secret);$('rv').classList.toggle('hidden',!!r.secret);
+  screen('show');CKC.cheer();later(r.secret?30000:20000);
+}
+$('peek').onclick=function(){$('cover').classList.add('hidden');$('rv').classList.remove('hidden');later(15000);};
+$('done').onclick=home;
+
+CKC.onTag(function(t){
+  if(!zone||t.info)return;                 // game cards (stars, teams, decks) are not zone stickers
+  if($('idle').classList.contains('hidden'))return;
+  var n=N.of(t.id);
+  if(!n){$('lastmsg').textContent='That sticker has no number yet. A grown-up can add it on the "Number the stickers" page.';CKC.beep(330,200);return;}
+  arrive(n,'tag');
+});
+
+// number pad fallback
+var typed='';
+function padPaint(){$('pad').innerHTML='<div class="shown">'+(typed||'&nbsp;')+'</div>'+[1,2,3,4,5,6,7,8,9,'⌫',0,'Go'].map(function(k){return '<button class="'+(k==='Go'?'go':'')+'" data-k="'+k+'">'+k+'</button>';}).join('');}
+$('pad').onclick=function(e){var b=e.target.closest('button');if(!b)return;var k=b.dataset.k;
+  if(k==='⌫')typed=typed.slice(0,-1);else if(k==='Go'){var n=+typed;typed='';padPaint();if(n>=1&&n<=199){$('pad').closest('details').open=false;arrive(n,'pad');}return;}else if(typed.length<3)typed+=k;padPaint();};
+
+CKC.live(function(L){L.onState(function(s){live=s;});});
+setInterval(function(){$('offline').textContent=(window.CKCLive&&window.CKCLive.online)?'':'Offline: reveals show on this screen until the Wi-Fi is back.';},3000);
+N.sync();
+CKC.statusPill($('pill'));
+CKC.bridge.start(10);
+padPaint();
+if(Z.ZONES[zone])setZone(zone);else pick();

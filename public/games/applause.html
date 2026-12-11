@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Room Cheer</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="applause.css">
+</head>
+<body>
+<div class="snow"></div>
+<header class="top">
+  <a class="back" href="index.html">‹</a>
+  <h1>👏 Room Cheer</h1>
+  <span class="pill" id="pill">…</span>
+</header>
+<main>
+  <div id="head">
+    <div class="big" id="state"></div>
+    <div class="sub" id="goal"></div>
+  </div>
+  <div class="wrap">
+    <div class="tube"><i id="fill"></i><b id="count">0</b></div>
+    <div class="side">
+      <button id="clap" title="Cheer">👏</button>
+      <div class="narrow sub center">Wave your programme sticker at the tablet, or press the big button!</div>
+    </div>
+  </div>
+  <div class="row ctrl">
+    <button class="btn green" id="open">Open cheering</button>
+    <button class="btn red hidden" id="close">Stop cheering</button>
+  </div>
+
+  <details class="gap setup card">
+    <summary>Set up (grown-ups)</summary>
+    <p class="hint">One cheer total for the whole room, for the whole evening. It never counts cheers for a particular player. Open cheering after each piece; each programme sticker counts once each time cheering opens, and button presses count one each, so guests without a sticker can join in. When the live link is on, guests' phone cheers add to the same total.</p>
+    <div class="row mt">
+      <label>Cheers to light the star <input type="number" id="target" min="20" max="5000" step="10"></label>
+    </div>
+    <button class="btn alt mt" id="wipe">Clear this tablet's cheers</button>
+  </details>
+</main>
+
+<div id="star" class="hidden">
+  <div class="huge pop">⭐</div>
+  <div class="big">We lit the star!</div>
+  <div class="sub" id="startxt"></div>
+  <button class="btn" id="starok">Keep cheering</button>
+</div>
+
+<script src="/live.js"></script>
+<script src="rfid.js"></script>
+<script src="applause.js"></script>
+</body>
+</html>

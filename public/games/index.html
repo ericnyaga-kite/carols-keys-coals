@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Carols, Keys &amp; Coals: Games</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="index.css">
+</head>
+<body>
+<div class="snow"></div>
+<header class="top">
+  <h1>🎄 Carols, Keys &amp; Coals games</h1>
+  <span class="pill" id="pill">…</span>
+</header>
+<main>
+  <p class="sub">Four games for all ages. Every game works with the sticker reader, and every game has big buttons too, so it still works if the reader doesn't.</p>
+
+  <div class="games">
+    <a class="g" href="quest.html">
+      <div class="x1 ic">🌟</div>
+      <div><h3>Garden Carol Quest</h3><p>Hunt the garden for hidden stars. Each one holds a line of a mystery carol. Find them all, then sing it.</p><span class="age">walkers to grandparents</span></div>
+    </a>
+    <a class="g" href="tune.html">
+      <div class="x2 ic">🎹</div>
+      <div><h3>Name That Tune</h3><p>The piano plays a few notes. First team to slap their card on the reader gets to guess.</p><span class="age">teams of mixed ages</span></div>
+    </a>
+    <a class="g" href="charades.html">
+      <div class="x3 ic">🎭</div>
+      <div><h3>Christmas Charades</h3><p>Tap a card to see a secret picture. Act it out, no talking. Pictures for little ones, harder words for grown-ups.</p><span class="age">3 years and up</span></div>
+    </a>
+    <a class="g" href="applause.html">
+      <div class="x4 ic">👏</div>
+      <div><h3>Room Cheer</h3><p>Everyone gets a sticker on their programme. Wave it at the reader after each piece to cheer. The whole room fills one meter together to light the star.</p><span class="age">the whole audience</span></div>
+    </a>
+  </div>
+
+  <h2 class="zh">Sticker zones</h2>
+  <p class="sub">Put one tablet in each zone. Guests hold their phone sticker or card to it, and the reveal appears on their phone, or on the tablet for kids' cards.</p>
+  <div class="games">
+    <a class="g" href="zone.html?zone=piano"><div class="ic zi">🎹</div><div><h3>Piano corner</h3><p>The story of the piece being played right now.</p></div></a>
+    <a class="g" href="zone.html?zone=garden"><div class="ic zi">🌟</div><div><h3>Garden</h3><p>Your line of the finale carol. Find your group and sing it together.</p></div></a>
+    <a class="g" href="zone.html?zone=coals"><div class="ic zi">🔥</div><div><h3>Coals and treats</h3><p>A secret charade to act out by the fire.</p></div></a>
+    <a class="g" href="stickers.html"><div class="ic zi">🔢</div><div><h3>Number the stickers</h3><p>Once, before the night: scan the stickers and cards in printed order.</p></div></a>
+  </div>
+
+  <div class="x5 card">
+    <h3 class="x6">Test a sticker</h3>
+    <div id="test" class="sub">Hold any sticker near the tablet.</div>
+    <details class="x7 setup">
+      <summary>Reader settings</summary>
+      <div class="x7 row">
+        <label class="x8">How close a sticker must be (signal floor, dBm)
+          <input type="number" id="minRssi" step="1" min="-75" max="-20">
+        </label>
+        <label class="x9 row"><input type="checkbox" id="sound"> Sounds</label>
+      </div>
+      <p class="hint">−30 means almost touching, −45 is about an arm's length, −60 is across a room. Too many stray reads? Raise it towards −35. Has to be held too close? Lower it towards −55.</p>
+      <p class="hint" id="far"></p>
+      <button class="x7 btn alt" id="forget">Forget all stickers on this tablet</button>
+    </details>
+  </div>
+</main>
+<script src="/live.js"></script>
+<script src="rfid.js"></script>
+<script src="index.js"></script>
+</body>
+</html>

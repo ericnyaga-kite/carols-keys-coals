@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Garden Carol Quest</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="quest.css">
+</head>
+<body>
+<div class="snow"></div>
+<header class="top">
+  <a class="back" href="index.html">‹</a>
+  <h1>🌟 Garden Carol Quest</h1>
+  <span class="pill" id="pill">…</span>
+</header>
+<main>
+  <div class="card meter" id="meter">
+    <div class="t" id="heat">❄️ Cold</div>
+    <div class="bar"><i id="heatbar"></i></div>
+  </div>
+  <p class="x1 sub center" id="msg">Walk around the garden. When the meter gets hot, a star is close. Hold the tablet right up to it!</p>
+
+  <div class="stars" id="stars"></div>
+  <p class="hint center">No reader? Tap a star's box when you find its card in the garden.</p>
+
+  <div class="x2 row">
+    <button class="btn alt" id="restart">Start again</button>
+  </div>
+
+  <details class="x3 setup card">
+    <summary>Set up (grown-ups)</summary>
+    <p class="x4 sub">1. Pick the mystery carol, or type your own lines, one per star.</p>
+    <select id="preset"></select>
+    <textarea class="x5" id="lines" rows="7"></textarea>
+    <div class="x5 row"><label class="x6">Carol title (shown at the end)<input type="text" id="title"></label></div>
+    <p class="x7 sub">2. Stick a sticker on the back of each star card, then scan them here.</p>
+    <div id="enrol"></div>
+  </details>
+</main>
+
+<div id="win" class="hidden">
+  <div class="huge pop">🎉</div>
+  <div class="big">You found every star!</div>
+  <div class="x8 sub">The mystery carol is…</div>
+  <div class="x9 big" id="wtitle"></div>
+  <div class="lyr" id="wlyr"></div>
+  <div class="x10 sub">Now sing it together! 🎶</div>
+  <button class="btn" id="again">Play again</button>
+</div>
+
+<script src="/live.js"></script>
+<script src="rfid.js"></script>
+<script src="quest.js"></script>
+</body>
+</html>
