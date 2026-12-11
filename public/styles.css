@@ -858,3 +858,16 @@ body[data-view="now"][data-nowseg="prog"] .masthead h1,body[data-view="now"][dat
   .phctl .row button{flex:1 1 auto;min-width:0;min-height:44px;padding:.3rem .45rem;font-size:.82rem;white-space:nowrap}
   .phctl .row #phSkip{flex:0 0 auto}
 }
+/* props tray: a picture and a name on each button; the preview takes the fingers once a prop is on it */
+.phctl .propchip{display:inline-flex;align-items:center;gap:.4rem;padding:.2rem .7rem .2rem .25rem}
+.propchip canvas{width:30px;height:30px;border-radius:4px;flex:none}
+.phctl .label .fine{text-transform:none;letter-spacing:0;font-weight:400;color:var(--muted)}
+#phCv{touch-action:none;-webkit-user-select:none;user-select:none}
+.phtabs{display:none}
+@media (max-height:700px){
+  .phtabs{display:flex;gap:.35rem;margin:0 0 .35rem}
+  .phtabs button{flex:1 1 0;min-height:40px;margin:0;padding:.2rem .4rem;font-size:.9rem}
+  .phtabs button[aria-pressed="true"]{background:var(--green);color:#FFF6DC}
+  #phLooks .phgrp:not(.on){display:none}
+  #phLooks .phgrp>.label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+}

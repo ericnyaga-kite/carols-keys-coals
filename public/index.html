@@ -529,8 +529,10 @@
   <div class="phstage"><canvas id="phCv" aria-label="Preview of your photo"></canvas><video id="phVid" controls playsinline muted hidden></video></div>
   <div class="phctl">
     <div id="phLooks">
-      <p class="label">Colour</p><div class="chips" id="phFilters" role="group" aria-label="Colour"></div>
-      <p class="label">Frame</p><div class="chips" id="phFrames" role="group" aria-label="Frame"></div>
+      <div class="phtabs" id="phTabs" role="group" aria-label="Change"><button type="button" class="alt" data-g="f" aria-pressed="true">Colour</button><button type="button" class="alt" data-g="fr" aria-pressed="false">Frame</button><button type="button" class="alt" data-g="pr" aria-pressed="false">Props</button></div>
+      <div class="phgrp on" data-g="f"><p class="label">Colour</p><div class="chips" id="phFilters" role="group" aria-label="Colour"></div></div>
+      <div class="phgrp" data-g="fr"><p class="label">Frame</p><div class="chips" id="phFrames" role="group" aria-label="Frame"></div></div>
+      <div class="phgrp" data-g="pr"><p class="label">Props <span class="fine">tap one, drag it, pinch to size and turn</span></p><div class="chips" id="phProps" role="group" aria-label="Props"></div></div>
     </div>
     <div class="row">
       <button type="button" id="phSave">Save to my phone</button>

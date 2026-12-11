@@ -155,6 +155,76 @@ var FRAMES = [
   } }
 ];
 
+/* ---------- props: tap to add, drag, pinch to size and turn; drawn on the phone and baked into the saved photo ----------
+ * Each prop draws itself in a box from -50 to 50, scaled to its size. Nothing is detected or stored. */
+var PROPS = [
+  { id: "hat", name: "Santa hat", s: 0.4, x: 0.5, y: 0.22, draw: function (c) {
+    c.fillStyle = RED; c.beginPath(); c.moveTo(-44, 26); c.quadraticCurveTo(-30, -30, 18, -40); c.quadraticCurveTo(40, -42, 40, -18); c.quadraticCurveTo(30, -26, 22, -22); c.quadraticCurveTo(38, 0, 44, 26); c.closePath(); c.fill();
+    c.fillStyle = "rgba(0,0,0,.12)"; c.beginPath(); c.moveTo(10, 24); c.quadraticCurveTo(30, 0, 22, -22); c.quadraticCurveTo(38, 0, 44, 26); c.closePath(); c.fill();
+    c.fillStyle = "#FFFDF7"; puff(-48, 18, 96, 18); c.beginPath(); c.arc(40, -18, 9, 0, 7); c.fill();
+    function puff(x, y, w, h) { for (var i = 0; i <= 8; i++) { c.beginPath(); c.arc(x + w * i / 8, y + h / 2, h * 0.62, 0, 7); c.fill(); } c.fillRect(x, y, w, h); }
+  } },
+  { id: "antlers", name: "Reindeer antlers", s: 0.55, x: 0.5, y: 0.2, draw: function (c) {
+    c.strokeStyle = "#7A4E2A"; c.lineCap = "round"; c.lineJoin = "round"; c.lineWidth = 6;
+    [-1, 1].forEach(function (d) {
+      c.beginPath(); c.moveTo(18 * d, 40); c.quadraticCurveTo(26 * d, 10, 22 * d, -18); c.quadraticCurveTo(20 * d, -34, 30 * d, -46); c.stroke();
+      c.beginPath(); c.moveTo(23 * d, 4); c.quadraticCurveTo(38 * d, -2, 44 * d, -18); c.stroke();
+      c.beginPath(); c.moveTo(22 * d, -20); c.quadraticCurveTo(10 * d, -30, 8 * d, -42); c.stroke();
+      c.beginPath(); c.moveTo(38 * d, -8); c.lineTo(46 * d, -2); c.stroke();
+    });
+    c.strokeStyle = GREEN; c.lineWidth = 5; c.beginPath(); c.moveTo(-26, 44); c.quadraticCurveTo(0, 30, 26, 44); c.stroke();
+  } },
+  { id: "beard", name: "Snowy beard", s: 0.42, x: 0.5, y: 0.62, draw: function (c) {
+    c.fillStyle = "#FBFBF6"; var i, a;
+    for (i = 0; i <= 14; i++) { a = Math.PI * i / 14; c.beginPath(); c.arc(Math.cos(a) * 36, -8 + Math.sin(a) * 40, 13, 0, 7); c.fill(); }
+    c.beginPath(); c.moveTo(-46, -10); c.lineTo(46, -10); c.lineTo(36, 26); c.lineTo(0, 44); c.lineTo(-36, 26); c.closePath(); c.fill();
+    c.fillStyle = "#F0EFE8"; c.beginPath(); c.ellipse(-14, -16, 18, 9, -0.25, 0, 7); c.fill(); c.beginPath(); c.ellipse(14, -16, 18, 9, 0.25, 0, 7); c.fill();
+    c.fillStyle = "#8E1E25"; c.beginPath(); c.ellipse(0, -2, 9, 5, 0, 0, 7); c.fill();
+    c.strokeStyle = "rgba(0,0,0,.12)"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(-20, 10); c.quadraticCurveTo(-16, 24, -10, 34); c.moveTo(20, 10); c.quadraticCurveTo(16, 24, 10, 34); c.stroke();
+  } },
+  { id: "nose", name: "Red nose", s: 0.1, x: 0.5, y: 0.52, draw: function (c) {
+    c.fillStyle = "#C4161C"; c.beginPath(); c.arc(0, 0, 46, 0, 7); c.fill();
+    c.fillStyle = "rgba(255,255,255,.75)"; c.beginPath(); c.ellipse(-15, -17, 13, 9, -0.6, 0, 7); c.fill();
+  } },
+  { id: "glasses", name: "Star glasses", s: 0.4, x: 0.5, y: 0.46, draw: function (c) {
+    function star(cx, r) { c.beginPath(); for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.48 : r; c.lineTo(cx + Math.cos(a) * rr, Math.sin(a) * rr); } c.closePath(); }
+    c.fillStyle = GOLD; star(-25, 24); c.fill(); star(25, 24); c.fill();
+    c.fillStyle = "rgba(43,33,24,.82)"; star(-25, 15); c.fill(); star(25, 15); c.fill();
+    c.strokeStyle = GOLD; c.lineWidth = 4; c.beginPath(); c.moveTo(-8, -3); c.quadraticCurveTo(0, -8, 8, -3); c.moveTo(-48, -6); c.lineTo(-50, -10); c.moveTo(48, -6); c.lineTo(50, -10); c.stroke();
+  } },
+  { id: "crown", name: "Bauble crown", s: 0.38, x: 0.5, y: 0.2, draw: function (c) {
+    var cols = [RED, "#4A7FD4", GOLD, GREEN, RED], i;
+    c.fillStyle = GOLD; c.beginPath(); c.moveTo(-44, 36); c.lineTo(-44, 6); c.lineTo(-22, 22); c.lineTo(0, 0); c.lineTo(22, 22); c.lineTo(44, 6); c.lineTo(44, 36); c.closePath(); c.fill();
+    c.fillStyle = "#B8862A"; c.fillRect(-44, 28, 88, 8);
+    for (i = 0; i < 5; i++) { var x = -40 + i * 20, y = i % 2 ? -6 : -14; if (i === 2) y = -24;
+      c.fillStyle = "#C9B27A"; c.fillRect(x - 3, y + 6, 6, 5); c.fillStyle = cols[i]; c.beginPath(); c.arc(x, y + 17, 9, 0, 7); c.fill();
+      c.fillStyle = "rgba(255,255,255,.7)"; c.beginPath(); c.arc(x - 3, y + 14, 2.6, 0, 7); c.fill(); }
+  } },
+  { id: "mistletoe", name: "Mistletoe", s: 0.3, x: 0.78, y: 0.12, draw: function (c) {
+    c.strokeStyle = RED; c.lineWidth = 3; c.beginPath(); c.moveTo(0, -50); c.lineTo(0, -14); c.stroke();
+    c.fillStyle = RED; c.beginPath(); c.moveTo(0, -14); c.lineTo(-14, -24); c.lineTo(-14, -6); c.closePath(); c.fill(); c.beginPath(); c.moveTo(0, -14); c.lineTo(14, -24); c.lineTo(14, -6); c.closePath(); c.fill();
+    [[-0.5, "#3C7A4E"], [0.5, "#3C7A4E"], [-1.1, GREEN], [1.1, GREEN], [-0.15, "#4E8C5E"], [0.15, "#4E8C5E"]].forEach(function (l) { c.save(); c.translate(0, -8); c.rotate(l[0] + Math.PI / 2); c.fillStyle = l[1]; c.beginPath(); c.ellipse(24, 0, 24, 8, 0, 0, 7); c.fill(); c.restore(); });
+    c.fillStyle = "#FBFBF0"; [[-6, 4], [5, 6], [0, 13], [-11, 12], [10, 14]].forEach(function (b) { c.beginPath(); c.arc(b[0], b[1], 5, 0, 7); c.fill(); });
+  } },
+  { id: "snow", name: "Snowflakes", s: 0.6, x: 0.5, y: 0.3, draw: function (c) {
+    c.strokeStyle = "#FFFFFF"; c.lineCap = "round";
+    [[-34, -30, 12], [20, -38, 9], [38, 4, 13], [-12, 10, 8], [-40, 32, 10], [18, 36, 11]].forEach(function (f) {
+      c.lineWidth = f[2] / 4; c.save(); c.translate(f[0], f[1]);
+      for (var k = 0; k < 6; k++) { c.rotate(Math.PI / 3); c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -f[2]); c.moveTo(0, -f[2] * 0.55); c.lineTo(f[2] * 0.3, -f[2] * 0.8); c.moveTo(0, -f[2] * 0.55); c.lineTo(-f[2] * 0.3, -f[2] * 0.8); c.stroke(); }
+      c.restore();
+    });
+  } }
+];
+var placed = [], sel = -1;
+function drawProps(c, w, h, guide) {
+  var m = Math.min(w, h);
+  placed.forEach(function (q, i) {
+    var k = q.s * m / 10000; /* s is the width as a share of the short side; the drawing is 100 units wide */ c.save(); c.translate(q.x * w, q.y * h); c.rotate(q.r); c.scale(k, k);
+    c.lineWidth = 1; c.globalAlpha = 1; q.p.draw(c); c.restore();
+    if (guide && i === sel) { c.save(); c.strokeStyle = "#FFF6DC"; c.lineWidth = Math.max(2, m / 300); c.setLineDash([m / 60, m / 90]); c.beginPath(); c.arc(q.x * w, q.y * h, q.s * m / 100 * 0.56, 0, 7); c.stroke(); c.restore(); }
+  });
+}
+
 /* ---------- the editor ---------- */
 var queue = [], cur = null, look = { f: FILTERS[0], fr: FRAMES[0] }, lastFocus = null;
 function chips(box, list, key) {
@@ -165,24 +235,83 @@ function chips(box, list, key) {
     box.appendChild(b);
   });
 }
-function render(cv, img, maxSide, f, fr) {
+function render(cv, img, maxSide, f, fr, props) {
   var s = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
   var w = Math.max(1, Math.round(img.naturalWidth * s)), h = Math.max(1, Math.round(img.naturalHeight * s));
   cv.width = w; cv.height = h;
   var c = cv.getContext("2d");
   c.drawImage(img, 0, 0, w, h);
   try { applyFilter(c, w, h, f); } catch (e) {}
+  if (props) drawProps(c, w, h, false);
   if (fr && fr.draw) fr.draw(c, w, h);
   return cv;
 }
 /* the preview keeps the coloured picture, so changing frame (or moving a prop) never re-colours it */
 var base = { cv: null, img: null, f: null };
+/* the props tray and the gestures on the preview */
+function propTray() {
+  var box = $("phProps"); box.textContent = "";
+  PROPS.forEach(function (pr) {
+    var b = el("button", "chip propchip"); b.type = "button"; b.setAttribute("aria-label", "Add " + pr.name); b.dataset.prop = pr.id;
+    var ic = el("canvas"); ic.width = 56; ic.height = 56; ic.setAttribute("aria-hidden", "true");
+    var x = ic.getContext("2d"); x.fillStyle = pr.id === "snow" ? "#9DB6CF" : "#F1E7D0"; x.fillRect(0, 0, 56, 56); x.translate(28, 28); x.scale(0.5, 0.5); pr.draw(x);
+    b.appendChild(ic); b.appendChild(el("span", null, pr.name));
+    b.addEventListener("click", function () { addProp(pr); });
+    box.appendChild(b);
+  });
+  var clr = el("button", "chip", "Clear"); clr.type = "button"; clr.id = "phPropClr"; clr.hidden = true;
+  clr.addEventListener("click", function () { placed = []; sel = -1; propState(); draw(); });
+  box.appendChild(clr);
+}
+function propState() { var c = $("phPropClr"); if (c) c.hidden = !placed.length; $("phCv").classList.toggle("hasprops", placed.length > 0); }
+function addProp(pr) {
+  if (placed.length >= 12) { msg("phEdMsg", "That’s plenty of props for one photo. Tap Clear to start again."); return; }
+  var n = placed.filter(function (q) { return q.p === pr; }).length; // a second one sits a little to the side
+  placed.push({ p: pr, x: Math.min(0.9, pr.x + n * 0.12), y: pr.y, s: pr.s * 100, r: 0 }); sel = placed.length - 1;
+  msg("phEdMsg", "Drag it into place. Pinch to change its size or turn it."); propState(); draw();
+}
+/* short phones show one row at a time: Colour, Frame or Props */
+function phTab(g) { [].forEach.call(document.querySelectorAll("#phTabs button"), function (b) { b.setAttribute("aria-pressed", String(b.dataset.g === g)); }); [].forEach.call(document.querySelectorAll("#phLooks .phgrp"), function (d) { d.classList.toggle("on", d.dataset.g === g); }); }
+[].forEach.call(document.querySelectorAll("#phTabs button"), function (b) { b.addEventListener("click", function () { phTab(b.dataset.g); }); });
+(function gestures() {
+  var cv = $("phCv"), pts = {}, start = null, raf = 0;
+  function at(e) { var r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height }; }
+  function hit(p) { // topmost prop under the finger, in picture units
+    var w = cv.width, h = cv.height, m = Math.min(w, h);
+    for (var i = placed.length - 1; i >= 0; i--) { var q = placed[i], dx = (p.x - q.x) * w, dy = (p.y - q.y) * h; if (Math.sqrt(dx * dx + dy * dy) <= Math.max(q.s * m / 100 * 0.5, m * 0.07)) return i; }
+    return -1;
+  }
+  function later() { if (!raf) raf = requestAnimationFrame(function () { raf = 0; draw(); }); }
+  function two() { var k = Object.keys(pts); if (k.length < 2) return null; var a = pts[k[0]], b = pts[k[1]], w = cv.width, h = cv.height; return { d: Math.hypot((a.x - b.x) * w, (a.y - b.y) * h), a: Math.atan2((b.y - a.y) * h, (b.x - a.x) * w) }; }
+  cv.addEventListener("pointerdown", function (e) {
+    if (!cur || !cur.img) return;
+    if (e.isPrimary) pts = {}; // a first finger: nothing else is down, whatever was missed before
+    var p = at(e); pts[e.pointerId] = p; try { cv.setPointerCapture(e.pointerId); } catch (x) {}
+    var g = two();
+    if (g && sel >= 0) { start = { g: g, s: placed[sel].s, r: placed[sel].r }; return; }
+    if (!placed.length) return;
+    var i = hit(p);
+    if (i >= 0) { sel = i; placed.push(placed.splice(i, 1)[0]); sel = placed.length - 1; start = { dx: p.x - placed[sel].x, dy: p.y - placed[sel].y }; }
+    else if (sel >= 0) { placed[sel].x = p.x; placed[sel].y = p.y; start = { dx: 0, dy: 0 }; } // tap an empty spot: the chosen prop goes there
+    later();
+  });
+  cv.addEventListener("pointermove", function (e) {
+    if (!pts[e.pointerId] || sel < 0 || !start) return;
+    pts[e.pointerId] = at(e); var q = placed[sel], g = two();
+    if (g && start.g) { q.s = Math.max(4, Math.min(160, start.s * g.d / Math.max(1, start.g.d))); q.r = start.r + g.a - start.g.a; }
+    else if (!g && start.dx != null) { q.x = Math.max(0, Math.min(1, pts[e.pointerId].x - start.dx)); q.y = Math.max(0, Math.min(1, pts[e.pointerId].y - start.dy)); }
+    later();
+  });
+  function up(e) { delete pts[e.pointerId]; var k = Object.keys(pts); if (k.length === 1 && sel >= 0) { var p = pts[k[0]]; start = { dx: p.x - placed[sel].x, dy: p.y - placed[sel].y }; } else if (!k.length) start = null; }
+  cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+})();
 function draw() {
   if (!cur || !cur.img) return;
   if (base.img !== cur.img || base.f !== look.f) { base.cv = render(base.cv || document.createElement("canvas"), cur.img, PREVIEW, look.f, null); base.img = cur.img; base.f = look.f; }
   var cv = $("phCv"), w = base.cv.width, h = base.cv.height;
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   var c = cv.getContext("2d"); c.drawImage(base.cv, 0, 0);
+  drawProps(c, w, h, true);
   if (look.fr && look.fr.draw) look.fr.draw(c, w, h);
 }
 function loadImg(file) {
@@ -231,6 +360,7 @@ function next() {
     cur.img = r.img; cur.url = r.url;
     look = { f: FILTERS[0], fr: FRAMES[0] };
     chips($("phFilters"), FILTERS, "f"); chips($("phFrames"), FRAMES, "fr");
+    placed = []; sel = -1; propTray(); propState(); phTab("f");
     draw(); $("phEdX").focus();
   }, function () {
     cur.raw = true; $("phLooks").hidden = true; $("phSave").hidden = true;
@@ -239,7 +369,7 @@ function next() {
 }
 function finalBlob() {
   return new Promise(function (res, rej) {
-    var cv = render(document.createElement("canvas"), cur.img, FINAL, look.f, look.fr);
+    var cv = render(document.createElement("canvas"), cur.img, FINAL, look.f, look.fr, true);
     if (cv.toBlob) cv.toBlob(function (b) { b ? res(b) : rej(new Error("blob")); }, "image/jpeg", 0.9); else rej(new Error("blob"));
   });
 }
@@ -288,7 +418,7 @@ function upload() {
   } else {
     p = finalBlob().then(function (blob) {
       return send("/api/photos?kind=photo", blob, "image/jpeg", pr).then(function (r) {
-        var cv = render(document.createElement("canvas"), c.img, THUMB, look.f, look.fr);
+        var cv = render(document.createElement("canvas"), c.img, THUMB, look.f, look.fr, true);
         return new Promise(function (res) { cv.toBlob(res, "image/jpeg", 0.8); }).then(function (t) { return t ? send("/api/photos/" + r.id + "/thumb", t, "image/jpeg").catch(function () {}) : null; });
       });
     });
@@ -417,5 +547,5 @@ window.addEventListener("hashchange", function () { setTimeout(watch, 50); });
 document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest('[data-seg],[data-tab]')) setTimeout(watch, 50); });
 $("phKeep").textContent = keepLine();
 refresh(); watch();
-window.ckcPhotos = { refresh: refresh, filters: FILTERS, frames: FRAMES };
+window.ckcPhotos = { refresh: refresh, filters: FILTERS, frames: FRAMES, props: PROPS, setPlaced: function (L) { placed = L.map(function (q) { return { p: PROPS.filter(function (x) { return x.id === q.id; })[0], x: q.x, y: q.y, s: q.s, r: q.r || 0 }; }); sel = -1; propState(); draw(); }, placed: function () { return placed.map(function (q) { return { id: q.p.id, x: q.x, y: q.y, s: q.s, r: q.r }; }); } };
 })();

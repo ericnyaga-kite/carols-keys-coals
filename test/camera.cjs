@@ -1,5 +1,5 @@
 /* Camera looks: every colour and frame on a small Android-sized phone (360x560), each one different,
- * and switching stays quick on a slow phone. With PROPS=1 (from v38) it also checks the props tray.
+ * and switching stays quick on a slow phone. It also checks the props tray (camera-props.cjs).
  *   node test/camera.cjs http://127.0.0.1:8099 "silent night" testhostkey123
  * SHOTS=dir saves screenshots. */
 const { chromium } = require("playwright");
@@ -8,6 +8,8 @@ const [BASE = "http://127.0.0.1:8787", CODE = "silent night"] = process.argv.sli
 const SHOTS = process.env.SHOTS || "";
 const FX = path.join(__dirname, "fixtures");
 let fails = 0;
+const tab = async (p, g) => { if (await p.isVisible('#phTabs')) await p.click(`#phTabs button[data-g="${g}"]`); };
+global.tab = tab;
 const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (!ok) fails++; };
 (async () => {
   const br = await chromium.launch(), errs = [];
@@ -27,12 +29,13 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   check(wantF.every((n) => frames.includes(n)) && frames.length === 10, "10 frames, including the five new ones: " + frames.join(", "));
   const sum = () => p.evaluate(() => { const c = document.getElementById("phCv"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let s = 0; for (let i = 0; i < d.length; i += 400) s += d[i] * 3 + d[i + 1] * 5 + d[i + 2] * 7; return s; });
   const seen = new Set();
-  for (const n of filters) { await p.click(`#phFilters button:text-is("${n}")`); seen.add(await sum()); }
+  for (const n of filters) { await tab(p, 'f'); await p.click(`#phFilters button:text-is("${n}")`); seen.add(await sum()); }
   check(seen.size === filters.length, "every colour looks different (" + seen.size + " of " + filters.length + ")");
   const fseen = new Set();
-  for (const n of frames) { await p.click(`#phFrames button:text-is("${n}")`); fseen.add(await sum()); if (wantF.includes(n)) await shot("camera-frame-" + n.toLowerCase().replace(/\W+/g, "-")); }
+  for (const n of frames) { await tab(p, 'fr'); await p.click(`#phFrames button:text-is("${n}")`); fseen.add(await sum()); if (wantF.includes(n)) await shot("camera-frame-" + n.toLowerCase().replace(/\W+/g, "-")); }
   check(fseen.size === frames.length, "every frame looks different (" + fseen.size + " of " + frames.length + ")");
   /* the picker stays one 360px row you can swipe, and the buttons stay on screen */
+  await tab(p, "f");
   const row = await p.$eval("#phFilters", (e) => ({ w: e.clientWidth, sw: e.scrollWidth, oy: e.scrollHeight - e.clientHeight }));
   const vw = await p.evaluate(() => document.documentElement.scrollWidth);
   check(row.sw > row.w && row.oy <= 2 && vw <= 360, "colours scroll sideways in one row; the page itself does not get wider (" + vw + " px)");
@@ -40,7 +43,7 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   const rights = await p.$$eval(".phctl .row button:not([hidden])", (b) => b.map((x) => Math.round(x.getBoundingClientRect().right)));
   check(rights.length >= 2 && rights.every((r) => r <= 360), "Save, Add and Cancel all fit across a 360px phone: right edges " + rights.join(", "));
   for (const [f, fr] of [["Cocoa", "Wreath corners"], ["Snowy day", "Candy cane"], ["Golden hour", "Polaroid"], ["Black and white", "Ornament strip"], ["Starlight", "Gift ribbon"], ["Vintage card", "No frame"]]) {
-    await p.click(`#phFilters button:text-is("${f}")`); await p.click(`#phFrames button:text-is("${fr}")`); await p.waitForTimeout(60);
+    await tab(p, 'f'); await p.click(`#phFilters button:text-is("${f}")`); await tab(p, 'fr'); await p.click(`#phFrames button:text-is("${fr}")`); await p.waitForTimeout(60);
     await shot("camera-" + f.toLowerCase().replace(/\W+/g, "-") + "-" + fr.toLowerCase().replace(/\W+/g, "-"));
   }
   /* a slow phone: 4x CPU. Changing frame reuses the coloured picture; changing colour re-colours once */
@@ -54,9 +57,9 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
   check(t.frameMax < 100, "4x slower phone: a new frame shows in " + Math.round(t.frameMax) + " ms at most");
   check(t.colourMax < 600, "4x slower phone: a new colour shows in " + Math.round(t.colourMed) + " ms (worst " + Math.round(t.colourMax) + " ms)");
-  if (process.env.PROPS) await require("./camera-props.cjs")(p, ctx, check, shot);
+  await require("./camera-props.cjs")(p, ctx, check, shot);
   /* the saved photo is full size with the look baked in */
-  await p.click('#phFilters button:text-is("Golden hour")'); await p.click('#phFrames button:text-is("Polaroid")');
+  await tab(p, 'f'); await p.click('#phFilters button:text-is("Golden hour")'); await tab(p, 'fr'); await p.click('#phFrames button:text-is("Polaroid")');
   const [dl] = await Promise.all([p.waitForEvent("download"), p.click("#phSave")]);
   const fp = await dl.path(), buf = require("fs").readFileSync(fp);
   const dim = await p.evaluate(async (b64) => { const im = new Image(); im.src = "data:image/jpeg;base64," + b64; await im.decode(); const c = document.createElement("canvas"); c.width = im.width; c.height = im.height; const x = c.getContext("2d"); x.drawImage(im, 0, 0); const d = x.getImageData(Math.round(im.width / 2), im.height - 20, 1, 1).data; return [im.width, im.height, d[0], d[1], d[2]]; }, buf.toString("base64"));

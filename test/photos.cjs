@@ -8,6 +8,7 @@ const [BASE = "http://127.0.0.1:8787", CODE = "silent night", KEY = "testhostkey
 const SHOTS = process.env.SHOTS || "";
 const FX = path.join(__dirname, "fixtures");
 let fails = 0;
+const tab = async (p, g) => { if (await p.isVisible('#phTabs')) await p.click(`#phTabs button[data-g="${g}"]`); }; // short phones show one row at a time
 const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (!ok) fails++; };
 (async () => {
   const browser = await chromium.launch();
@@ -59,16 +60,16 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   const names = await a.$$eval("#phFilters button", (b) => b.map((x) => x.textContent));
   check(names.length >= 5, "colour filters offered: " + names.join(", "));
   const seen = new Set([base]);
-  for (const n of names.slice(1)) { await a.click(`#phFilters button:text-is("${n}")`); seen.add(await px()); }
+  for (const n of names.slice(1)) { await tab(a, 'f'); await a.click(`#phFilters button:text-is("${n}")`); seen.add(await px()); }
   check(seen.size === names.length, "each colour filter changes the picture (" + seen.size + " distinct)");
-  await a.click('#phFilters button:text-is("Warm glow")');
+  await tab(a, 'f'); await a.click('#phFilters button:text-is("Warm glow")');
   const frames = await a.$$eval("#phFrames button", (b) => b.map((x) => x.textContent));
   check(frames.length >= 4, "Christmas frames offered: " + frames.join(", "));
-  for (const f of frames.slice(1)) { await a.click(`#phFrames button:text-is("${f}")`); await a.waitForTimeout(150); await shot(a, "photos-frame-" + f.toLowerCase().replace(/\W+/g, "-")); }
+  for (const f of frames.slice(1)) { await tab(a, 'fr'); await a.click(`#phFrames button:text-is("${f}")`); await a.waitForTimeout(150); await shot(a, "photos-frame-" + f.toLowerCase().replace(/\W+/g, "-")); }
   const frameSeen = new Set();
-  for (const f of frames) { await a.click(`#phFrames button:text-is("${f}")`); await a.waitForTimeout(80); frameSeen.add(await px()); }
+  for (const f of frames) { await tab(a, 'fr'); await a.click(`#phFrames button:text-is("${f}")`); await a.waitForTimeout(80); frameSeen.add(await px()); }
   check(frameSeen.size === frames.length, "each frame changes the picture");
-  await a.click('#phFrames button:text-is("Gold card")');
+  await tab(a, 'fr'); await a.click('#phFrames button:text-is("Gold card")');
   check(!/\.filter\s*=/.test(require("fs").readFileSync(path.join(__dirname, "..", "public", "photos.js"), "utf8")), "photos.js never sets ctx.filter");
 
   /* save to my phone: falls back to a download in desktop Chromium */
@@ -97,7 +98,7 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   await a.waitForSelector("#phEd:not([hidden])");
   check(/1 more/.test(await a.textContent("#phEdN")), "picking two files queues them");
   await a.waitForFunction(() => document.getElementById("phCv").width > 0);
-  await a.click('#phFrames button:text-is("Snowfall")');
+  await tab(a, 'fr'); await a.click('#phFrames button:text-is("Snowfall")');
   await a.click("#phUp");
   await a.waitForFunction(() => /Your video/.test(document.getElementById("phEdT").textContent), null, { timeout: 10000 });
   check(await a.isHidden("#phOk"), "no notice on later uploads");
