@@ -24,7 +24,7 @@ function pick(){
 }
 $('zones').onclick=function(e){var b=e.target.closest('button');if(b)setZone(b.dataset.z);};
 
-function ctx(){var n=live?live.now:-1;if(CKC.liveNow)n=CKC.liveNow(n);return{now:n,PERF:CKC.PERF||[],PIECE:CKC.PIECE||{}};}
+function ctx(){var n=live?live.now:-1;if(CKC.liveNow)n=CKC.liveNow(n,live&&live.nowAt&&live.srv?Date.now()-(live.seen-live.srv)-live.nowAt:undefined);return{now:n,PERF:CKC.PERF||[],PIECE:CKC.PIECE||{}};}
 
 function arrive(n,how){
   if(!n||!zone)return;
@@ -71,7 +71,7 @@ function padPaint(){$('pad').innerHTML='<div class="shown">'+(typed||'&nbsp;')+'
 $('pad').onclick=function(e){var b=e.target.closest('button');if(!b)return;var k=b.dataset.k;
   if(k==='⌫')typed=typed.slice(0,-1);else if(k==='Go'){var n=+typed;typed='';padPaint();if(n>=1&&n<=199){$('pad').closest('details').open=false;arrive(n,'pad');}return;}else if(typed.length<3)typed+=k;padPaint();};
 
-CKC.live(function(L){L.onState(function(s){live=s;});});
+CKC.live(function(L){L.onState(function(s){if(s&&s.srv)s.seen=Date.now();live=s;});});
 setInterval(function(){$('offline').textContent=(window.CKCLive&&window.CKCLive.online)?'':'Offline: reveals show on this screen until the Wi-Fi is back.';},3000);
 N.sync();
 CKC.statusPill($('pill'));

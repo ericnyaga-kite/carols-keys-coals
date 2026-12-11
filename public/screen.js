@@ -44,10 +44,11 @@
   $("soundBtn").addEventListener("click", function () { tree.opts.sound = true; CKCTree.chime(); $("soundBtn").hidden = true; });
 
   /* ---------- playing now ---------- */
+  var skew = 0; // the server's clock, for how long ago the host last moved the marker
   function renderNow() {
-    var i = S.now, st = C.stage(i);
+    var F = C.follow(S.now, S.nowAt ? Date.now() - skew - S.nowAt : Infinity), i = F.now, st = C.stage(i, { around: F.clock });
     if (st.kind === "play") {
-      $("nowLbl").textContent = "Now playing · " + (i + 1) + " of " + PERF.length;
+      $("nowLbl").textContent = (F.clock ? "Around now · " : "Now playing · ") + (i + 1) + " of " + PERF.length;
       $("nowName").textContent = PERF[i].name + " · " + PERF[i].p.map(function (k) { return PIECE[k].t; }).join(", ");
       $("nowNext").textContent = i + 1 < N ? "Up next: " + PERF[i + 1].name : "Up next: the carol sing-along";
     } else {
@@ -56,7 +57,7 @@
       $("nowNext").textContent = st.preview ? C.scheduleLine() : st.kind === "sing" ? (S.sing && PIECE[S.sing] ? "The words are open on your phone" : "Words are on the Sing tab of your phone") : st.kind === "end" ? "Save your tree picture on your phone: Tree tab" : st.next;
     }
   }
-  setInterval(renderNow, 60000); // the clock leads before the start and after the day, so keep it current
+  setInterval(renderNow, 30000); // the clock leads before the start and after the day, so keep it current
 
   /* ---------- the tree ---------- */
   function renderTree() {
@@ -270,8 +271,8 @@
   function applyGame(d) { ["teams", "moment", "quest", "tree", "spark", "chain", "leaders", "guests", "star", "family", "notice", "shares"].forEach(function (k) { if (d[k] !== undefined) S[k] = d[k]; }); renderNotice(); }
   function all() { renderNow(); checkStar(); renderTree(); renderBoards(); renderMoment(); checkGen(); slidesGate(); }
   function apply(type, d) {
-    if (type === "state" || type === "reset") { S.now = d.now; S.sing = d.sing || null; S.cheers = d.cheers || 0; applyGame(d); if (type === "reset") { first = true; tree.setTree({}, true); starAt = null; celebrated = 1; } all(); return; }
-    if (type === "now") { S.now = d.now; renderNow(); }
+    if (type === "state" || type === "reset") { S.now = d.now; S.nowAt = d.nowAt || 0; if (d.srv) skew = Date.now() - d.srv; S.sing = d.sing || null; S.cheers = d.cheers || 0; applyGame(d); if (type === "reset") { first = true; tree.setTree({}, true); starAt = null; celebrated = 1; } all(); return; }
+    if (type === "now") { S.now = d.now; S.nowAt = d.nowAt || 0; if (d.srv) skew = Date.now() - d.srv; renderNow(); }
     if (type === "sing") { S.sing = d.sing || null; renderNow(); }
     if (type === "share") { S.shares = d.shares || S.shares; shareSpark(); if (d.cheers > S.cheers) { S.cheers = d.cheers; renderCheers(); renderTree(); } renderBoards(); }
     if (type === "cheers") { var up = d.cheers > S.cheers; S.cheers = d.cheers; renderCheers(); if (up) tree.twinkle(); renderTree(); }

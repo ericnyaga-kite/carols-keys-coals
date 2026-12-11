@@ -120,8 +120,25 @@ window.CKC = {
     { min: 15 * 60, at: "3:00 PM", what: "The recital" },
     { min: 16 * 60, at: "4:00 PM", what: "Carol sing-along and sweet treats" }
   ];
+  /* The clock fallback. Each player has a slot on Saturday's clock: 3:00 to 4:00 PM split evenly across the
+   * players (the programme gives no per-player times), and the sing-along from 4:00. If the host's marker is
+   * more than one slot plus GRACE minutes behind the clock, and the host has not tapped for that long either,
+   * phones and the TV follow the clock instead. Never backwards, never past the sing-along, only on the day,
+   * only after Start, and not from 6:00 PM (the thank-you takes over then anyway).
+   * since: ms since the host last moved the marker (Infinity if unknown). */
+  C.RECITAL = { from: 15 * 60, to: 16 * 60 }; C.GRACE = 3;
+  C.slotMin = function () { return (C.RECITAL.to - C.RECITAL.from) / C.PERF.length; };
+  C.follow = function (now, since) {
+    var N = C.PERF.length, t = (C.testClock || eat)(), L = C.slotMin(), keep = { now: now, clock: false };
+    if (t.day !== C.EVENT_DAY || now < 0 || now >= N || t.min >= C.WRAP_MIN) return keep;
+    var pos = t.min - C.RECITAL.from, lag = pos - now * L, wait = (L + C.GRACE);
+    if (pos < 0 || lag <= wait || (since != null && since < wait * 60000)) return keep;
+    var ci = t.min >= C.RECITAL.to ? N : Math.min(N, Math.floor(pos / L));
+    return ci > now ? { now: ci, clock: true } : keep;
+  };
   /* The marker as guests should treat it: -1 unless something is really on now (players, or the host's sing-along). */
-  C.liveNow = function (now) {
+  C.liveNow = function (now, since) {
+    if (since !== undefined) now = C.follow(now, since).now;
     var k = C.stage(now).kind, N = C.PERF.length;
     return now >= 0 && (k === "play" || ((k === "sing" || k === "end") && now >= N)) ? now : -1;
   };
@@ -145,7 +162,7 @@ window.CKC = {
     }
     if (now > N) return thanks;
     if (now === N) return { kind: "sing", ribbon: "Carol sing-along", label: "Now", name: "The grand carol sing-along", next: "" };
-    if (now >= 0 && (practice || t.min < C.WRAP_MIN)) return { kind: "play", live: true, ribbon: "Now playing: " + C.PERF[now].name + " · " + (now + 1) + "\u00a0of\u00a0" + N };
+    if (now >= 0 && (practice || t.min < C.WRAP_MIN)) return { kind: "play", live: true, around: !!(opts && opts.around), ribbon: (opts && opts.around ? "Around now: " : "Now playing: ") + C.PERF[now].name + " · " + (now + 1) + "\u00a0of\u00a0" + N };
     if (practice) return { kind: "soon", ribbon: "Practice", label: "Practice", name: "First up: " + first, next: "Only this phone sees the practice." };
     // On the day, until the host starts, the clock leads.
     if (t.min >= C.WRAP_MIN) return thanks;

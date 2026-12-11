@@ -177,14 +177,14 @@ function loadHostNotes() {
 }
 function apply(type, d) {
   if (type === "state" || type === "reset") {
-    S.now = d.now; S.nowAt = d.nowAt || 0; S.sing = d.sing || null; S.cheers = d.cheers || 0; S.requests = d.requests; applyNotes(d); applyGame(d); renderHostNotes();
+    S.now = d.now; S.nowAt = d.nowAt || 0; S.sing = d.sing || null; if (d.srv) srvSkew = Date.now() - d.srv; S.cheers = d.cheers || 0; S.requests = d.requests; applyNotes(d); applyGame(d); renderHostNotes();
     if (type === "reset") { shownCheers = S.cheers; myTree.setTree({}); }
     renderAll(); loadMe(); return;
   }
-  if (type === "now") { S.now = d.now; S.nowAt = d.nowAt || 0; renderNow(); }
+  if (type === "now") { S.now = d.now; S.nowAt = d.nowAt || 0; if (d.srv) srvSkew = Date.now() - d.srv; renderNow(); }
   if (type === "sing") { S.sing = d.sing || null; renderNow(); }
   if (type === "cheers") { var up = d.cheers > S.cheers; S.cheers = d.cheers; renderCheers(); if (up) myTree.twinkle(); renderLights(); }
-  if (type === "requests") { S.requests = d.requests; renderWall(); }
+  if (type === "requests") { S.requests = d.requests; renderWall(); if (!$("singPick").hidden) renderNow(); }
   if (type === "messages") { applyNotes(d); renderNotes(); renderHostNotes(); }
   if (type === "share") {
     S.cheers = Math.max(S.cheers, d.cheers || 0); renderCheers(); myTree.twinkle();
@@ -261,7 +261,7 @@ function showReveal(zone, n, k, sp) {
   spiritLine(sp);
   var key = n + "|" + zone + "|" + k; markSeen(key);
   var r = null;
-  try { if (window.CKCZones && CKCZones.reveal) r = CKCZones.reveal(zone, n, k, { now: C.liveNow(S.now), PERF: PERF, PIECE: PIECE }); } catch (e) { r = null; }
+  try { if (window.CKCZones && CKCZones.reveal) r = CKCZones.reveal(zone, n, k, { now: C.liveNow(S.now, sinceHost()), PERF: PERF, PIECE: PIECE }); } catch (e) { r = null; }
   if (!r) r = { icon: ZONE_ICON[zone] || "✨", title: k > 1 ? "Back again!" : "You found a zone!", body: (ZONE_NAME[zone] || "A zone") + ": your scan lit a light on the tree." };
   // drawn zone icon (emoji look different on every phone)
   $("rvIcon").innerHTML = '<svg viewBox="0 0 24 24" class="rvsvg" aria-hidden="true">' + (ZONE_SVG[zone] || ZONE_SVG.garden) + "</svg>";
@@ -471,7 +471,7 @@ PERF.forEach(function (P, i) {
 });
 var picked = -1;
 function renderPick() {
-  var box = $("pick"), ln = C.liveNow(S.now); // before the day nothing is "playing now", whatever the marker says
+  var box = $("pick"), ln = C.liveNow(S.now, sinceHost()); // before the day nothing is "playing now", whatever the marker says
   chips.forEach(function (c, i) { c.setAttribute("aria-pressed", picked === i ? "true" : "false"); c.classList.toggle("now", i === ln); c.classList.toggle("done", i < ln); });
   box.hidden = picked < 0; if (picked < 0) return;
   var P = PERF[picked]; box.textContent = "";
@@ -496,13 +496,17 @@ function clockText(ms) {
   try { return new Intl.DateTimeFormat("en-US", { timeZone: C.TZ, hour: "numeric", minute: "2-digit" }).format(new Date(ms)); } catch (e) { return new Date(ms).toLocaleTimeString(); }
 }
 var armed = { start: 0, stop: 0 }, nowKey = "";
+/* ms since the host last moved the marker, on the server's clock */
+var srvSkew = 0;
+function sinceHost() { return S.nowAt ? Date.now() - srvSkew - S.nowAt : Infinity; }
+function following() { return practising() || beforeDay() ? { now: S.now, clock: false } : C.follow(S.now, sinceHost()); }
 function renderNow() {
-  var pr = practising(), idx = pr ? practice : beforeDay() ? -1 : S.now, st = C.stage(idx, { practice: pr }), guests = pr ? C.stage(S.now) : st;
+  var pr = practising(), F = following(), idx = pr ? practice : beforeDay() ? -1 : F.now, st = C.stage(idx, { practice: pr, around: F.clock }), guests = pr ? C.stage(S.now) : st;
   nowKey = guests.kind + "|" + guests.ribbon + "|" + st.ribbon;
   document.body.dataset.stage = st.kind;
   $("nowText").textContent = (pr ? "Practice: " : "") + st.ribbon;
   var nc = $("ncName"), ul = $("ncPieces");
-  if (st.kind === "play") { $("ncLabel").textContent = (pr ? "Practice · " : "") + "Now playing · " + (idx + 1) + " of " + N; nc.textContent = PERF[idx].name; pieceList(ul, PERF[idx]); $("ncNext").textContent = idx + 1 < N ? "Up next: " + PERF[idx + 1].name + " (" + (idx + 2) + " of " + N + ")" : "Up next: the carol sing-along"; }
+  if (st.kind === "play") { $("ncLabel").textContent = (pr ? "Practice · " : "") + (F.clock ? "Around now · " : "Now playing · ") + (idx + 1) + " of " + N; nc.textContent = PERF[idx].name; pieceList(ul, PERF[idx]); $("ncNext").textContent = idx + 1 < N ? "Up next: " + PERF[idx + 1].name + " (" + (idx + 2) + " of " + N + ")" : "Up next: the carol sing-along"; }
   else {
     $("ncLabel").textContent = (pr ? "Practice · " : "") + st.label; nc.textContent = st.name; $("ncNext").textContent = st.next;
     if (st.preview) scheduleList(ul); else if (st.kind === "soon") pieceList(ul, PERF[0]); else ul.textContent = "";
@@ -511,16 +515,17 @@ function renderNow() {
   }
   $("hsLabel").textContent = $("ncLabel").textContent; $("hsNow").textContent = nc.textContent; $("hsNext").textContent = st.kind === "play" ? $("ncNext").textContent : st.next || "";
   // the host's status line: what guests see right now, and when the marker last moved
-  var hs = $("hsStatus"), live = !pr && C.liveNow(S.now) >= 0;
-  hs.className = "hsstatus " + (pr ? "practice" : live ? "live" : "idle");
+  var hs = $("hsStatus"), live = !pr && C.liveNow(S.now, sinceHost()) >= 0;
+  hs.className = "hsstatus " + (pr ? "practice" : F.clock ? "practice" : live ? "live" : "idle");
   hs.textContent = pr ? "Practice: only this phone sees it. Guests see “" + guests.ribbon + "”."
+    : F.clock ? "Following the clock, tap Next to take over."
     : st.kind === "after" ? "The day is over: guests see the thank-you."
     : live ? "Live: guests see this" : "Not started: guests see “" + st.ribbon + "”";
   $("hsWhen").textContent = !pr && S.nowAt ? "Last changed " + clockText(S.nowAt) : "";
   var t = performance.now(), aStart = armed.start && t - armed.start < 4000, aStop = armed.stop && t - armed.stop < 4000;
   $("prev").disabled = idx < 0; $("next").disabled = idx > N;
   $("prev").textContent = idx === 0 ? "Back to not started" : "Previous player";
-  $("next").textContent = idx < 0 ? (aStart ? "Tap again to start" : beforeDay() ? "Start a practice" : "Start recital") : idx === N - 1 ? "To the sing-along" : idx === N ? "Finish: thank you" : idx > N ? "Finished" : "Next player";
+  $("next").textContent = F.clock ? "Next: take over" : idx < 0 ? (aStart ? "Tap again to start" : beforeDay() ? "Start a practice" : "Start recital") : idx === N - 1 ? "To the sing-along" : idx === N ? "Finish: thank you" : idx > N ? "Finished" : "Next player";
   $("next").classList.toggle("armed", idx < 0 && aStart);
   $("stopNow").hidden = idx < 0;
   $("stopNow").textContent = aStop ? "Tap again: back to not started" : pr ? "Stop the practice" : "Stop, back to not started";
@@ -544,7 +549,16 @@ function renderSing(st) {
       $("singGrid").appendChild(b);
     });
   }
-  [].forEach.call(document.querySelectorAll(".singbtn"), function (b) { b.setAttribute("aria-pressed", String(b.dataset.k === S.sing)); });
+  // guests' carol requests rank first, most wanted at the top
+  var votes = {}; (S.requests || []).forEach(function (r) { if (r.sung) return; LYR.forEach(function (L) { if (PIECE[L[0]].t === r.title) votes[L[0]] = (votes[L[0]] || 0) + (r.votes || 1); }); });
+  var btns = [].slice.call(document.querySelectorAll(".singbtn")), order = LYR.map(function (L) { return L[0]; });
+  btns.sort(function (a, b) { return (votes[b.dataset.k] || 0) - (votes[a.dataset.k] || 0) || order.indexOf(a.dataset.k) - order.indexOf(b.dataset.k); });
+  btns.forEach(function (b) {
+    b.setAttribute("aria-pressed", String(b.dataset.k === S.sing)); $("singGrid").appendChild(b);
+    var v = votes[b.dataset.k] || 0, tag = b.querySelector(".rq");
+    if (v && !tag) { tag = el("span", "rq"); b.appendChild(tag); } if (tag) { if (v) tag.textContent = v === 1 ? "1 request" : v + " requests"; else tag.remove(); }
+  });
+  $("singReq").hidden = !Object.keys(votes).length;
   // the Now card with the words open and large
   var ns = $("nowSing"); ns.hidden = !k; $("nowCard").hidden = !!k; // the words take the place of the sing-along card
   if (k && ns.dataset.k !== k) {
@@ -569,7 +583,7 @@ function singChip() {
   var k = lastSing, g = $("rdGo"), show = !!(k && rdKey && rdKey !== k);
   g.hidden = !show; if (show) g.textContent = "Now singing: " + PIECE[k].t + ". Go there ›";
 }
-setInterval(function () { var g = C.stage(S.now); if (S.now < 0 || g.kind !== "play" || nowKey.indexOf(g.kind + "|" + g.ribbon + "|") !== 0) renderNow(); }, 60000);
+setInterval(renderNow, 30000); // the clock leads before Start, after 6 PM, and when the host's marker falls behind
 
 /* ---------- one shared cheer (never per player) ---------- */
 var pendingCheers = Math.min(300, +store.get("ckc-cheers") || 0), shownCheers = 0, cheerSending = false;
@@ -843,21 +857,23 @@ function setNow(v) {
     $("hostNote").textContent = v < 0 ? "Practice over. Guests and the TV were never shown it." : "Practice: only this phone moves. Guests and the TV keep the programme for Saturday.";
     return;
   }
-  var before = S.now; S.now = v; renderNow();
+  var before = S.now, beforeAt = S.nowAt; S.now = v; S.nowAt = Date.now() - srvSkew; renderNow();
   post("/api/host/now", { now: v }, true).then(function (j) { if (j && j.nowAt) { S.nowAt = j.nowAt; renderNow(); } $("hostNote").textContent = "Moves the marker on every phone and the TV."; }, function (e) {
-    if (e.status === 403) { S.now = before; renderNow(); keyState(false); toast("Host key not accepted."); return; }
-    if (e.status === 409) { S.now = before; renderNow(); $("hostNote").textContent = "The server says it isn’t 12 December yet in Nairobi, so guests weren’t moved. Check this phone’s date."; return; }
+    if (e.status === 403) { S.now = before; S.nowAt = beforeAt; renderNow(); keyState(false); toast("Host key not accepted."); return; }
+    if (e.status === 409) { S.now = before; S.nowAt = beforeAt; renderNow(); $("hostNote").textContent = "The server says it isn’t 12 December yet in Nairobi, so guests weren’t moved. Check this phone’s date."; return; }
     $("hostNote").textContent = "Couldn’t reach the server. The marker moved on this phone only.";
   });
 }
 // Starting and stopping change every phone and the TV, so each takes a second tap within 4 seconds.
 function arm(which) { armed[which] = performance.now(); renderNow(); setTimeout(renderNow, 4100); }
 $("next").addEventListener("click", function () {
+  var F = following();
+  if (F.clock) { setNow(F.now); return; } // take over where the clock has got to: the player guests see now
   var idx = practising() ? practice : beforeDay() ? -1 : S.now;
   if (idx < 0 && !(armed.start && performance.now() - armed.start < 4000)) { arm("start"); return; }
   setNow(idx + 1);
 });
-$("prev").addEventListener("click", function () { setNow((practising() ? practice : S.now) - 1); });
+$("prev").addEventListener("click", function () { setNow((practising() ? practice : following().now) - 1); });
 $("stopNow").addEventListener("click", function () {
   if (!(armed.stop && performance.now() - armed.stop < 4000)) { arm("stop"); return; }
   setNow(-1);

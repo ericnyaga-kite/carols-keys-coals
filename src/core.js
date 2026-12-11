@@ -164,7 +164,7 @@ export function notesPayload(s) {
   return { messages: s.notesOpen ? s.messages : [], notes: { open: !!s.notesOpen, count: s.messages.length, counts } };
 }
 export function publicState(s) {
-  return Object.assign({ rev: s.rev, now: s.now, nowAt: s.nowAt || 0, sing: s.sing || null, cheers: s.cheers, requests: s.requests }, notesPayload(s), gameState(s));
+  return Object.assign({ rev: s.rev, srv: Date.now(), now: s.now, nowAt: s.nowAt || 0, sing: s.sing || null, cheers: s.cheers, requests: s.requests }, notesPayload(s), gameState(s));
 }
 export function me(s, gid) {
   const g = s.guests[gid];
@@ -482,7 +482,7 @@ export function handle(s, method, path, body, ctx) {
       // Before the programme's day, Start is a practice on the host's own phone: guests and the TV never see it.
       if (v >= 0 && ctx.today && ctx.eventDay && ctx.today < ctx.eventDay) return { status: 409, body: { error: "practice", practice: true, eventDay: ctx.eventDay } };
       s.now = v; s.nowAt = Date.now();
-      return changed("now", { now: s.now, nowAt: s.nowAt }, { ok: true, now: s.now, nowAt: s.nowAt });
+      return changed("now", { now: s.now, nowAt: s.nowAt, srv: s.nowAt }, { ok: true, now: s.now, nowAt: s.nowAt });
     }
     if (path === "/api/host/sing") { // the carol everyone is singing now: {k: carol key} or {k: null} to clear
       const k = typeof body.k === "string" && /^[a-z][a-z-]{0,23}$/.test(body.k) ? body.k : null;

@@ -820,3 +820,5 @@ details.cantscan>summary::-webkit-details-marker{display:none}
 .carolbtn .nowtag{flex-basis:100%;order:-1;font-family:var(--sans);font-size:.75rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--gold-text)}
 .singgo{flex:none;margin:0;border-radius:0;min-height:48px;background:#FFF6DC;color:var(--green);border:0;border-bottom:1.5px solid var(--gold);font:700 .98rem var(--sans);box-shadow:none;padding:.5rem 1rem;text-align:left}
 .singgo[hidden]{display:none}
+.singbtn .rq{display:block;font-family:var(--sans);font-size:.72rem;font-weight:700;color:var(--gold-text);margin-top:.15rem}
+.singbtn[aria-pressed="true"] .rq{color:#FFF3C4}
