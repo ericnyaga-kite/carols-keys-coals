@@ -187,6 +187,29 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   const t2 = await H("/api/host/tags", {});
   check(t1.tags.E2801160600002 === 7 && t2.tags.E2801160600003 === 150, "tablets share one sticker-roll map");
   require("./layout.cjs")(check); // spark-family layout, 1 to 60 people
+
+  /* diagnostics fixes */
+  const P = (pg, path, body, hdr) => pg.evaluate(([path, body, hdr]) => fetch(path, { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, hdr || {}), body: JSON.stringify(body) }).then(async (r) => ({ status: r.status, j: await r.json().catch(() => ({})) })), [path, body, hdr]);
+  const before2 = (await a.evaluate(() => fetch("/api/state").then((r) => r.json()))).messages.length;
+  await P(a, "/api/message", { to: 0, text: "Lovely playing", cid: "abcdef0123456789" });
+  await P(a, "/api/message", { to: 0, text: "Lovely playing", cid: "abcdef0123456789" });
+  check((await a.evaluate(() => fetch("/api/state").then((r) => r.json()))).messages.length === before2 + 1, "a retried note (same cid) arrives once");
+  const rq = [];
+  for (const t of ["Carol A", "Carol B", "Carol C", "Carol D"]) rq.push((await P(a, "/api/request", { title: t })).status);
+  check(rq.filter((x) => x === 200).length <= 3 && rq[rq.length - 1] === 409, "one phone can add at most 3 requests (" + rq.join(",") + ")");
+  const rid = (await a.evaluate(() => fetch("/api/state").then((r) => r.json()))).requests.find((r) => r.title === "Carol A").id;
+  await P(b, "/api/request/" + rid + "/vote", {}); await P(b, "/api/request/" + rid + "/vote", {});
+  const votes = (await a.evaluate(() => fetch("/api/state").then((r) => r.json()))).requests.find((r) => r.id === rid).votes;
+  check(votes === 2, "one vote per phone, however often it taps (" + votes + ")");
+  const st2 = await a.evaluate(() => fetch("/api/state").then((r) => r.text()));
+  check(!/voters|cids/.test(st2), "who voted is never sent to phones");
+  const bad = [];
+  for (let i = 0; i < 22; i++) bad.push((await P(b, "/api/host/now", { now: 0 }, { "X-Host-Key": "guess" + i })).status);
+  check(bad.slice(0, 20).every((x) => x === 403) && bad[21] === 429, "guessing the host key is paused after 20 tries");
+  const logins = await (await browser.newContext()).newPage();
+  await logins.goto(BASE + "/gate.html");
+  const codes = await logins.evaluate((code) => Promise.all(Array.from({ length: 70 }, () => fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ passcode: code }), credentials: "omit" }).then((r) => r.status))), CODE);
+  check(codes.every((x) => x === 200), "70 families logging in at once from one wifi all get in (" + codes.filter((x) => x !== 200).length + " refused)");
   check(errs.length === 0, "no page errors" + (errs.length ? ": " + errs.join(" | ") : ""));
   await browser.close();
   console.log(fails ? fails + " check(s) failed" : "All checks passed");

@@ -378,3 +378,4 @@ svg.sparkling .glow.on{animation:spk 1s ease-out infinite}
 .spk.red{background:#B3262E}
 @keyframes spk{from{transform:translate(0,0) scale(.6);opacity:1}to{transform:translate(var(--dx),var(--dy)) scale(1.1) rotate(90deg);opacity:0}}
 button:active,.btn:active,.tabs a:active{transform:scale(.97)}
+.words{min-height:44px;display:inline-flex;align-items:center}

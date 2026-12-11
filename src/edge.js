@@ -28,11 +28,14 @@ function redirect(to, cookies) {
   (cookies || []).forEach((c) => h.append("Set-Cookie", c));
   return new Response(null, { status: 302, headers: h });
 }
-const tries = new Map();
-function allowLogin(ip) {
-  const t = Date.now(), b = tries.get(ip);
-  if (!b || t - b.t > 60000) { tries.set(ip, { t, n: 1 }); if (tries.size > 5000) tries.clear(); return true; }
-  return ++b.n <= 60;
+/* Only failures are counted, so a whole family arriving on one home wifi is never slowed down:
+   30 wrong passcodes or 20 wrong host keys a minute from one address, then a minute's pause. */
+const fails = new Map();
+function failCount(kind, ip) { const b = fails.get(kind + ip); return b && Date.now() - b.t < 60000 ? b.n : 0; }
+function noteFail(kind, ip) {
+  const t = Date.now(), k = kind + ip, b = fails.get(k);
+  if (fails.size > 5000) fails.clear();
+  if (!b || t - b.t > 60000) fails.set(k, { t, n: 1 }); else b.n++;
 }
 
 function manifest(startUrl) {
@@ -85,11 +88,12 @@ export async function edge(request, env, io) {
 
   if (p === "/api/login") {
     if (request.method !== "POST") return json(405, { error: "method" });
-    if (!allowLogin(io.ip || "?")) return json(429, { error: "slow down" });
+    if (failCount("pass", io.ip || "?") >= 30) return json(429, { error: "slow down" });
     let body = null; try { body = await request.json(); } catch (e) {}
     const given = normalisePasscode(body && body.passcode);
-    if (!env.PASSCODE || !safeEqual(given, normalisePasscode(env.PASSCODE))) return json(403, { error: "passcode" });
+    if (!env.PASSCODE || !safeEqual(given, normalisePasscode(env.PASSCODE))) { noteFail("pass", io.ip || "?"); return json(403, { error: "passcode" }); }
     // Host devices (the TV, the host's phone) get a gate pass but are not counted as guests.
+    if (body && body.host && !(env.HOST_KEY && safeEqual(String(body.host), String(env.HOST_KEY)))) noteFail("host", io.ip || "?");
     if (body && body.host && env.HOST_KEY && safeEqual(String(body.host), String(env.HOST_KEY))) {
       return json(200, { ok: true, host: true }, { "Set-Cookie": await gateCookie(secret, secure) });
     }
@@ -98,6 +102,10 @@ export async function edge(request, env, io) {
     return json(200, { ok: true }, { "Set-Cookie": await gidCookie(secret, j.gid, secure) });
   }
 
+  if (hostKey && !isHostReq) { // a wrong host key: count it, and pause guessing
+    if (failCount("host", io.ip || "?") >= 20) return json(429, { error: "slow down" });
+    noteFail("host", io.ip || "?");
+  }
   const allowed = !!gid || isHostReq || (await hasGate(cookieHeader, secret)) || !env.PASSCODE;
   if (!allowed && !isPublicPath(p)) {
     if (p.startsWith("/api/") || p === "/sw.js") return json(401, { error: "passcode" });

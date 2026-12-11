@@ -161,6 +161,16 @@ function visit(s, key, zone, ownerGid) {
 }
 function ownerOf(s, n) { return n >= 101 ? s.cards[n] : s.stickers[n]; }
 
+/* A phone retrying after a lost reply sends the same cid: answer "ok" and do nothing twice. */
+function seenCid(s, cid) {
+  if (typeof cid !== "string" || !/^[a-f0-9]{8,32}$/.test(cid)) return false;
+  const seen = s.cids || (s.cids = []);
+  if (seen.includes(cid)) return true;
+  seen.push(cid); if (seen.length > 3000) seen.splice(0, 1000);
+  return false;
+}
+const MAX_REQ_PER_GUEST = 3, MAX_NOTES_PER_GUEST = 5;
+
 export function handle(s, method, path, body, ctx) {
   // state saved before stickers existed
   if (!s.stickers) { s.stickers = {}; s.cards = {}; s.tags = {}; s.visits = {}; }
@@ -188,7 +198,7 @@ export function handle(s, method, path, body, ctx) {
       return game({ gid: body.gid, existing: true });
     }
     if (body.ref === "print" && !(s.door > Date.now())) return err(403, "closed");
-    if (!ctx.allow(ctx.ip, 1, 240, "join")) return err(429, "slow down");
+    if (!ctx.allow(ctx.ip, 1, 1200, "join")) return err(429, "slow down");
     const gid = newId(), nick = nickname(s), ref = typeof body.ref === "string" ? body.ref : "";
     const parent = s.guests[ref];
     s.guests[gid] = { nick, team: smallestTeam(s), by: parent ? parent.nick : (ref === "tv" ? "the TV" : ""), at: Date.now(), baubles: 0, hung: 0, invites: 0 };
@@ -270,12 +280,19 @@ export function handle(s, method, path, body, ctx) {
   if (path === "/api/request") {
     const title = text(body.title, 60), by = guest ? guest.nick : "";
     if (!title) return err(400, "Pick a carol");
+    if (seenCid(s, body.cid)) return ok({ ok: true, repeat: true });
+    if (guest && !ctx.host && (guest.reqs || 0) >= MAX_REQ_PER_GUEST) return err(409, "You’ve added " + MAX_REQ_PER_GUEST + " requests. Vote for others on the wall!");
     if (!ctx.allow(ctx.ip, 1, 120, "req")) return err(429, "Too many requests. Try again in a minute.");
     const same = s.requests.find((r) => !r.sung && r.title.toLowerCase() === title.toLowerCase());
-    if (same) { same.votes++; return changed("requests", { requests: s.requests }, { ok: true, id: same.id, merged: true }); }
+    if (guest) guest.reqs = (guest.reqs || 0) + 1;
+    const vb = s.voters || (s.voters = {});   // request id -> {gid: 1}; kept off the public state
+    if (same) {
+      if (ctx.gid && (vb[same.id] || {})[ctx.gid]) return ok({ ok: true, id: same.id, merged: true });
+      same.votes++; if (ctx.gid) (vb[same.id] || (vb[same.id] = {}))[ctx.gid] = 1;
+      return changed("requests", { requests: s.requests }, { ok: true, id: same.id, merged: true }); }
     if (s.requests.length >= MAX_REQUESTS) return err(409, "The wall is full");
     const r = { id: newId(), title, by, votes: 1, sung: false, at: Date.now() };
-    s.requests.push(r);
+    s.requests.push(r); if (ctx.gid) vb[r.id] = { [ctx.gid]: 1 };
     return changed("requests", { requests: s.requests }, { ok: true, id: r.id });
   }
   const m = path.match(/^\/api\/request\/([a-f0-9]{10})\/vote$/);
@@ -283,6 +300,8 @@ export function handle(s, method, path, body, ctx) {
     const r = s.requests.find((x) => x.id === m[1]);
     if (!r) return err(404, "gone");
     if (!ctx.allow(ctx.ip, 1, 300, "vote")) return err(429, "slow down");
+    const vb = s.voters || (s.voters = {}), who = vb[r.id] || (vb[r.id] = {});
+    if (ctx.gid) { if (who[ctx.gid]) return ok({ ok: true, already: true }); who[ctx.gid] = 1; }
     r.votes++;
     return changed("requests", { requests: s.requests });
   }
@@ -290,8 +309,11 @@ export function handle(s, method, path, body, ctx) {
     const to = body.to | 0, t = text(body.text, 280), by = guest ? guest.nick : "A guest";
     if (to < 0 || to >= PLAYERS) return err(400, "Pick a player");
     if (!t) return err(400, "Write a message");
+    if (seenCid(s, body.cid)) return ok({ ok: true, repeat: true });
+    if (guest && !ctx.host && (guest.notes || 0) >= MAX_NOTES_PER_GUEST) return err(409, "That’s " + MAX_NOTES_PER_GUEST + " notes from this phone. Thank you for all the kind words!");
     if (!ctx.allow(ctx.ip, 1, 120, "msg")) return err(429, "Too many messages. Try again in a minute.");
     if (s.messages.length >= MAX_MESSAGES) return err(409, "The book is full");
+    if (guest) guest.notes = (guest.notes || 0) + 1;
     const msg = { id: newId(), to, by, text: t, at: Date.now() };
     s.messages.push(msg);
     return changed("messages", { messages: s.messages }, { ok: true, id: msg.id });

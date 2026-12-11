@@ -12,7 +12,7 @@ var store = {
 
 /* ---------- nothing kept past the day ---------- */
 function todayKey() { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
-var PERSONAL = ["ckc-cheers", "ckc-outbox", "ckc-seen", "ckc-family", "ckc-voted", "ckc-host", "ckc-day", "ckc-install", "ckc-welcomed", "ckc-cid", "ckc-team", "ckc-claps", "ckc-name"];
+var PERSONAL = ["ckc-cheers", "ckc-outbox", "ckc-seen", "ckc-family", "ckc-voted", "ckc-day", "ckc-install", "ckc-welcomed", "ckc-cid", "ckc-team", "ckc-claps", "ckc-name"];
 (function cleanup() {
   var day = store.get("ckc-day"), t = todayKey();
   if (t > C.EVENT_DAY || (day && day !== t)) PERSONAL.forEach(store.del);
@@ -42,6 +42,7 @@ function retryable(e) { return isNetErr(e) || e.status === 429; }
 
 var outbox = store.json("ckc-outbox", []);
 function saveOutbox() { if (outbox.length) store.set("ckc-outbox", JSON.stringify(outbox)); else store.del("ckc-outbox"); }
+function rid() { var a = new Uint8Array(8); crypto.getRandomValues(a); return Array.prototype.map.call(a, function (x) { return ("0" + x.toString(16)).slice(-2); }).join(""); }
 function queue(path, body) { if (outbox.length < 30) { outbox.push({ path: path, body: body }); saveOutbox(); } }
 var flushing = false;
 function flushOutbox() {
@@ -549,7 +550,10 @@ if (hm) {
 function isHost() { return !!hostKey && !!store.get("ckc-host"); }
 function showHost() { $("host").hidden = !isHost(); renderWall(); renderNotes(); renderHostGames(); if (isHost()) loadDoor(); }
 function hostAct(path, body) { return post(path, body, true).catch(function (e) { toast(e.status === 403 ? "Host key not accepted." : "Couldn’t reach the server."); }); }
+var nowBusyUntil = 0;
 function setNow(v) {
+  if (Date.now() < nowBusyUntil) return; // a double tap is one step
+  nowBusyUntil = Date.now() + 600;
   v = Math.max(-1, Math.min(N, v));
   var before = S.now; S.now = v; renderNow();
   post("/api/host/now", { now: v }, true).then(function () { $("hostNote").textContent = "Moves the marker on every phone and the TV."; }, function (e) {
@@ -644,7 +648,7 @@ $("reqForm").addEventListener("submit", function (ev) {
   ev.preventDefault();
   var title = pick.value === "__other" ? $("reqOther").value.trim() : pick.value;
   if (!title) { formMsg("reqMsg", "Pick a carol first.", true); return; }
-  var body = { title: title.slice(0, 60) };
+  var body = { title: title.slice(0, 60), cid: rid() };
   post("/api/request", body).then(function (r) {
     if (r.id && voted.indexOf(r.id) < 0) { voted.push(r.id); store.set("ckc-voted", JSON.stringify(voted)); }
     formMsg("reqMsg", r.merged ? "Already on the wall, so we added your vote." : "Added to the wall. Thank you!");
@@ -695,7 +699,7 @@ $("noteForm").addEventListener("submit", function (ev) {
   var t = $("noteText").value.trim();
   if (to.value === "") { formMsg("noteMsg", "Choose who the note is for.", true); return; }
   if (!t) { formMsg("noteMsg", "Write a few words first.", true); return; }
-  var body = { to: +to.value, text: t.slice(0, 280) }, pname = PERF[+to.value].name;
+  var body = { to: +to.value, text: t.slice(0, 280), cid: rid() }, pname = PERF[+to.value].name;
   var done = function (msg) { formMsg("noteMsg", msg); $("noteText").value = ""; $("noteCount").textContent = "0"; };
   post("/api/message", body).then(function () { done("Sent to " + pname + ". Thank you!"); }, function (e) {
     if (isNetErr(e)) { queue("/api/message", body); done("Saved on this phone. It will reach " + pname + " when you’re back online."); }
