@@ -1,6 +1,6 @@
 # Deploy Carols, Keys & Coals (for the Claude Code chat on Eric's computer)
 
-**Release to deploy: READY TO DEPLOY.** Branch `claude/release-12dec` at `887091f` (cache `ckc-v26`): Share the cheer, a QR or typed-code way for guests to top up Christmas spirit and add two cheers, with its own Activities switch; works with stickers and zones off. Includes ckc-v25 and everything before. No new secrets, bindings or vars. If ckc-v21 is not live yet, do step 4a (create the `ckc-photos` bucket) first. All suites pass on `wrangler dev` and `server.js`, including the new share test. Secrets are already live; do not re-enter them.
+**Release to deploy: READY TO DEPLOY.** Branch `claude/release-12dec` at `3655857` (cache `ckc-v27`): ckc-v26 Share the cheer plus a fix so the scanner sees its result even when the phone clock is off. Share the cheer is a QR or typed-code way for guests to top up Christmas spirit and add two cheers, with its own Activities switch; works with stickers and zones off. Includes ckc-v25 and everything before. No new secrets, bindings or vars. If ckc-v21 is not live yet, do step 4a (create the `ckc-photos` bucket) first. All suites pass on `server.js` (frames 86/86); ckc-v26 also passed on `wrangler dev`. Secrets are already live; do not re-enter them.
 
 Host playbook for the hosts (matches ckc-v25, no passcode or key in it): https://claude.ai/artifact/ESt7xXKCvsS2nGFXJPDBEd
 
