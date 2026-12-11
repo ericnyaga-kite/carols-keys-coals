@@ -1,0 +1,351 @@
+/* Photos: take or pick a picture, add a Christmas colour and frame on the phone, save it or add it to the gallery.
+ * Colour filters are done pixel by pixel (ctx.filter is unreliable on iPhone Safari), so they look the same everywhere.
+ * Videos go up as they are, up to 50 MB. */
+(function () {
+"use strict";
+var $ = function (id) { return document.getElementById(id); };
+function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+function hostKey() { return ls("ckc-host") || ""; }
+function hdr(extra) { var h = extra || {}; if (hostKey()) h["X-Host-Key"] = hostKey(); return h; }
+var toastT;
+function toast(m) { var t = $("toast"); if (!t) return; t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, 3200); }
+function msg(id, m, err) { var p = $(id); if (!p) return; p.textContent = m || ""; p.classList.toggle("err", !!err); }
+var VIDEO_MAX = 50 * 1024 * 1024, PREVIEW = 900, FINAL = 2048, THUMB = 480;
+
+/* ---------- policy, from the server ---------- */
+var POL = { view: "guests", days: 30, mode: "days", uploads: true, host: false };
+function keepLine() {
+  if (POL.mode === "off") return "Photos stay on your phone. Use Save to my phone to keep them.";
+  var who = POL.view === "hosts" ? "the hosts" : "everyone signed in to this page";
+  var when = POL.mode === "day" ? "until midnight tonight" : "for " + POL.days + " days";
+  return "Photos you add are seen by " + who + " and kept " + when + ", then deleted.";
+}
+
+/* ---------- colours: a 3x4 matrix per look, then saturation and contrast ---------- */
+var FILTERS = [
+  { id: "none", name: "Original" },
+  { id: "warm", name: "Warm glow", m: [1.08, 0, 0, 12, 0, 1.02, 0, 5, 0, 0, 0.88, -4], sat: 1.08 },
+  { id: "candle", name: "Candlelight", sepia: 0.55, m: [1.06, 0, 0, 10, 0, 1, 0, 2, 0, 0, 0.92, 0] },
+  { id: "frost", name: "Frosty", m: [0.92, 0, 0, 6, 0, 1, 0, 10, 0, 0, 1.08, 22], sat: 0.85 },
+  { id: "festive", name: "Festive", sat: 1.4, con: 1.08 },
+  { id: "noir", name: "Silent night", gray: true, con: 1.15 }
+];
+function applyFilter(ctx, w, h, f) {
+  if (!f || f.id === "none") return;
+  var d = ctx.getImageData(0, 0, w, h), a = d.data, m = f.m, sat = f.sat || 1, con = f.con || 1, sep = f.sepia || 0;
+  for (var i = 0; i < a.length; i += 4) {
+    var r = a[i], g = a[i + 1], b = a[i + 2], y;
+    if (sep) { var sr = r * 0.393 + g * 0.769 + b * 0.189, sg = r * 0.349 + g * 0.686 + b * 0.168, sb = r * 0.272 + g * 0.534 + b * 0.131; r += (sr - r) * sep; g += (sg - g) * sep; b += (sb - b) * sep; }
+    if (m) { var R = r * m[0] + g * m[1] + b * m[2] + m[3], G = r * m[4] + g * m[5] + b * m[6] + m[7], B = r * m[8] + g * m[9] + b * m[10] + m[11]; r = R; g = G; b = B; }
+    if (f.gray || sat !== 1) { y = 0.299 * r + 0.587 * g + 0.114 * b; if (f.gray) { r = g = b = y; } else { r = y + (r - y) * sat; g = y + (g - y) * sat; b = y + (b - y) * sat; } }
+    if (con !== 1) { r = (r - 128) * con + 128; g = (g - 128) * con + 128; b = (b - 128) * con + 128; }
+    a[i] = r; a[i + 1] = g; a[i + 2] = b; /* Uint8ClampedArray clamps */
+  }
+  ctx.putImageData(d, 0, 0);
+}
+
+/* ---------- frames, drawn on top ---------- */
+var garland = new Image(); garland.src = "/art/garland-t.png";
+var GOLD = "#D4A23A", RED = "#A3242C", GREEN = "#25583C", CREAM = "#FFF8E6";
+function rnd(seed) { return function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; }
+var FRAMES = [
+  { id: "none", name: "No frame" },
+  { id: "gold", name: "Gold card", draw: function (c, w, h) {
+    var u = Math.min(w, h) / 100, strip = 13 * u, top = h - 4 * u - strip;
+    c.fillStyle = CREAM; c.fillRect(4 * u, top, w - 8 * u, strip);
+    c.strokeStyle = GOLD; c.lineWidth = 2.4 * u; c.strokeRect(1.6 * u, 1.6 * u, w - 3.2 * u, h - 3.2 * u);
+    c.lineWidth = 0.8 * u; c.strokeRect(4 * u, 4 * u, w - 8 * u, h - 8 * u);
+    c.beginPath(); c.moveTo(4 * u, top); c.lineTo(w - 4 * u, top); c.stroke();
+    c.textAlign = "center"; c.textBaseline = "middle";
+    c.fillStyle = GREEN; c.font = "italic " + Math.round(4.6 * u) + "px Georgia, 'Times New Roman', serif";
+    c.fillText("Carols, Keys & Coals", w / 2, top + strip * 0.36);
+    c.fillStyle = RED; c.font = Math.round(2.4 * u) + "px Georgia, serif";
+    c.fillText("CHRISTMAS RECITAL \u00B7 12 DECEMBER 2026", w / 2, top + strip * 0.76);
+  } },
+  { id: "holly", name: "Holly garland", draw: function (c, w, h) {
+    if (!garland.complete || !garland.naturalWidth) return;
+    var gh = w * garland.naturalHeight / garland.naturalWidth;
+    c.drawImage(garland, 0, -gh * 0.12, w, gh);
+    c.save(); c.translate(w, h); c.rotate(Math.PI); c.drawImage(garland, 0, -gh * 0.12, w, gh); c.restore();
+  } },
+  { id: "snow", name: "Snowfall", draw: function (c, w, h) {
+    var u = Math.min(w, h) / 100, r = rnd(42), i;
+    for (i = 0; i < 160; i++) {
+      var x = r() * w, y = r() * h, s = (0.3 + r() * 1.1) * u;
+      c.globalAlpha = 0.55 + r() * 0.4; c.fillStyle = "#fff"; c.beginPath(); c.arc(x, y, s, 0, 7); c.fill();
+    }
+    c.globalAlpha = 1; c.fillStyle = "#fff"; c.beginPath(); c.moveTo(0, h);
+    for (i = 0; i <= 10; i++) c.quadraticCurveTo(w * (i - 0.5) / 10, h - (6 + r() * 6) * u, w * i / 10, h - (4 + r() * 3) * u);
+    c.lineTo(w, h); c.closePath(); c.fill();
+  } },
+  { id: "lights", name: "Fairy lights", draw: function (c, w, h) {
+    var u = Math.min(w, h) / 100, cols = [RED, GOLD, "#3C8D5A", "#4A7FD4", "#F2E6C9"], n = Math.max(8, Math.round(w / (9 * u)));
+    function wire(y0, sag, flip) {
+      c.strokeStyle = "#1d2a20"; c.lineWidth = 0.6 * u; c.beginPath();
+      for (var k = 0; k <= 40; k++) { var t = k / 40, x = t * w, y = y0 + (flip ? -1 : 1) * Math.sin(t * Math.PI * 3) * sag; if (k) c.lineTo(x, y); else c.moveTo(x, y); }
+      c.stroke();
+      for (var j = 0; j < n; j++) {
+        var tt = (j + 0.5) / n, bx = tt * w, by = y0 + (flip ? -1 : 1) * Math.sin(tt * Math.PI * 3) * sag + (flip ? -2.4 : 2.4) * u, col = cols[j % cols.length];
+        var g = c.createRadialGradient(bx, by, 0, bx, by, 5 * u); g.addColorStop(0, col); g.addColorStop(1, "rgba(255,255,255,0)");
+        c.globalAlpha = 0.5; c.fillStyle = g; c.beginPath(); c.arc(bx, by, 5 * u, 0, 7); c.fill();
+        c.globalAlpha = 1; c.fillStyle = col; c.beginPath(); c.ellipse(bx, by, 1.2 * u, 1.8 * u, 0, 0, 7); c.fill();
+      }
+    }
+    wire(3 * u, 2.5 * u, false); wire(h - 3 * u, 2.5 * u, true);
+  } }
+];
+
+/* ---------- the editor ---------- */
+var queue = [], cur = null, look = { f: FILTERS[0], fr: FRAMES[0] }, lastFocus = null;
+function chips(box, list, key) {
+  box.textContent = "";
+  list.forEach(function (it) {
+    var b = el("button", "chip", it.name); b.type = "button"; b.setAttribute("aria-pressed", String(look[key] === it));
+    b.addEventListener("click", function () { look[key] = it; [].forEach.call(box.children, function (x) { x.setAttribute("aria-pressed", String(x === b)); }); draw(); });
+    box.appendChild(b);
+  });
+}
+function render(cv, img, maxSide, f, fr) {
+  var s = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+  var w = Math.max(1, Math.round(img.naturalWidth * s)), h = Math.max(1, Math.round(img.naturalHeight * s));
+  cv.width = w; cv.height = h;
+  var c = cv.getContext("2d");
+  c.drawImage(img, 0, 0, w, h);
+  try { applyFilter(c, w, h, f); } catch (e) {}
+  if (fr && fr.draw) fr.draw(c, w, h);
+  return cv;
+}
+function draw() { if (cur && cur.img) render($("phCv"), cur.img, PREVIEW, look.f, look.fr); }
+function loadImg(file) {
+  return new Promise(function (res, rej) {
+    var u = URL.createObjectURL(file), im = new Image();
+    im.onload = function () { res({ img: im, url: u }); };
+    im.onerror = function () { URL.revokeObjectURL(u); rej(new Error("decode")); };
+    im.src = u;
+  });
+}
+function openEditor(files) {
+  queue = [].slice.call(files || []); if (!queue.length) return;
+  lastFocus = document.activeElement;
+  $("phEd").hidden = false; document.body.classList.add("phopen");
+  next();
+}
+function closeEditor() {
+  if (cur && cur.url) URL.revokeObjectURL(cur.url);
+  cur = null; queue = []; $("phEd").hidden = true; document.body.classList.remove("phopen");
+  var v = $("phVid"); v.pause(); v.removeAttribute("src"); v.load();
+  if (lastFocus && lastFocus.focus) lastFocus.focus();
+}
+function next() {
+  if (cur && cur.url) URL.revokeObjectURL(cur.url);
+  cur = null; msg("phEdMsg", "");
+  var file = queue.shift();
+  if (!file) { closeEditor(); return; }
+  var left = queue.length;
+  $("phEdN").textContent = left ? left + " more after this" : "";
+  $("phSkip").textContent = left ? "Skip this one" : "Cancel";
+  var video = /^video\//.test(file.type);
+  cur = { file: file, video: video };
+  $("phEdT").textContent = video ? "Your video" : "Your photo";
+  $("phLooks").hidden = video; $("phCv").hidden = video; $("phVid").hidden = !video;
+  $("phUp").hidden = !POL.uploads; $("phSave").disabled = false; $("phUp").disabled = false;
+  if (video) {
+    cur.url = URL.createObjectURL(file); $("phVid").src = cur.url;
+    if (file.size > VIDEO_MAX) { $("phUp").disabled = true; msg("phEdMsg", "This video is " + Math.round(file.size / 1048576) + " MB. The gallery takes up to 50 MB, so trim it shorter first.", true); }
+    else msg("phEdMsg", "Videos are added as they are, with no colour or frame.");
+    $("phSave").hidden = true; $("phEdX").focus(); return;
+  }
+  $("phSave").hidden = false;
+  loadImg(file).then(function (r) {
+    if (!cur || cur.file !== file) { URL.revokeObjectURL(r.url); return; }
+    cur.img = r.img; cur.url = r.url;
+    look = { f: FILTERS[0], fr: FRAMES[0] };
+    chips($("phFilters"), FILTERS, "f"); chips($("phFrames"), FRAMES, "fr");
+    draw(); $("phEdX").focus();
+  }, function () {
+    cur.raw = true; $("phLooks").hidden = true; $("phSave").hidden = true;
+    msg("phEdMsg", "This phone can’t show this picture here, so no colour or frame. You can still add it to the gallery as it is.");
+  });
+}
+function finalBlob() {
+  return new Promise(function (res, rej) {
+    var cv = render(document.createElement("canvas"), cur.img, FINAL, look.f, look.fr);
+    if (cv.toBlob) cv.toBlob(function (b) { b ? res(b) : rej(new Error("blob")); }, "image/jpeg", 0.9); else rej(new Error("blob"));
+  });
+}
+function thumbBlob(src) {
+  return new Promise(function (res) {
+    try {
+      var w = src.videoWidth || src.naturalWidth || src.width, h = src.videoHeight || src.naturalHeight || src.height;
+      if (!w || !h) return res(null);
+      var s = Math.min(1, THUMB / Math.max(w, h)), cv = document.createElement("canvas");
+      cv.width = Math.round(w * s); cv.height = Math.round(h * s); cv.getContext("2d").drawImage(src, 0, 0, cv.width, cv.height);
+      cv.toBlob(function (b) { res(b); }, "image/jpeg", 0.8);
+    } catch (e) { res(null); }
+  });
+}
+function fname() { var d = new Date(); return "carols-" + d.getHours() + "-" + String(d.getMinutes()).padStart(2, "0") + "-" + String(d.getSeconds()).padStart(2, "0") + ".jpg"; }
+function saveBlob(blob, name) {
+  var f; try { f = new File([blob], name, { type: blob.type }); } catch (e) { f = null; }
+  if (f && navigator.canShare && navigator.canShare({ files: [f] })) {
+    return navigator.share({ files: [f] }).then(function () { return true; }, function (e) { if (e && e.name === "AbortError") return false; return dl(); });
+  }
+  return Promise.resolve(dl());
+  function dl() { var u = URL.createObjectURL(blob), a = el("a"); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000); return true; }
+}
+
+/* ---------- uploading ---------- */
+function send(url, body, type, onProgress) {
+  return new Promise(function (res, rej) {
+    var x = new XMLHttpRequest(); x.open("POST", url); x.withCredentials = true; x.setRequestHeader("Content-Type", type);
+    var h = hdr(); for (var k in h) x.setRequestHeader(k, h[k]);
+    if (onProgress && x.upload) x.upload.onprogress = function (e) { if (e.lengthComputable) onProgress(e.loaded / e.total); };
+    x.onload = function () { var j = {}; try { j = JSON.parse(x.responseText); } catch (e) {} if (x.status >= 200 && x.status < 300) res(j); else { var er = new Error(j.error || ("HTTP " + x.status)); er.status = x.status; rej(er); } };
+    x.onerror = function () { var er = new Error("No signal. Try again when you’re back online."); rej(er); };
+    x.send(body);
+  });
+}
+function upload() {
+  if (!cur) return;
+  if (ls("ckc-photo-ok") !== "1") { askConsent(upload); return; }
+  var c = cur, b = $("phUp"); b.disabled = true; msg("phEdMsg", "Adding…");
+  var pr = function (f) { msg("phEdMsg", "Adding… " + Math.round(f * 100) + "%"); };
+  var p;
+  if (c.video) {
+    p = send("/api/photos?kind=video", c.file, c.file.type || "video/mp4", pr).then(function (r) { return vidThumb().then(function (t) { return t ? send("/api/photos/" + r.id + "/thumb", t, "image/jpeg").catch(function () {}) : null; }); });
+  } else if (c.raw) {
+    p = send("/api/photos?kind=photo", c.file, c.file.type || "image/jpeg", pr);
+  } else {
+    p = finalBlob().then(function (blob) {
+      return send("/api/photos?kind=photo", blob, "image/jpeg", pr).then(function (r) {
+        var cv = render(document.createElement("canvas"), c.img, THUMB, look.f, look.fr);
+        return new Promise(function (res) { cv.toBlob(res, "image/jpeg", 0.8); }).then(function (t) { return t ? send("/api/photos/" + r.id + "/thumb", t, "image/jpeg").catch(function () {}) : null; });
+      });
+    });
+  }
+  p.then(function () { toast("Added to the gallery."); refresh(); next(); },
+    function (e) { b.disabled = false; msg("phEdMsg", e.message === "join first" ? "Sign in on this phone first." : e.message, true); });
+}
+function vidThumb() {
+  return new Promise(function (res) {
+    var v = $("phVid"), done = false;
+    function grab() { if (done) return; done = true; thumbBlob(v).then(res); }
+    setTimeout(function () { if (!done) { done = true; res(null); } }, 4000);
+    if (v.readyState >= 2) { try { v.currentTime = Math.min(0.5, (v.duration || 1) / 2); } catch (e) {} v.addEventListener("seeked", grab, { once: true }); setTimeout(grab, 1200); }
+    else v.addEventListener("loadeddata", function () { try { v.currentTime = 0.5; } catch (e) {} v.addEventListener("seeked", grab, { once: true }); setTimeout(grab, 1200); }, { once: true });
+  });
+}
+
+/* ---------- the notice before the first upload ---------- */
+var afterOk = null;
+function askConsent(then) {
+  afterOk = then;
+  var L = $("phOkLines"); L.textContent = "";
+  [POL.view === "hosts" ? "Only the hosts will see the photos you add." : "Everyone signed in to this page can see the photos you add.",
+    "Children are in many pictures. Please add only ones their families would be happy to share.",
+    POL.mode === "day" ? "Photos are deleted at midnight tonight." : "Photos are kept for " + POL.days + " days, then deleted.",
+    "You can delete your own photos at any time, and the hosts can delete any."].forEach(function (t) { L.appendChild(el("li", null, t)); });
+  $("phOkTick").checked = false; $("phOkGo").disabled = true;
+  $("phOk").hidden = false; $("phOkTick").focus();
+}
+$("phOkTick").addEventListener("change", function () { $("phOkGo").disabled = !this.checked; });
+$("phOkGo").addEventListener("click", function () { ls("ckc-photo-ok", "1"); $("phOk").hidden = true; var f = afterOk; afterOk = null; if (f) f(); });
+$("phOkNo").addEventListener("click", function () { $("phOk").hidden = true; afterOk = null; $("phUp").focus(); });
+
+/* ---------- the gallery ---------- */
+var items = [], lastList = "";
+function when(t) { var d = new Date(t); return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
+function refresh() {
+  if (location.protocol === "file:") return Promise.resolve();
+  return fetch("/api/photos", { headers: hdr(), cache: "no-store", credentials: "same-origin" }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || r.status); return j; }); }).then(function (j) {
+    POL = j; items = j.items || [];
+    $("phKeep").textContent = keepLine();
+    $("phUp") && ($("phUp").hidden = !POL.uploads);
+    var key = JSON.stringify(items.map(function (i) { return i.id + i.thumb; })) + POL.host + POL.view;
+    if (key !== lastList) { lastList = key; drawGrid(); }
+    hostTile();
+  }, function () { $("phKeep").textContent = keepLine(); });
+}
+function drawGrid() {
+  var g = $("phGrid"); g.textContent = "";
+  $("phEmpty").hidden = items.length > 0;
+  $("phEmpty").textContent = POL.view === "hosts" && !POL.host ? "Only the hosts can see the whole gallery. Your own photos show here." : "No photos yet. Add the first one.";
+  items.slice().reverse().forEach(function (it) {
+    var li = el("li"), b = el("button", "ph" + (it.kind === "video" ? " vid" : "")); b.type = "button";
+    b.setAttribute("aria-label", (it.kind === "video" ? "Video" : "Photo") + " from " + (it.nick || "a guest") + " at " + when(it.at) + (it.mine ? " (yours)" : ""));
+    if (it.thumb || it.kind !== "video") { var im = el("img"); im.loading = "lazy"; im.alt = ""; im.src = "/api/photos/" + it.id + (it.thumb ? "/thumb" : ""); b.appendChild(im); }
+    else b.appendChild(el("span", "vidph", "Video"));
+    if (it.kind === "video") b.appendChild(el("span", "play", "▶"));
+    b.addEventListener("click", function () { view(it); });
+    li.appendChild(b); g.appendChild(li);
+  });
+}
+var viewing = null;
+function view(it) {
+  viewing = it; lastFocus = document.activeElement;
+  var body = $("phViewBody"); body.textContent = "";
+  var src = "/api/photos/" + it.id, m;
+  if (it.kind === "video") { m = el("video"); m.controls = true; m.setAttribute("playsinline", ""); m.preload = "metadata"; m.src = src; }
+  else { m = el("img"); m.alt = "Photo from " + (it.nick || "a guest"); m.src = src; }
+  body.appendChild(m);
+  $("phViewT").textContent = (it.nick || "A guest") + ", " + when(it.at);
+  var a = $("phViewSave"); a.href = src; a.setAttribute("download", "carols-" + it.id + (it.kind === "video" ? ".mp4" : ".jpg"));
+  $("phViewDel").hidden = !(it.mine || POL.host);
+  $("phView").hidden = false; document.body.classList.add("phopen"); $("phViewX").focus();
+}
+function closeView() { var v = $("phViewBody").querySelector("video"); if (v) v.pause(); $("phViewBody").textContent = ""; $("phView").hidden = true; document.body.classList.remove("phopen"); viewing = null; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
+$("phViewX").addEventListener("click", closeView);
+var delArm = 0;
+$("phViewDel").addEventListener("click", function () {
+  var b = this;
+  if (Date.now() - delArm > 4000) { delArm = Date.now(); b.textContent = "Tap again to delete"; setTimeout(function () { b.textContent = "Delete this photo"; }, 4000); return; }
+  delArm = 0; b.textContent = "Delete this photo";
+  fetch("/api/photos/" + viewing.id, { method: "DELETE", headers: hdr(), credentials: "same-origin" }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error); }); })
+    .then(function () { toast("Deleted."); closeView(); refresh(); }, function (e) { toast(e.message || "Couldn’t delete it. Try again."); });
+});
+
+/* ---------- host tile ---------- */
+function hostTile() {
+  if (!$("hpTile")) return;
+  var n = items.length;
+  $("hpSum").textContent = "Photos: " + n + (n === 1 ? " in the gallery" : " in the gallery");
+  $("hpNote").textContent = POL.mode === "off" ? "The gallery is switched off. Guests can still save filtered photos to their own phones." : "Kept " + (POL.mode === "day" ? "until midnight" : POL.days + " days") + ", then deleted. They are not cleared by the midnight wipe or Wipe everything.";
+  [].forEach.call(document.querySelectorAll('input[name="hpView"]'), function (r) { r.checked = r.value === POL.view; });
+}
+[].forEach.call(document.querySelectorAll('input[name="hpView"]'), function (r) {
+  r.addEventListener("change", function () {
+    fetch("/api/host/photos/cfg", { method: "POST", headers: hdr({ "Content-Type": "application/json" }), body: JSON.stringify({ view: r.value }), credentials: "same-origin" })
+      .then(function (x) { if (!x.ok) throw 0; toast(r.value === "hosts" ? "Only hosts can see the whole gallery now." : "Everyone signed in can see the gallery now."); refresh(); }, function () { toast("Couldn’t change it. Try again."); refresh(); });
+  });
+});
+$("hpZip").addEventListener("click", function () {
+  fetch("/api/host/photos/link", { method: "POST", headers: hdr(), credentials: "same-origin" }).then(function (r) { if (!r.ok) throw 0; return r.json(); })
+    .then(function (j) { var a = el("a"); a.href = j.url; a.download = "carols-photos.zip"; document.body.appendChild(a); a.click(); a.remove(); toast("The download has started."); }, function () { toast("Couldn’t start the download. Try again."); });
+});
+$("hpTile").addEventListener("toggle", function () { if (this.open) refresh(); });
+
+/* ---------- wiring ---------- */
+$("phCamBtn").addEventListener("click", function () { $("phCam").click(); });
+$("phPickBtn").addEventListener("click", function () { $("phPick").click(); });
+["phCam", "phPick"].forEach(function (id) { $(id).addEventListener("change", function () { var f = this.files; if (f && f.length) openEditor(f); this.value = ""; }); });
+$("phEdX").addEventListener("click", closeEditor);
+$("phSkip").addEventListener("click", next);
+$("phUp").addEventListener("click", upload);
+$("phSave").addEventListener("click", function () {
+  if (!cur || !cur.img) return;
+  finalBlob().then(function (b) { return saveBlob(b, fname()); }).then(function (ok) { if (ok) msg("phEdMsg", "Saved. Look in your Photos or Downloads."); }, function () { msg("phEdMsg", "Couldn’t save it. Try again.", true); });
+});
+document.addEventListener("keydown", function (e) {
+  if (e.key !== "Escape") return;
+  if (!$("phOk").hidden) $("phOkNo").click(); else if (!$("phView").hidden) closeView(); else if (!$("phEd").hidden) closeEditor();
+});
+function visible() { var b = $("phGal"); return b && b.offsetParent !== null; }
+var timer = null;
+function watch() { clearInterval(timer); if (visible()) { refresh(); timer = setInterval(function () { if (visible() && !document.hidden) refresh(); else clearInterval(timer); }, 20000); } }
+window.addEventListener("hashchange", function () { setTimeout(watch, 50); });
+document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest('[data-seg],[data-tab]')) setTimeout(watch, 50); });
+$("phKeep").textContent = keepLine();
+refresh(); watch();
+window.ckcPhotos = { refresh: refresh, filters: FILTERS, frames: FRAMES };
+})();

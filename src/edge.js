@@ -6,6 +6,7 @@
  *     assets.fetch(Request) -> Response   static files from public/
  *     room.fetch(Request)   -> Response   the live room (src/room.js)
  */
+import { photos } from "./photos.js";
 import { isPublicPath, normalisePasscode, safeEqual, secretOf, guestOf, gidCookie, gateCookie, hasGate, joinPath, checkJoin, printPath, verifyGid, signGid } from "./auth.js";
 
 const SECURITY = {
@@ -13,7 +14,7 @@ const SECURITY = {
   "Referrer-Policy": "no-referrer",
   "X-Robots-Tag": "noindex, nofollow, noarchive",
   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
-  "Content-Security-Policy": "default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+  "Content-Security-Policy": "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self'; script-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
 };
 function withHeaders(res, extra) {
   const r = new Response(res.body, res);
@@ -134,6 +135,17 @@ export async function edge(request, env, io) {
     if (!ref) return json(403, { error: "join first" });
     const j = await joinPath(secret, ref);
     return json(200, { url: url.origin + j.path, expires: j.expires, now: Date.now() });
+  }
+  if (p === "/api/photos" || p === "/api/photos.zip" || p.startsWith("/api/photos/") || p.startsWith("/api/host/photos/")) {
+    let nick = "";
+    if (gid && request.method === "POST" && p === "/api/photos") { // the uploader's festive nickname, from the room
+      try {
+        const r = await io.room.fetch(new Request(new URL("/api/me", url), { headers: { "X-Edge-Guest": gid, "X-Edge-IP": io.ip || "?" } }));
+        if (r.ok) { const j = await r.json(); nick = (j.me || j).nick || ""; }
+      } catch (e) {}
+    }
+    const r = await photos(request, env, io, { gid, host: isHostReq, hostDevice: !gid && (await hasGate(cookieHeader, secret)), secret, nick });
+    return withHeaders(r);
   }
   if (p.startsWith("/api/")) {
     const h = new Headers(request.headers);

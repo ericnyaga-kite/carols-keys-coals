@@ -28,7 +28,7 @@
     <div class="orn" aria-hidden="true"><img src="/art/orn-keys.png" alt="" width="140" height="64"></div>
   </header>
   <div class="ribbon" id="ribbon" role="status" aria-live="polite">
-    <span class="label">Playing now</span><strong id="nowText">Starting soon</strong>
+    <strong id="nowText">Starting soon</strong>
     <span class="me" id="meChip" hidden></span>
   </div>
   <div class="conn" id="conn" hidden></div>
@@ -40,7 +40,7 @@
 
   <!-- ============ NOW ============ -->
   <section class="view" id="view-now" data-view="now">
-    <nav class="segs" data-for="now" aria-label="Sections"><button type="button" data-seg="now" aria-pressed="true">Now</button><button type="button" data-seg="prog" aria-pressed="false">Players</button><button type="button" data-seg="day" aria-pressed="false">The day</button></nav>
+    <nav class="segs" data-for="now" aria-label="Sections"><button type="button" data-seg="now" aria-pressed="true">Now</button><button type="button" data-seg="prog" aria-pressed="false">Programme</button><button type="button" data-seg="day" aria-pressed="false">Schedule</button></nav>
     <div class="card welcome" id="welcome" data-in="now" hidden>
       <span class="label">Welcome to Carols, Keys &amp; Coals</span>
       <h2>You’re <span id="wNick"></span></h2>
@@ -58,7 +58,7 @@
     </section>
 
     <article class="nowcard" id="nowCard" data-in="now">
-      <span class="label" id="ncLabel">Playing now</span>
+      <span class="label" id="ncLabel">Now playing</span>
       <h2 id="ncName">Starting soon</h2>
       <ul class="pieces" id="ncPieces"></ul>
       <p class="upnext" id="ncNext"></p>
@@ -91,14 +91,14 @@
   <!-- ============ TREE ============ -->
   <section class="view" id="view-tree" data-view="tree" hidden>
     <h2 class="vh">Light the Spark</h2>
-    <nav class="segs" data-for="tree" aria-label="Sections"><button type="button" data-seg="tree" aria-pressed="true">Tree</button><button type="button" data-seg="spark" aria-pressed="false">Pass it on</button><button type="button" data-seg="board" aria-pressed="false">Leaders</button><button type="button" data-seg="pic" aria-pressed="false">Picture</button></nav>
+    <nav class="segs" data-for="tree" aria-label="Sections"><button type="button" data-seg="tree" aria-pressed="true">Hang baubles</button><button type="button" data-seg="spark" aria-pressed="false">Invite someone</button><button type="button" data-seg="board" aria-pressed="false">Team scores</button><button type="button" data-seg="pic" aria-pressed="false">Save the tree</button></nav>
     <details class="explain" data-in="tree"><summary>How it works</summary><p class="intro" id="treeIntro">Every phone that joins, every cheer and every right answer lights the tree on the TV.</p></details>
     <div class="tray" id="tray" data-in="tree" hidden></div>
     <p class="formmsg" data-in="tree" id="hangMsg" role="status" aria-live="polite"></p>
     <div class="treebox" data-in="tree"><svg id="pTree" role="img" aria-label="The family tree"></svg></div>
 
     <div class="card passon" id="passon" data-in="spark" hidden>
-      <h3>Pass it on</h3>
+      <h3>Invite someone</h3>
       <p>Let someone scan this to join. You earn a bauble for each new phone.</p>
       <div class="qr" id="myQr" aria-label="Your join code"></div>
       <div class="qrbar"><i id="qrBar"></i></div>
@@ -139,13 +139,16 @@
     <h2 class="vh">Sing along</h2>
     <ul class="carollist" id="carols" aria-label="Carols"></ul>
     <p class="nocopy">Words for Somewhere in My Memory and Have Yourself a Merry Little Christmas are not printed here because they are still under copyright. They are played, not sung along.</p>
-    <p class="nocopy">More lyrics are in the shared folder on the More tab.</p>
+    <div class="card drivecard">
+      <p>The printed programme and the full sing-along words sheet are in a Google Drive folder.</p>
+      <a class="btn alt" id="driveLink" href="#" target="_blank" rel="noopener noreferrer">Open the programme and words sheet (Google Drive)</a>
+    </div>
   </section>
 
   <!-- ============ PLAY ============ -->
   <section class="view" id="view-play" data-view="play" hidden>
     <h2 class="vh">Play</h2>
-    <nav class="segs" data-for="play" aria-label="Sections"><button type="button" data-seg="zones" aria-pressed="true">Sticker zones</button><button type="button" data-seg="req" aria-pressed="false">Requests</button><button type="button" data-seg="team" aria-pressed="false">My team</button></nav>
+    <nav class="segs" data-for="play" aria-label="Sections"><button type="button" data-seg="zones" aria-pressed="true">Sticker zones</button><button type="button" data-seg="req" aria-pressed="false">Request a carol</button><button type="button" data-seg="team" aria-pressed="false">My team</button></nav>
     <details class="explain" data-in="team"><summary>How games work</summary><p class="intro">Games pop up on your Now screen when the host starts them. Right answers earn you a bauble and help your team.</p></details>
     <div class="card teamboard" data-in="team">
       <h3>Your team</h3>
@@ -158,7 +161,7 @@
       <form id="famForm" class="zrow" autocomplete="off">
         <label for="famN">Add a card or sticker number</label>
         <input id="famN" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" enterkeyhint="done" placeholder="e.g. 7 or 142" aria-describedby="famHint">
-        <button type="submit" class="small">Add</button>
+        <button type="submit" class="small">Add number</button>
         <div class="famlabels" id="famLabels" role="group" aria-label="Whose is it? Optional">
           <span class="fine" id="famHint">Whose? (optional)</span>
         </div>
@@ -167,7 +170,7 @@
       <form id="codeForm" class="zrow" autocomplete="off">
         <label for="zoneCode">No tablet? Type the code on the sign</label>
         <input id="zoneCode" enterkeyhint="go" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="12" placeholder="Code">
-        <button type="submit" class="small">Go</button>
+        <button type="submit" class="small">Enter code</button>
       </form>
       <p class="formmsg" id="zoneMsg" role="status" aria-live="polite"></p>
     </div>
@@ -186,7 +189,7 @@
         <label for="reqOther">Which one?</label>
         <input id="reqOther" maxlength="60" placeholder="Song title">
       </div>
-      <button type="submit">Add to the wall</button>
+      <button type="submit">Request it</button>
       <p class="formmsg" id="reqMsg" role="status" aria-live="polite"></p>
     </form>
     <ol class="wall" data-in="req" id="wall" aria-label="Requested carols"></ol>
@@ -196,7 +199,7 @@
   <!-- ============ MORE ============ -->
   <section class="view" id="view-more" data-view="more" hidden>
     <h2 class="vh" id="notes">Notes to the players</h2>
-    <nav class="segs" data-for="more" aria-label="Sections"><button type="button" data-seg="notes" aria-pressed="true">Notes</button><button type="button" data-seg="keep" aria-pressed="false">Keepsakes</button><button type="button" data-seg="photos" aria-pressed="false">Photos</button><button type="button" data-seg="thanks" aria-pressed="false">Thanks</button></nav>
+    <nav class="segs" data-for="more" aria-label="Sections"><button type="button" data-seg="notes" aria-pressed="true">Write a note</button><button type="button" data-seg="keep" aria-pressed="false">Read notes</button><button type="button" data-seg="photos" aria-pressed="false">Photos</button><button type="button" data-seg="thanks" aria-pressed="false">Thanks</button></nav>
     <details class="explain" data-in="notes"><summary>About notes</summary><p class="intro">Leave a few kind words for a player. Notes are signed with your nickname, so add your name in the note if you’d like them to know it’s you. Notes stay sealed until the hosts open them at the end, then players save theirs as a keepsake picture.</p></details>
     <form id="noteForm" data-in="notes" class="card form" autocomplete="off">
       <label for="noteTo">To</label>
@@ -208,7 +211,7 @@
       <p class="formmsg" id="noteMsg" role="status" aria-live="polite"></p>
     </form>
     <div class="keepsake card" id="keepsakes" data-in="keep">
-      <h3>Keepsakes</h3>
+      <h3>Read your notes</h3>
       <p class="intro">Players, tap your name to read your notes and save them.</p>
       <div class="chips" id="keepChips" role="group" aria-label="Choose a player"></div>
       <div id="keepView" hidden>
@@ -216,8 +219,8 @@
         <ul class="notes" id="keepList"></ul>
         <p class="empty" id="keepEmpty">No notes yet.</p>
         <div class="row">
-          <button id="keepSave" type="button">Save as picture</button>
-          <button id="keepCopy" class="alt" type="button">Copy the words</button>
+          <button id="keepSave" type="button">Save notes as a picture</button>
+          <button id="keepCopy" class="alt" type="button">Copy the notes</button>
         </div>
         <p class="formmsg" id="keepMsg" role="status" aria-live="polite"></p>
         <p class="fine">Notes are cleared at the end of the day. Save yours before midnight.</p>
@@ -225,10 +228,21 @@
     </div>
 
     <h3 class="minihead" id="photos" data-in="photos">Photos and videos</h3>
-    <div class="photos" data-in="photos">
-      <p>Add the moments you caught, and find the lyrics sheets, in one shared folder.</p>
-      <a class="btn" id="driveLink" href="#" target="_blank" rel="noopener noreferrer">Open the shared folder</a>
-      <p>It opens in Google Drive in a new tab. Please keep uploads to this afternoon.</p>
+    <div class="photos card" data-in="photos" id="phBox">
+      <p class="intro" id="phIntro">Take a picture, add a Christmas colour or frame, then save it to your phone or add it to the family gallery.</p>
+      <div class="row phadd">
+        <button type="button" id="phCamBtn">Take a photo or video</button>
+        <button type="button" id="phPickBtn" class="alt">Add from my phone</button>
+      </div>
+      <input type="file" id="phCam" accept="image/*,video/*" capture="environment" hidden>
+      <input type="file" id="phPick" accept="image/*,video/*" multiple hidden>
+      <p class="fine" id="phKeep"></p>
+      <p class="formmsg" id="phMsg" role="status" aria-live="polite"></p>
+    </div>
+    <div class="photos card" data-in="photos" id="phGal">
+      <h3 id="phGalT">The gallery</h3>
+      <ul class="gallery" id="phGrid" aria-labelledby="phGalT"></ul>
+      <p class="empty" id="phEmpty">No photos yet. Add the first one.</p>
     </div>
 
     <section id="thanks" class="thanks" data-in="thanks">
@@ -236,7 +250,7 @@
       <h2>Thank you, players</h2>
       <p>Weeks of practice, one piano, a garden full of family. You gave us the afternoon.</p>
       <ul class="names" id="names"></ul>
-      <button id="bow" type="button">Take a bow</button>
+      <button id="bow" type="button">Light up the players’ names</button>
       <img class="foot-art" src="/art/piano-grill-t.png" width="312" height="188" alt="">
       <p class="signoff">Merry Christmas from the Kyakas!</p>
     </section>
@@ -247,7 +261,7 @@
         <label for="hsKey">Host key</label>
         <div class="keyrow">
           <input id="hsKey" name="password" type="password" enterkeyhint="go" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required>
-          <button type="button" class="alt small showkey" data-for="hsKey" aria-pressed="false">Show</button>
+          <button type="button" class="alt small showkey" data-for="hsKey" aria-pressed="false">Show key</button>
         </div>
         <button type="submit">Sign in as host</button>
         <p class="formmsg" id="hsMsg" role="status" aria-live="polite"></p>
@@ -265,7 +279,7 @@
       <h2 id="hsNow">Starting soon</h2>
       <p class="fine" id="hsNext"></p>
       <div class="rsrow">
-        <button id="prev" class="alt" type="button">Back</button>
+        <button id="prev" class="alt" type="button">Previous player</button>
         <button id="next" type="button">Next player</button>
       </div>
       <p class="fine" id="hostNote">Moves the marker on every phone and the TV.</p>
@@ -277,24 +291,24 @@
       <textarea id="annText" maxlength="160" rows="2" placeholder="Food is ready in the garden!"></textarea>
       <p class="count"><span id="annCount">0</span>/160</p>
       <div class="row">
-        <button id="annSend" type="button">Send</button>
-        <button id="annClear" class="alt" type="button">Clear</button>
+        <button id="annSend" type="button">Send to all phones and the TV</button>
+        <button id="annClear" class="alt" type="button">Take it down</button>
       </div>
       <p class="fine" id="annNote" aria-live="polite"></p>
     </div>
     <div class="tiles">
       <details class="hostmore tile" name="host">
-        <summary><span id="doorSum">Door: the printed code</span></summary>
-        <div class="sheet" role="dialog" aria-label="Door: the printed code">
-          <div class="sheethead"><b>Door: the printed code</b><button type="button" class="link sheetx">Close</button></div>
+        <summary><span id="doorSum">Door QR code</span></summary>
+        <div class="sheet" role="dialog" aria-label="Door QR code">
+          <div class="sheethead"><b>Door QR code</b><button type="button" class="link sheetx">Close</button></div>
 
         <div class="row">
           <button id="doorOpen" type="button">Let people in for 15 minutes</button>
-          <button id="doorClose" class="alt" type="button">Switch it off</button>
+          <button id="doorClose" class="alt" type="button">Turn off the door code</button>
         </div>
         <p class="fine" id="doorNote" aria-live="polite"></p>
         <details class="hostsub">
-          <summary>Show the code to print</summary>
+          <summary>Show the door code to print</summary>
           <div class="qr" id="printQr" aria-label="The printed join code"></div>
           <p class="fine">Take a screenshot to print it. It lets people in only while it is switched on above.</p>
         </details>
@@ -308,9 +322,9 @@
         <label for="hgAnswer">The right answer</label>
         <select id="hgAnswer"></select>
         <div class="row">
-          <button id="hgAsk" type="button">Ask the phones</button>
-          <button id="hgReveal" class="alt" type="button">Reveal</button>
-          <button id="hgClear" class="alt" type="button">Clear</button>
+          <button id="hgAsk" type="button">Send the question to phones</button>
+          <button id="hgReveal" class="alt" type="button">Show the answer</button>
+          <button id="hgClear" class="alt" type="button">Close the question</button>
         </div>
         <p class="fine" id="hgNote"></p>
         </div>
@@ -343,6 +357,21 @@
         <div class="row">
           <button id="hnOpen" type="button">Open the notes for everyone</button>
         </div>
+        </div>
+      </details>
+      <details class="hostmore tile" name="host" id="hpTile">
+        <summary><span id="hpSum">Photos</span></summary>
+        <div class="sheet" role="dialog" aria-label="Photos">
+          <div class="sheethead"><b>Photos</b><button type="button" class="link sheetx">Close</button></div>
+        <p class="fine" id="hpNote"></p>
+        <fieldset class="hpview"><legend>Who can see the gallery</legend>
+          <label><input type="radio" name="hpView" value="guests"> Everyone signed in</label>
+          <label><input type="radio" name="hpView" value="hosts"> Hosts only (guests see just their own)</label>
+        </fieldset>
+        <div class="row">
+          <button id="hpZip" type="button">Download all photos and videos (zip)</button>
+        </div>
+        <p class="fine">To delete a photo, open it in the gallery on the More tab and choose Delete.</p>
         </div>
       </details>
       <details class="hostmore tile" name="host">
@@ -390,7 +419,46 @@
     <h2 id="rvTitle"></h2>
     <p id="rvBody"></p>
     <p class="rvsecret" id="rvSecret" hidden></p>
-    <button type="button" id="rvOk">Lovely!</button>
+    <button type="button" id="rvOk">Close</button>
+  </div>
+</div>
+<div class="pheditor" id="phEd" hidden role="dialog" aria-modal="true" aria-labelledby="phEdT">
+  <div class="rdbar">
+    <button type="button" class="rdx" id="phEdX" aria-label="Cancel and close">&#x2715;</button>
+    <h2 id="phEdT">Your photo</h2>
+    <span class="fine" id="phEdN"></span>
+  </div>
+  <div class="phstage"><canvas id="phCv" aria-label="Preview of your photo"></canvas><video id="phVid" controls playsinline muted hidden></video></div>
+  <div class="phctl">
+    <div id="phLooks">
+      <p class="label">Colour</p><div class="chips" id="phFilters" role="group" aria-label="Colour"></div>
+      <p class="label">Frame</p><div class="chips" id="phFrames" role="group" aria-label="Frame"></div>
+    </div>
+    <div class="row">
+      <button type="button" id="phSave">Save to my phone</button>
+      <button type="button" id="phUp">Add to the gallery</button>
+      <button type="button" class="alt" id="phSkip">Skip this one</button>
+    </div>
+    <p class="formmsg" id="phEdMsg" role="status" aria-live="polite"></p>
+  </div>
+</div>
+<div class="phconsent" id="phOk" hidden role="dialog" aria-modal="true" aria-labelledby="phOkT">
+  <div class="rvcard">
+    <h2 id="phOkT">Before you add photos</h2>
+    <ul class="phlines" id="phOkLines"></ul>
+    <label class="phtick"><input type="checkbox" id="phOkTick"> I understand</label>
+    <div class="row"><button type="button" id="phOkGo" disabled>Add to the gallery</button><button type="button" class="alt" id="phOkNo">Not now</button></div>
+  </div>
+</div>
+<div class="phview" id="phView" hidden role="dialog" aria-modal="true" aria-labelledby="phViewT">
+  <div class="rdbar">
+    <button type="button" class="rdx" id="phViewX" aria-label="Close the photo">&#x2715;</button>
+    <h2 id="phViewT"></h2>
+  </div>
+  <div class="phstage" id="phViewBody"></div>
+  <div class="row phvrow">
+    <a class="btn" id="phViewSave" href="#" download>Save to my phone</a>
+    <button type="button" class="alt" id="phViewDel">Delete this photo</button>
   </div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
@@ -399,5 +467,6 @@
 <script src="/spark.js"></script>
 <script src="/vendor/qrcode.js"></script>
 <script src="/app.js"></script>
+<script src="/photos.js"></script>
 </body>
 </html>

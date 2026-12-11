@@ -141,8 +141,8 @@ const T = (hhmm, day) => new Date("2026-12-" + (day || "12") + "T" + hhmm + ":00
   act("Recital: Start, cheers, notes", "15:00");
   await at(T("15:00"));
   await host.click('#tabs a[data-tab="host"]'); await host.click("#next");
-  await soft(A.waitForFunction(() => /Playing now/i.test(document.getElementById("ncLabel").textContent), null, { timeout: 8000 }), "Start recital: phones show player 1");
-  await soft(tv.waitForFunction(() => /Playing now/i.test(document.getElementById("nowLbl").textContent), null, { timeout: 8000 }), "and the TV");
+  await soft(A.waitForFunction(() => /Now playing/i.test(document.getElementById("ncLabel").textContent), null, { timeout: 8000 }), "Start recital: phones show player 1");
+  await soft(tv.waitForFunction(() => /Now playing/i.test(document.getElementById("nowLbl").textContent), null, { timeout: 8000 }), "and the TV");
   check((await host.textContent("#hsNow")).trim() === (await A.textContent("#ncName")).trim(), "the Host tab shows the same player");
   await tab(A, "now"); await shot(A, "10-guest-playing"); await shot(tv, "11-tv-playing"); await shot(host, "12-host-runshow");
   const c0 = (await state()).cheers;

@@ -18,7 +18,7 @@
     $("tvHostMsg").textContent = ""; $("tvHost").hidden = false; $("tvKey").focus();
   });
   $("tvHostCancel").addEventListener("click", function () { $("tvHost").hidden = true; $("tvKey").value = ""; });
-  $("tvShow").addEventListener("click", function () { var i = $("tvKey"), on = i.type === "password"; i.type = on ? "text" : "password"; this.textContent = on ? "Hide" : "Show"; this.setAttribute("aria-pressed", on ? "true" : "false"); });
+  $("tvShow").addEventListener("click", function () { var i = $("tvKey"), on = i.type === "password"; i.type = on ? "text" : "password"; this.textContent = on ? "Hide key" : "Show key"; this.setAttribute("aria-pressed", on ? "true" : "false"); });
   $("tvHostForm").addEventListener("submit", function (e) {
     e.preventDefault();
     var k = $("tvKey").value.trim(); if (!k) return;
@@ -32,7 +32,7 @@
   var S = { now: -1, cheers: 0, teams: null, moment: null, tree: {}, spark: {}, chain: [], leaders: [], guests: 0, star: null, family: [] };
   function ico(kind, px, team) { return CKCTree.icon(kind, px, team); }
   function setBtn(b, kind, text) { b.textContent = ""; b.appendChild(ico(kind, 18)); b.appendChild(document.createTextNode(text)); }
-  setBtn($("soundBtn"), "bell", "Turn on the chimes"); setBtn($("starBtn"), "star", "Star draw");
+  setBtn($("soundBtn"), "bell", "Turn on the chimes"); setBtn($("starBtn"), "star", "Run the star draw");
   var tree = CKCTree.create($("tvTree"), { id: "tv", names: true, callouts: true, sound: false });
   var first = true;
 
@@ -43,7 +43,7 @@
   function renderNow() {
     var i = S.now, st = C.stage(i);
     if (st.kind === "play") {
-      $("nowLbl").textContent = "Playing now · " + PERF[i].n;
+      $("nowLbl").textContent = "Now playing · " + (i + 1) + " of " + PERF.length;
       $("nowName").textContent = PERF[i].name + " · " + PERF[i].p.map(function (k) { return PIECE[k].t; }).join(", ");
       $("nowNext").textContent = i + 1 < N ? "Up next: " + PERF[i + 1].name : "Up next: the carol sing-along";
     } else {
@@ -152,8 +152,8 @@
   var starArmed = false;
   $("starBtn").addEventListener("click", function () {
     // two taps so a stray remote click does not run the draw
-    if (!starArmed) { starArmed = true; $("starBtn").textContent = "Tap again to draw"; setTimeout(function () { starArmed = false; setBtn($("starBtn"), "star", "Star draw"); }, 4000); return; }
-    starArmed = false; setBtn($("starBtn"), "star", "Star draw");
+    if (!starArmed) { starArmed = true; $("starBtn").textContent = "Tap again to draw"; setTimeout(function () { starArmed = false; setBtn($("starBtn"), "star", "Run the star draw"); }, 4000); return; }
+    starArmed = false; setBtn($("starBtn"), "star", "Run the star draw");
     fetch("/api/host/star", { method: "POST", headers: { "Content-Type": "application/json", "X-Host-Key": KEY }, body: "{}", credentials: "same-origin" });
   });
 

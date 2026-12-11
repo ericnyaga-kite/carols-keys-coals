@@ -63,7 +63,7 @@ CKC.onTag(function(t){
 
 // number pad fallback
 var typed='';
-function padPaint(){$('pad').innerHTML='<div class="shown">'+(typed||'&nbsp;')+'</div>'+[1,2,3,4,5,6,7,8,9,'⌫',0,'Go'].map(function(k){return '<button class="'+(k==='Go'?'go':'')+'" data-k="'+k+'">'+k+'</button>';}).join('');}
+function padPaint(){$('pad').innerHTML='<div class="shown">'+(typed||'&nbsp;')+'</div>'+[1,2,3,4,5,6,7,8,9,'⌫',0,'Go'].map(function(k){return '<button class="'+(k==='Go'?'go':'')+'" data-k="'+k+'"'+(k==='⌫'?' aria-label="Delete"':'')+'>'+(k==='Go'?'Enter':k)+'</button>';}).join('');}
 $('pad').onclick=function(e){var b=e.target.closest('button');if(!b)return;var k=b.dataset.k;
   if(k==='⌫')typed=typed.slice(0,-1);else if(k==='Go'){var n=+typed;typed='';padPaint();if(n>=1&&n<=199){$('pad').closest('details').open=false;arrive(n,'pad');}return;}else if(typed.length<3)typed+=k;padPaint();};
 

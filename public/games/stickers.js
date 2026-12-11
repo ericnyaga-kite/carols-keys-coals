@@ -4,7 +4,7 @@ function paint(){
   $('next').value=nextN;
   if(!justSaved){$('what').textContent='Sticker number';$('bignum').textContent=nextN;$('stage').classList.remove('saved');}
   $('read').textContent='Read sticker '+nextN;
-  $('redo').hidden=!last;if(last)$('redo').textContent='Redo number '+last.n;
+  $('redo').hidden=!last;if(last)$('redo').textContent='Read number '+last.n+' again';
   var nums=Object.keys(N.map).map(function(k){return N.map[k];}).sort(function(a,b){return a-b;});
   $('count').textContent=nums.length;
   $('list').textContent=nums.length?ranges(nums):'None yet.';

@@ -66,7 +66,7 @@ const IPHONE = devices["iPhone 13"]; // 390px
 
   act("Join by printed code");
   await fold(host, "Door"); await host.click("#doorOpen");
-  await soft(host.waitForFunction(() => /ON/.test(document.getElementById("doorSum").textContent), null, { timeout: 8000 }), "host switches the printed code on from the phone");
+  await soft(host.waitForFunction(() => /: on/.test(document.getElementById("doorSum").textContent), null, { timeout: 8000 }), "host switches the printed code on from the phone");
   const printUrl = (await host.evaluate((k) => fetch("/api/printlink", { headers: { "X-Host-Key": k } }).then((r) => r.json()), KEY)).url.replace(/^https?:\/\/[^/]+/, BASE);
   const C = await page(PHONE360, "C360");
   await C.goto(printUrl);
@@ -109,7 +109,7 @@ const IPHONE = devices["iPhone 13"]; // 390px
   act("Programme (Next)");
   await tab(host, "now"); await host.click("#next");
   await soft(A.waitForFunction(() => !/Starting soon/.test(document.getElementById("ncName").textContent), null, { timeout: 8000 }), "host Next moves the phones");
-  await soft(tv.waitForFunction(() => /Playing now/.test(document.getElementById("nowLbl").textContent), null, { timeout: 8000 }), "and the TV");
+  await soft(tv.waitForFunction(() => /Now playing/.test(document.getElementById("nowLbl").textContent), null, { timeout: 8000 }), "and the TV");
 
   act("Name That Tune");
   await fold(host, "Name That Tune");
@@ -201,7 +201,7 @@ const IPHONE = devices["iPhone 13"]; // 390px
   act("Tree picture");
   await tab(A, "tree");
   await A.click(".view[data-view=tree] .segs button[data-seg=pic]");
-  check(await A.isVisible("#treeSave"), "Save our tree is under Picture on the Tree tab");
+  check(await A.isVisible("#treeSave"), "Save our tree is under Save the tree on the Tree tab");
 
   act("Take a bow");
   await tab(A, "more"); await A.click("#bow");

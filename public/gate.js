@@ -27,7 +27,7 @@
   /* Host sign in: passcode + host key, a wrong key is an error (never a quiet guest join) */
   var hf = document.getElementById("hostForm"), hmsg = document.getElementById("hmsg");
   document.querySelectorAll(".showkey").forEach(function (b) {
-    b.addEventListener("click", function () { var i = document.getElementById(b.getAttribute("data-for")); var on = i.type === "password"; i.type = on ? "text" : "password"; b.textContent = on ? "Hide" : "Show"; b.setAttribute("aria-pressed", on ? "true" : "false"); });
+    b.addEventListener("click", function () { var i = document.getElementById(b.getAttribute("data-for")); var on = i.type === "password"; i.type = on ? "text" : "password"; b.textContent = on ? "Hide key" : "Show key"; b.setAttribute("aria-pressed", on ? "true" : "false"); });
   });
   hf.addEventListener("submit", function (e) {
     e.preventDefault();

@@ -12,7 +12,7 @@ var store = {
 
 /* ---------- nothing kept past the day ---------- */
 function todayKey() { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
-var PERSONAL = ["ckc-cheers", "ckc-outbox", "ckc-seen", "ckc-notice-x", "ckc-family", "ckc-voted", "ckc-day", "ckc-install", "ckc-welcomed", "ckc-cid", "ckc-team", "ckc-claps", "ckc-name"];
+var PERSONAL = ["ckc-cheers", "ckc-outbox", "ckc-seen", "ckc-notice-x", "ckc-family", "ckc-voted", "ckc-day", "ckc-install", "ckc-welcomed", "ckc-cid", "ckc-team", "ckc-claps", "ckc-name", "ckc-photo-ok"];
 (function cleanup() {
   var day = store.get("ckc-day"), t = todayKey();
   if (t > C.EVENT_DAY || (day && day !== t)) PERSONAL.forEach(store.del);
@@ -221,7 +221,7 @@ function renderMe() {
   if (ME) setChip();
   if (ME && showWelcome && !store.get("ckc-welcomed")) {
     $("welcome").hidden = false; $("wNick").textContent = ME.nick; $("wTeam").textContent = teamLabel(ME.team);
-    $("wBy").textContent = ME.by && ME.by !== "the TV" ? ME.by + " passed the spark to you. Pass it on from the Tree tab!" : "Pass the spark on from the Tree tab: each phone that joins through you earns you a bauble.";
+    $("wBy").textContent = ME.by && ME.by !== "the TV" ? ME.by + " passed the spark to you. Invite someone from the Tree tab!" : "Pass the spark on from the Tree tab: each phone that joins through you earns you a bauble.";
   }
   $("passon").hidden = !ME; if (typeof refreshSegs === "function") refreshSegs();
   if (ME) {
@@ -288,7 +288,7 @@ function renderZones() {
   famNumbers().forEach(function (n) {
     var lab = labels[n] || (n === ME.sticker ? "me" : "");
     var li = el("li"); li.appendChild(el("b", "famn", String(n)));
-    var lb = el("button", "famtag" + (lab ? "" : " none"), lab ? labelName(lab) : "Add who"); lb.type = "button";
+    var lb = el("button", "famtag" + (lab ? "" : " none"), lab ? labelName(lab) : "Whose? Tap to set"); lb.type = "button";
     lb.setAttribute("aria-label", "Number " + n + ": " + (lab ? labelName(lab) : "no label") + ". Tap to change");
     lb.addEventListener("click", function () {
       var i = -1; LABELS.forEach(function (L, j) { if (L[0] === lab) i = j; });
@@ -373,7 +373,7 @@ var chips = [];
 PERF.forEach(function (P, i) {
   var b = el("button", "pchip"); b.type = "button";
   b.appendChild(el("span", "n", P.n)); b.appendChild(el("span", null, P.name));
-  b.setAttribute("aria-label", "Player " + P.n + ", " + P.name);
+  b.setAttribute("aria-label", P.name + ", player " + P.n + " of " + N);
   b.addEventListener("click", function () { picked = picked === i ? -1 : i; renderPick(); });
   $("strip").appendChild(b); chips.push(b);
 });
@@ -397,12 +397,12 @@ function renderNow() {
   document.body.dataset.stage = st.kind;
   $("nowText").textContent = st.ribbon;
   var nc = $("ncName"), ul = $("ncPieces");
-  if (st.kind === "play") { $("ncLabel").textContent = "Playing now · " + PERF[idx].n; nc.textContent = PERF[idx].name; pieceList(ul, PERF[idx]); $("ncNext").textContent = idx + 1 < N ? "Up next: " + PERF[idx + 1].n + ". " + PERF[idx + 1].name : "Up next: the carol sing-along"; }
+  if (st.kind === "play") { $("ncLabel").textContent = "Now playing · " + (idx + 1) + " of " + N; nc.textContent = PERF[idx].name; pieceList(ul, PERF[idx]); $("ncNext").textContent = idx + 1 < N ? "Up next: " + PERF[idx + 1].name + " (" + (idx + 2) + " of " + N + ")" : "Up next: the carol sing-along"; }
   else {
     $("ncLabel").textContent = st.label; nc.textContent = st.name; $("ncNext").textContent = st.next;
     if (st.kind === "soon") pieceList(ul, PERF[0]); else ul.textContent = "";
     if (st.kind === "sing") { var a = el("a", "btn", "Open the words"); a.href = "#sing"; $("ncNext").appendChild(a); }
-    if (st.kind === "end") { var r = el("p", "row"); var t1 = el("a", "btn", "Save our tree"); t1.href = "#keepTree"; var t2 = el("a", "btn alt", "Notes keepsakes"); t2.href = "#keepsakes"; r.appendChild(t1); r.appendChild(t2); $("ncNext").appendChild(r); }
+    if (st.kind === "end") { var r = el("p", "row"); var t1 = el("a", "btn", "Save our tree"); t1.href = "#keepTree"; var t2 = el("a", "btn alt", "Read your notes"); t2.href = "#keepsakes"; r.appendChild(t1); r.appendChild(t2); $("ncNext").appendChild(r); }
   }
   $("hsLabel").textContent = $("ncLabel").textContent; $("hsNow").textContent = nc.textContent; $("hsNext").textContent = st.kind === "play" ? $("ncNext").textContent : st.next || "";
   $("prev").disabled = idx < 0; $("next").disabled = idx > N;
@@ -648,7 +648,7 @@ $("reset").addEventListener("click", function () { setNow(-1); });
 var doorUntil = 0;
 function renderDoor() {
   var left = doorUntil - Date.now();
-  $("doorSum").textContent = left > 0 ? "Door: printed code ON, " + Math.ceil(left / 60000) + " min left" : "Door: printed code off";
+  $("doorSum").textContent = left > 0 ? "Door QR code: on, " + Math.ceil(left / 60000) + " min left" : "Door QR code: off";
   $("doorNote").textContent = left > 0 ? "On: switches itself off in " + Math.ceil(left / 60000) + " min." : "Off: new people join from a friend’s phone.";
 }
 function door(body) { return post("/api/host/door", body, true).then(function (j) { doorUntil = Date.now() + j.left; renderDoor(); }, function (e) { $("doorNote").textContent = e.status === 403 ? "Host key not accepted." : "Couldn’t reach the server."; }); }
@@ -667,7 +667,7 @@ $("hostOff").addEventListener("click", leaveHost);
 $("hostOff2").addEventListener("click", leaveHost);
 /* Host sign in on the More tab: already in as a guest, so only the host key is asked for */
 document.querySelectorAll(".showkey").forEach(function (b) {
-  b.addEventListener("click", function () { var i = $(b.getAttribute("data-for")); var on = i.type === "password"; i.type = on ? "text" : "password"; b.textContent = on ? "Hide" : "Show"; b.setAttribute("aria-pressed", on ? "true" : "false"); });
+  b.addEventListener("click", function () { var i = $(b.getAttribute("data-for")); var on = i.type === "password"; i.type = on ? "text" : "password"; b.textContent = on ? "Hide key" : "Show key"; b.setAttribute("aria-pressed", on ? "true" : "false"); });
 });
 $("hostSignForm").addEventListener("submit", function (e) {
   e.preventDefault();
@@ -809,7 +809,7 @@ function renderWall() {
     li.appendChild(v);
     if (isHost()) {
       var hb = el("div", "hostbtns");
-      var s = el("button", "link", r.sung ? "Not sung" : "Sung"); s.type = "button";
+      var s = el("button", "link", r.sung ? "Mark as not sung" : "Mark as sung"); s.type = "button";
       s.addEventListener("click", function () { hostAct("/api/host/sung", { id: r.id }); });
       var x = el("button", "link", "Remove"); x.type = "button";
       x.addEventListener("click", function () { hostAct("/api/host/hide", { kind: "request", id: r.id }); });
@@ -960,7 +960,7 @@ function drawKeepsake(i) {
     ctx.textAlign = "center";
     ctx.fillStyle = "#7A5710"; ctx.font = "600 28px " + sans; ctx.fillText("CAROLS, KEYS & COALS · 12 DECEMBER 2026", W / 2, 160);
     ctx.fillStyle = "#7E1717"; ctx.font = "bold 84px " + serif; ctx.fillText("Notes for " + PERF[i].name, W / 2, 270);
-    ctx.fillStyle = "#5E5242"; ctx.font = "italic 34px " + serif; ctx.fillText("Player " + PERF[i].n + " · from the garden full of family", W / 2, 330);
+    ctx.fillStyle = "#5E5242"; ctx.font = "italic 34px " + serif; ctx.fillText("Player " + PERF[i].n + " of " + N + " · from the garden full of family", W / 2, 330);
     ctx.strokeStyle = "#B8872B"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(W / 2 - 90, 385); ctx.lineTo(W / 2 + 90, 385); ctx.stroke();
     var y = 460; ctx.textAlign = "left";
     blocks.forEach(function (b) {

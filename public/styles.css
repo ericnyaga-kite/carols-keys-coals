@@ -635,3 +635,52 @@ body.hostmode .gate .form{padding-top:.6rem;padding-bottom:.6rem}
 .rdnav #rdNext{margin-left:auto}
 body.reading{overflow:hidden}
 body.reading .tabs{display:none}
+/* bottom bar (v21): one gold line instead of two stripes, and the raised button sits in a small gap of its own */
+.tabs::before{height:8px;background:linear-gradient(var(--gold),var(--gold)) 0 100%/100% 1.5px no-repeat,var(--paper)}
+.tabs a[aria-current="page"] .tic{outline:3px solid var(--card);outline-offset:0}
+/* the top bar says what it is at every width ("Now playing: Mwenda · 1 of 7") */
+.ribbon strong{font-size:1rem}
+/* ---------- photos: camera, editor, gallery ---------- */
+.photos+.photos{margin-top:1rem}
+.photos .phadd{display:flex;flex-direction:column;gap:.6rem;margin:.8rem 0 .6rem}
+.photos .phadd button{width:100%;min-height:56px;font-size:1.1rem;margin:0}
+.photos h3{margin:0 0 .6rem}
+.gallery{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
+.gallery li{margin:0}
+.gallery .ph{position:relative;display:block;width:100%;aspect-ratio:1;padding:0;margin:0;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#EDE3CC;box-shadow:none;min-height:0}
+.gallery .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.gallery .ph .play{position:absolute;inset:auto auto 6px 6px;background:rgba(0,0,0,.55);color:#fff;border-radius:999px;font-size:.8rem;padding:.1rem .45rem}
+.gallery .vidph{display:flex;align-items:center;justify-content:center;height:100%;color:var(--green);font-size:.9rem}
+.drivecard{padding:1rem;margin-top:1rem}
+.drivecard p{margin:0 0 .6rem;color:var(--muted)}
+.drivecard .btn{width:100%;white-space:normal;text-align:center}
+.pheditor,.phview{position:fixed;inset:0;z-index:85;display:flex;flex-direction:column;background:#1E1A15}
+.pheditor[hidden],.phview[hidden],.phconsent[hidden]{display:none}
+.pheditor .rdbar .fine{color:#E9DFC8;flex:none;font-size:.85rem}
+.phstage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:8px}
+.phstage canvas,.phstage img,.phstage video{max-width:100%;max-height:100%;object-fit:contain;border-radius:4px;background:#000}
+.phctl{flex:none;background:var(--paper);padding:.6rem max(12px,env(safe-area-inset-left,0px)) calc(.6rem + env(safe-area-inset-bottom,0px));max-height:52vh;overflow:auto}
+.phctl .label{margin:.2rem 0 .3rem}
+.phctl .chips{flex-wrap:nowrap;overflow-x:auto;margin-bottom:.5rem;padding-bottom:2px}
+.phctl .chips button{flex:none;min-height:40px}
+.phctl .row{display:flex;flex-wrap:wrap;gap:.5rem}
+.phctl .row button{flex:1 1 9rem;margin:0}
+.phctl .formmsg{margin:.4rem 0 0}
+.phvrow{flex:none;display:flex;gap:.5rem;padding:.6rem max(12px,env(safe-area-inset-left,0px)) calc(.6rem + env(safe-area-inset-bottom,0px));background:var(--paper)}
+.phvrow>*{flex:1;margin:0;text-align:center}
+.phconsent{position:fixed;inset:0;z-index:90;background:rgba(43,33,24,.55);display:flex;align-items:center;justify-content:center;padding:1rem}
+.phconsent .rvcard{text-align:left}
+.phconsent h2{font-size:1.4rem;text-align:center}
+.phlines{margin:.6rem 0;padding-left:1.1rem}
+.phlines li{margin:.3rem 0}
+.phtick{display:flex;align-items:center;gap:.6rem;min-height:44px;font-weight:600}
+.phtick input{width:1.4rem;height:1.4rem}
+.phconsent button:disabled{opacity:.45}
+body.phopen{overflow:hidden}
+.hpview{border:1px solid var(--line);border-radius:6px;margin:.6rem 0;padding:.4rem .8rem}
+.hpview label{display:flex;align-items:center;gap:.5rem;min-height:44px;font-weight:400}
+/* segment strips: plain-word labels share the width and wrap to two lines rather than scroll off the side */
+.segs button{flex:1 1 0;min-width:0;white-space:normal;line-height:1.15;padding:.3rem .4rem;border-radius:14px;text-align:center;overflow-wrap:normal}
+.phtick input[type=checkbox],.hpview input[type=radio]{flex:none;width:1.4rem;height:1.4rem;min-height:0;padding:0;margin:0;accent-color:var(--green)}
+.hpview label{justify-content:flex-start;text-align:left}
+.hpview legend{font-family:var(--sans);font-weight:700;font-size:.95rem;padding:0 .3rem}

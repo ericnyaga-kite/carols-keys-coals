@@ -1,0 +1,160 @@
+/*
+ * Photos and videos: the family gallery, kept in the app's own private storage (Cloudflare R2 on the Worker,
+ * a folder on disk for the Node server). Not part of the live room, so the midnight wipe and "Wipe everything"
+ * leave it alone. Photos are deleted after PHOTO_DAYS days ("30" by default; "day" = at midnight like everything
+ * else; "0" = no uploads, the camera saves to the guest's own phone only).
+ *
+ *   store = { put(key, body, {type, size, meta}), get(key, headOnly) -> {body, type, size, meta} | null,
+ *             list(prefix) -> [{key, size, type, meta}], delete(key) }
+ *
+ * Routes (the edge has already checked the passcode / guest cookie):
+ *   GET    /api/photos                 gallery list (everyone signed in, or only your own when hosts-only)
+ *   GET    /api/photos/<id>[/thumb]    the file
+ *   POST   /api/photos?kind=photo|video   raw body upload -> {id}
+ *   POST   /api/photos/<id>/thumb      small preview from the uploader's phone
+ *   DELETE /api/photos/<id>            the uploader, or a host
+ *   POST   /api/host/photos/cfg {view: "guests"|"hosts"}
+ *   POST   /api/host/photos/link       -> {url} a 10-minute link to download everything as one zip
+ *   GET    /api/photos.zip?t=...       the zip (streamed, stored without compression)
+ */
+import { zipStream } from "./zip.js";
+
+const IMAGE_MAX = 12 * 1024 * 1024, VIDEO_MAX = 50 * 1024 * 1024, THUMB_MAX = 400 * 1024, PER_GUEST_DAY = 80;
+const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif", "image/gif"];
+const VIDEO_TYPES = ["video/mp4", "video/quicktime", "video/webm", "video/3gpp", "video/x-m4v"];
+const EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "image/heif": "heif", "image/gif": "gif", "video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm", "video/3gpp": "3gp", "video/x-m4v": "m4v" };
+const enc = new TextEncoder();
+
+async function hmac(key, msg) {
+  const k = await crypto.subtle.importKey("raw", enc.encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return [...new Uint8Array(await crypto.subtle.sign("HMAC", k, enc.encode(msg)))].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
+}
+function newId() {
+  const r = crypto.getRandomValues(new Uint8Array(6));
+  return Date.now().toString(36) + "-" + [...r].map((b) => b.toString(36).padStart(2, "0")).join("").slice(0, 10);
+}
+/* "2026-12-12" in the event's time zone, for "day" retention */
+function dayKey(tz, t) {
+  const o = {};
+  new Intl.DateTimeFormat("en-GB", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(t)).forEach((p) => { o[p.type] = p.value; });
+  return o.year + "-" + o.month + "-" + o.day;
+}
+export function photoPolicy(env) {
+  const raw = String(env.PHOTO_DAYS == null ? "30" : env.PHOTO_DAYS).trim().toLowerCase();
+  if (raw === "day") return { mode: "day", days: 0, uploads: true };
+  const d = Math.max(0, Math.min(365, parseInt(raw, 10) || 0));
+  return { mode: d ? "days" : "off", days: d, uploads: d > 0 };
+}
+function expired(item, pol, tz, now) {
+  const at = +item.meta.at || 0;
+  if (pol.mode === "days") return now - at > pol.days * 86400000;
+  if (pol.mode === "day") return dayKey(tz, at) !== dayKey(tz, now);
+  return false;
+}
+
+export async function photos(request, env, io, who) {
+  const url = new URL(request.url), p = url.pathname, method = request.method;
+  const H = { "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer" };
+  const json = (status, body) => new Response(JSON.stringify(body), { status, headers: Object.assign({ "Content-Type": "application/json", "Cache-Control": "no-store" }, H) });
+  const store = io.photos;
+  if (!store) return json(503, { error: "Photos are not set up on this server." });
+  const pol = photoPolicy(env), tz = env.EVENT_TZ || "UTC", now = Date.now();
+  async function cfg0() { const c = await store.get("cfg.json"); if (!c) return { view: env.PHOTO_VIEW === "hosts" ? "hosts" : "guests" }; try { return JSON.parse(await new Response(c.body).text()); } catch (e) { return { view: "guests" }; } }
+  async function items0() {
+    const all = await store.list("p/"), live = [];
+    for (const it of all) {
+      if (expired(it, pol, tz, now)) { await store.delete(it.key); await store.delete("t/" + it.key.slice(2)); continue; }
+      live.push(it);
+    }
+    return live.sort((a, b) => (+b.meta.at || 0) - (+a.meta.at || 0));
+  }
+  if (p === "/api/photos.zip") {
+    const [exp, sig] = String(url.searchParams.get("t") || "").split(".");
+    if (!exp || +exp < now || sig !== (await hmac(who.secret, "zip:" + exp))) return json(403, { error: "This download link has expired. Ask for a new one." });
+    const list = await items0();
+    const files = list.map((it, i) => ({
+      name: String(i + 1).padStart(3, "0") + "-" + String(it.meta.nick || "guest").replace(/[^A-Za-z0-9 _-]/g, "").replace(/\s+/g, "-") + "." + (EXT[it.type] || "bin"),
+      date: new Date(+it.meta.at || now),
+      open: async () => { const o = await store.get(it.key); return o ? o.body : null; },
+    }));
+    return new Response(zipStream(files), { headers: Object.assign({ "Content-Type": "application/zip", "Content-Disposition": 'attachment; filename="carols-keys-coals-photos.zip"', "Cache-Control": "no-store" }, H) });
+  }
+
+  const me = who.gid ? "g:" + who.gid : who.host ? "host" : who.hostDevice ? "hostdevice" : "";
+  if (!me) return json(403, { error: "join first" });
+
+  const cfg = cfg0, items = items0;
+  const canSee = (it, c) => who.host || who.hostDevice || c.view !== "hosts" || it.meta.owner === me;
+
+  /* ---- host: who can see, and download everything ---- */
+  if (p === "/api/host/photos/cfg") {
+    if (!who.host) return json(403, { error: "host key" });
+    let b = {}; try { b = await request.json(); } catch (e) {}
+    const view = b.view === "hosts" ? "hosts" : "guests";
+    await store.put("cfg.json", JSON.stringify({ view }), { type: "application/json", meta: {} });
+    return json(200, { view });
+  }
+  if (p === "/api/host/photos/link") {
+    if (!who.host) return json(403, { error: "host key" });
+    const exp = now + 10 * 60000;
+    return json(200, { url: "/api/photos.zip?t=" + exp + "." + (await hmac(who.secret, "zip:" + exp)) });
+  }
+  if (p === "/api/photos" && method === "GET") {
+    const c = await cfg(), list = await items(), thumbs = new Set((await store.list("t/")).map((t) => t.key.slice(2)));
+    return json(200, {
+      view: c.view, days: pol.days, mode: pol.mode, uploads: pol.uploads, host: !!who.host,
+      items: list.filter((it) => canSee(it, c)).map((it) => ({ id: it.key.slice(2), kind: it.meta.kind, nick: it.meta.nick || "", at: +it.meta.at || 0, mine: it.meta.owner === me, thumb: thumbs.has(it.key.slice(2)), size: it.size, type: it.type })),
+    });
+  }
+  if (p === "/api/photos" && method === "POST") {
+    if (me === "hostdevice") return json(403, { error: "join first" });
+    if (!pol.uploads) return json(403, { error: "Adding photos is switched off. Save them to your phone instead." });
+    const kind = url.searchParams.get("kind") === "video" ? "video" : "photo";
+    const type = String(request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+    const size = parseInt(request.headers.get("Content-Length") || "0", 10);
+    if (!(kind === "video" ? VIDEO_TYPES : IMAGE_TYPES).includes(type)) return json(415, { error: kind === "video" ? "That video format can’t be added." : "That picture format can’t be added." });
+    const max = kind === "video" ? VIDEO_MAX : IMAGE_MAX;
+    if (!size) return json(411, { error: "size" });
+    if (size > max) return json(413, { error: kind === "video" ? "That video is over 50 MB. Trim it shorter and try again." : "That picture is too big." });
+    const mine = (await store.list("p/")).filter((it) => it.meta.owner === me && now - (+it.meta.at || 0) < 86400000);
+    if (!who.host && mine.length >= PER_GUEST_DAY) return json(429, { error: "That’s a lot of photos! Ask the hosts if you have more." });
+    const id = newId();
+    await store.put("p/" + id, request.body, { type, size, meta: { owner: me, nick: String(who.nick || (who.host ? "Hosts" : "")).slice(0, 40), at: String(now), kind } });
+    return json(200, { id });
+  }
+  let m = p.match(/^\/api\/photos\/([a-z0-9]+-[a-z0-9]+)(\/thumb)?$/);
+  if (!m) return json(404, { error: "not found" });
+  const id = m[1], isThumb = !!m[2];
+  const obj = await store.get("p/" + id, true);
+  if (!obj || expired(obj, pol, tz, now)) return json(404, { error: "This photo has gone." });
+  const c = await cfg();
+  if (method === "GET") {
+    if (!canSee(obj, c)) return json(403, { error: "hosts only" });
+    /* iPhones play video only from a server that answers byte ranges */
+    let range = null;
+    const rm = !isThumb && obj.size && String(request.headers.get("Range") || "").match(/^bytes=(\d*)-(\d*)$/);
+    if (rm && (rm[1] || rm[2])) {
+      let a = rm[1] ? +rm[1] : Math.max(0, obj.size - +rm[2]), z = rm[1] && rm[2] ? Math.min(+rm[2], obj.size - 1) : obj.size - 1;
+      if (a >= obj.size || a > z) return new Response(null, { status: 416, headers: Object.assign({ "Content-Range": "bytes */" + obj.size }, H) });
+      range = [a, z];
+    }
+    const o = isThumb ? await store.get("t/" + id) : await store.get("p/" + id, false, range);
+    if (!o) return json(404, { error: "not found" });
+    const hd = Object.assign({ "Content-Type": o.type || "application/octet-stream", "Cache-Control": "private, max-age=86400", "Content-Disposition": "inline", "Accept-Ranges": "bytes" }, H);
+    if (range) return new Response(o.body, { status: 206, headers: Object.assign(hd, { "Content-Range": "bytes " + range[0] + "-" + range[1] + "/" + obj.size, "Content-Length": String(range[1] - range[0] + 1) }) });
+    return new Response(o.body, { headers: Object.assign(hd, o.size ? { "Content-Length": String(o.size) } : {}) });
+  }
+  if (method === "POST" && isThumb) {
+    if (obj.meta.owner !== me) return json(403, { error: "not yours" });
+    const size = parseInt(request.headers.get("Content-Length") || "0", 10);
+    if (!size || size > THUMB_MAX) return json(413, { error: "thumb size" });
+    await store.put("t/" + id, request.body, { type: "image/jpeg", size, meta: {} });
+    return json(200, { ok: true });
+  }
+  if (method === "DELETE" && !isThumb) {
+    if (!who.host && obj.meta.owner !== me) return json(403, { error: "Only the person who added it, or the hosts, can delete it." });
+    await store.delete("p/" + id); await store.delete("t/" + id);
+    return json(200, { ok: true });
+  }
+  return json(405, { error: "method" });
+}

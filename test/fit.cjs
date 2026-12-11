@@ -113,9 +113,9 @@ const EAT = (d, hm) => new Date(d + "T" + hm + ":00+03:00");
     ["day-bbq", "1 PM: arrival and BBQ (1:30 PM)", "2026-12-12", "13:30", -1, /BBQ is on|Recital at 3/],
     ["day-gather", "Just before 3 PM (2:55 PM)", "2026-12-12", "14:55", -1, /First up/],
     ["day-late", "Host behind the clock (3:10 PM, not started)", "2026-12-12", "15:10", -1, /any moment/],
-    ["day-ahead", "Host ahead of the clock (started 2:40 PM)", "2026-12-12", "14:40", 0, /Playing now/i],
-    ["day-first", "First carol (3:02 PM)", "2026-12-12", "15:02", 0, /Playing now/i],
-    ["day-mid", "Mid programme (3:30 PM)", "2026-12-12", "15:30", 3, /Playing now/i],
+    ["day-ahead", "Host ahead of the clock (started 2:40 PM)", "2026-12-12", "14:40", 0, /Now playing/i],
+    ["day-first", "First carol (3:02 PM)", "2026-12-12", "15:02", 0, /Now playing/i],
+    ["day-mid", "Mid programme (3:30 PM)", "2026-12-12", "15:30", 3, /Now playing/i],
     ["day-sing", "Finale: carol sing-along (4:05 PM)", "2026-12-12", "16:05", N, /sing-along/],
     ["day-end", "After the end (5:30 PM)", "2026-12-12", "17:30", N + 1, /wrap|thank/i],
     ["day-midnight", "Past midnight (00:30 Sun)", "2026-12-13", "00:30", -1, /Thank you for coming/],
@@ -149,7 +149,7 @@ const EAT = (d, hm) => new Date(d + "T" + hm + ":00+03:00");
     await record("late-join", "Through the day", "Guest joining late (mid programme): welcome card", p, [[true, ""]]);
     await p.click("#wOk"); await p.waitForTimeout(300);
     const txt = await p.textContent("#nowCard");
-    await record("late-join-now", "Through the day", "Guest joining late: then Playing now", p, [[/Playing now/i.test(txt), "not on Playing now"]]);
+    await record("late-join-now", "Through the day", "Guest joining late: then Playing now", p, [[/Now playing/i.test(txt), "not on Playing now"]]);
     await p.context().close();
   }
 

@@ -22,6 +22,13 @@ new_sqlite_classes = ["Recital"]  # SQLite-backed Durable Objects work on the fr
 
 [vars]
 EVENT_TZ = "Africa/Nairobi"       # live data is wiped at midnight in this time zone
+PHOTO_DAYS = "30"                 # gallery photos are deleted after this many days; "day" = at midnight; "0" = no uploads
+PHOTO_VIEW = "guests"             # who sees the gallery at first: "guests" (everyone signed in) or "hosts"; hosts can switch it in the app
+
+# The gallery's private storage. Create it once before deploying:  npx wrangler r2 bucket create ckc-photos
+[[r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "ckc-photos"
 
 # Secrets (not in this file). Set them once from your computer:
 #   npx wrangler secret put PASSCODE   # the family passcode guests type
