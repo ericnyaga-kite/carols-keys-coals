@@ -90,6 +90,11 @@ and open the host link on each tablet once. The calls are documented at the top 
 |---|---|---|
 | Applause Meter | `CKCLive.clap(player, 1)` per sticker clap | adds to the one shared cheer total (the player number is ignored: nothing counts per player) |
 | Any station | `CKCLive.station(team)` per sticker scan | more lights on the tree, +1 for the team |
+| Zone tablets (piano, garden, coals) | `CKCLive.tags({EPC: n})` to share the sticker-roll map; `CKCLive.zone(zone, n)` per scan | the phone paired with sticker `n` (1–99) or following kid's card `n` (101–199) pops a reveal from `/zones.js`. The first visit per zone lights the tree and gives the owner's team +1 |
+
+Guests pair numbers on the Play tab (*My phone sticker*, *My kid's card*, up to 4 cards). Pairing a sticker
+that another phone had moves it. If a tablet is down, the sign's typed code (PIANO, STAR, COALS) does the same.
+Only numbers are stored, never names, and they are wiped at midnight with everything else.
 | Name That Tune | `CKCLive.ask({game:"tune", options, answer})` on *Next tune*, `CKCLive.close()` on reveal, `CKCLive.addPoints(team)` on a right sticker buzz | a 4-way guess card, then the answer and crowd points |
 | Charades | `CKCLive.ask({game:"charades", prompt:"What are they acting?", ...CKCLive.options(word, deck)})` on *Go*, `close()` on finish | a 4-way guess card |
 | Garden Carol Quest | `CKCLive.quest({found, total, lines})` on each find; `ask()` for the mystery carol at the end | stars found and lines revealed so far |

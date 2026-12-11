@@ -12,7 +12,7 @@ var store = {
 
 /* ---------- nothing kept past the day ---------- */
 function todayKey() { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
-var PERSONAL = ["ckc-cheers", "ckc-outbox", "ckc-voted", "ckc-host", "ckc-day", "ckc-install", "ckc-welcomed", "ckc-cid", "ckc-team", "ckc-claps", "ckc-name"];
+var PERSONAL = ["ckc-cheers", "ckc-outbox", "ckc-seen", "ckc-voted", "ckc-host", "ckc-day", "ckc-install", "ckc-welcomed", "ckc-cid", "ckc-team", "ckc-claps", "ckc-name"];
 (function cleanup() {
   var day = store.get("ckc-day"), t = todayKey();
   if (t > C.EVENT_DAY || (day && day !== t)) PERSONAL.forEach(store.del);
@@ -98,6 +98,7 @@ function apply(type, d) {
   if (type === "cheers") { var up = d.cheers > S.cheers; S.cheers = d.cheers; renderCheers(); if (up) myTree.twinkle(); renderLights(); }
   if (type === "requests") { S.requests = d.requests; renderWall(); }
   if (type === "messages") { S.messages = d.messages; renderNotes(); }
+  if (type === "zone") { applyGame(d); renderGames(); renderTree(); if (ME && (ME.sticker === d.n || (ME.cards || []).indexOf(d.n) >= 0)) { showReveal(d.zone, d.n, d.k); loadMeSoon(); } return; }
   if (type === "game" || type === "hang") { applyGame(d); renderGames(); renderTree(); loadMeSoon(); }
 }
 var es = null, pollT = null;
@@ -109,7 +110,7 @@ function stopPolling() { clearInterval(pollT); pollT = null; }
 function connect() {
   if (!("EventSource" in window)) { startPolling(); return; }
   es = new EventSource("/api/events");
-  ["state", "reset", "now", "cheers", "requests", "messages", "game", "hang"].forEach(function (t) {
+  ["state", "reset", "now", "cheers", "requests", "messages", "game", "hang", "zone"].forEach(function (t) {
     es.addEventListener(t, function (ev) { try { apply(t, JSON.parse(ev.data)); } catch (e) {} });
   });
   es.onopen = function () { setConn(true); stopPolling(); };
@@ -123,7 +124,7 @@ function loadMeSoon() { clearTimeout(meT); meT = setTimeout(loadMe, 250); }
 function loadMe() {
   getJSON("/api/me").then(function (m) {
     var had = ME && ME.unhung;
-    ME = m; renderMe();
+    ME = m; renderMe(); checkVisits();
     if (m.unhung > 0 && !had && current !== "tree") { $("treeDot").hidden = false; toast("You earned a bauble! Hang it on the Tree tab."); }
   }, function () { ME = null; renderMe(); });
 }
@@ -141,9 +142,76 @@ function renderMe() {
     $("myStats").textContent = ME.invites ? "You’ve brought in " + ME.invites + (ME.invites === 1 ? " phone" : " phones") + " and earned " + ME.baubles + (ME.baubles === 1 ? " bauble." : " baubles.") : (ME.baubles ? "You’ve earned " + ME.baubles + (ME.baubles === 1 ? " bauble." : " baubles.") : "");
     $("myTeam").textContent = "You’re " + ME.nick + ", playing for " + teamLabel(ME.team) + ". Tap to switch:";
   } else $("myTeam").textContent = "Join from a QR code to pick a team.";
-  renderTray(); teamChips();
+  renderTray(); teamChips(); renderZones();
 }
 $("wOk").addEventListener("click", function () { $("welcome").hidden = true; store.set("ckc-welcomed", "1"); });
+
+/* ---------- sticker zones: pair numbers, typed codes, reveals ---------- */
+var ZONE_NAME = { piano: "At the piano", garden: "In the garden", coals: "By the coals" };
+var ZONE_ICON = { piano: "🎹", garden: "🌟", coals: "🔥" };
+// reveal content lives in /zones.js (games branch); load it only if it is there, otherwise use a plain reveal
+fetch("/zones.js", { method: "HEAD", credentials: "same-origin" }).then(function (r) {
+  if (r.ok && /javascript/.test(r.headers.get("Content-Type") || "")) { var sc = document.createElement("script"); sc.src = "/zones.js"; document.body.appendChild(sc); }
+}, function () {});
+function seenSet() { try { return JSON.parse(store.get("ckc-seen") || "{}"); } catch (e) { return {}; } }
+function markSeen(key) { var s = seenSet(); s[key] = 1; store.set("ckc-seen", JSON.stringify(s)); }
+function showReveal(zone, n, k) {
+  var key = n + "|" + zone + "|" + k; markSeen(key);
+  var r = null;
+  try { if (window.CKCZones && CKCZones.reveal) r = CKCZones.reveal(zone, n, k, { now: S.now, PERF: PERF, PIECE: PIECE }); } catch (e) { r = null; }
+  if (!r) r = { icon: ZONE_ICON[zone] || "✨", title: k > 1 ? "Back again!" : "You found a zone!", body: (ZONE_NAME[zone] || "A zone") + ": your scan lit a light on the tree." };
+  $("rvIcon").textContent = r.icon || ZONE_ICON[zone] || "✨";
+  $("rvZone").textContent = (ZONE_NAME[zone] || "") + (n && n !== "me" ? " · No. " + n : "");
+  $("rvTitle").textContent = r.title || ""; $("rvBody").textContent = r.body || "";
+  $("rvSecret").hidden = !r.secret; $("rvSecret").textContent = r.secret || "";
+  $("reveal").hidden = false; $("rvOk").focus();
+  if (navigator.vibrate) try { navigator.vibrate([20, 40, 20]); } catch (e) {}
+}
+$("rvOk").addEventListener("click", function () { $("reveal").hidden = true; });
+function checkVisits() {
+  // catches scans missed while offline or polling: show the newest one not seen yet
+  if (!ME || !ME.visits) return;
+  var seen = seenSet(), latest = null;
+  Object.keys(ME.visits).forEach(function (n) {
+    ME.visits[n].forEach(function (v) { var key = n + "|" + v.zone + "|" + v.k; if (!seen[key]) { seen[key] = 1; if (!latest || v.at > latest.at) latest = { n: n === "me" ? "me" : +n, zone: v.zone, k: v.k, at: v.at }; } });
+  });
+  store.set("ckc-seen", JSON.stringify(seen));
+  if (latest && $("reveal").hidden) showReveal(latest.zone, latest.n, latest.k);
+}
+function renderZones() {
+  $("zonesCard").hidden = !ME;
+  if (!ME) return;
+  if (document.activeElement !== $("stickerN")) $("stickerN").value = ME.sticker || "";
+  var box = $("cardChips"); box.textContent = "";
+  (ME.cards || []).forEach(function (n) {
+    var b = el("button", null, "Card " + n + " ✕"); b.type = "button"; b.setAttribute("aria-label", "Stop following card " + n);
+    b.addEventListener("click", function () { zonePost("/api/me/card", { n: n, remove: true }, "Card " + n + " removed."); });
+    box.appendChild(b);
+  });
+}
+function zonePost(path, body, okMsg) {
+  return post(path, body).then(function (r) {
+    if (r.me) { ME = r.me; Object.keys(ME.visits || {}).forEach(function (n) { ME.visits[n].forEach(function (v) { markSeen(n + "|" + v.zone + "|" + v.k); }); }); renderMe(); }
+    formMsg("zoneMsg", okMsg); return r;
+  }, function (e) { formMsg("zoneMsg", isNetErr(e) ? "That didn’t send. Try again when you have signal." : e.message, true); throw e; });
+}
+$("stickerForm").addEventListener("submit", function (e) {
+  e.preventDefault(); var n = parseInt($("stickerN").value, 10);
+  if (!(n >= 1 && n <= 99)) { formMsg("zoneMsg", "Phone stickers are numbered 1 to 99.", true); return; }
+  zonePost("/api/me/sticker", { n: n }, "Sticker " + n + " is now this phone. Tap it on a tablet!").catch(function () {});
+});
+$("cardForm").addEventListener("submit", function (e) {
+  e.preventDefault(); var n = parseInt($("cardN").value, 10);
+  if (!(n >= 101 && n <= 199)) { formMsg("zoneMsg", "Kids’ cards are numbered 101 to 199.", true); return; }
+  zonePost("/api/me/card", { n: n }, "Card " + n + " added. Its surprises pop up on this phone.").then(function () { $("cardN").value = ""; }, function () {});
+});
+$("codeForm").addEventListener("submit", function (e) {
+  e.preventDefault(); var c = $("zoneCode").value.trim(); if (!c) return;
+  post("/api/me/zone", { code: c }).then(function (r) {
+    $("zoneCode").value = ""; formMsg("zoneMsg", "");
+    var n = r.n || "me"; showReveal(r.zone, n, r.k); loadMeSoon();
+  }, function (e) { formMsg("zoneMsg", isNetErr(e) ? "That didn’t send. Try again when you have signal." : e.message, true); });
+});
 
 /* ---------- Add to Home Screen, matched to the phone ---------- */
 var ua = navigator.userAgent;

@@ -151,6 +151,27 @@
       <p class="fine" id="myTeam"></p>
       <div class="chips" id="teamChips" role="group" aria-label="Choose your team"></div>
     </div>
+    <div class="card zonescard" id="zonesCard">
+      <h3>Sticker zones</h3>
+      <p class="fine">Tap your sticker or your child’s card on the tablet at the piano, in the garden or by the coals. A surprise pops up here.</p>
+      <form id="stickerForm" class="zrow" autocomplete="off">
+        <label for="stickerN">My phone sticker</label>
+        <input id="stickerN" inputmode="numeric" pattern="[0-9]*" maxlength="2" placeholder="1–99">
+        <button type="submit" class="small">Save</button>
+      </form>
+      <form id="cardForm" class="zrow" autocomplete="off">
+        <label for="cardN">My kid’s card</label>
+        <input id="cardN" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="101–199">
+        <button type="submit" class="small">Add</button>
+      </form>
+      <div class="chips" id="cardChips" role="group" aria-label="Cards on this phone"></div>
+      <form id="codeForm" class="zrow" autocomplete="off">
+        <label for="zoneCode">No tablet? Type the code on the sign</label>
+        <input id="zoneCode" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="12" placeholder="Code">
+        <button type="submit" class="small">Go</button>
+      </form>
+      <p class="formmsg" id="zoneMsg" role="status" aria-live="polite"></p>
+    </div>
     <div class="card quest" id="quest" hidden>
       <h3>Garden Carol Quest</h3>
       <p class="intro" id="questCount"></p>
@@ -229,6 +250,16 @@
   <a href="#play" data-tab="play"><span aria-hidden="true">🎲</span>Play</a>
   <a href="#more" data-tab="more"><span aria-hidden="true">💌</span>More</a>
 </nav>
+<div class="reveal" id="reveal" hidden role="dialog" aria-modal="true" aria-labelledby="rvTitle">
+  <div class="rvcard">
+    <div class="rvicon" id="rvIcon" aria-hidden="true"></div>
+    <span class="label" id="rvZone"></span>
+    <h2 id="rvTitle"></h2>
+    <p id="rvBody"></p>
+    <p class="rvsecret" id="rvSecret" hidden></p>
+    <button type="button" id="rvOk">Lovely!</button>
+  </div>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <script src="/data.js"></script>
 <script src="/tree.js"></script>

@@ -308,3 +308,19 @@ svg.cheer .bulb.on{animation-duration:.45s}
 @media (max-width:480px){.ribbon>.label{display:none}}
 .tray{position:sticky;top:calc(env(safe-area-inset-top,0px) + 3.6rem);z-index:15;box-shadow:0 4px 12px rgba(43,33,24,.12)}
 .treebox svg{max-height:56vh}
+
+/* sticker zones */
+.zonescard{padding:1rem;margin-bottom:1rem}
+.zonescard h3{font-size:1.3rem;margin-bottom:.2rem}
+.zrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.3rem .5rem;align-items:end;margin-top:.7rem}
+.zrow label{grid-column:1/-1;font-family:var(--sans);font-weight:700;font-size:.9rem;color:var(--green)}
+.zrow button{min-height:48px}
+#cardChips{margin:.5rem 0 0}
+.reveal{position:fixed;inset:0;z-index:60;background:rgba(43,33,24,.45);display:flex;align-items:center;justify-content:center;padding:1rem}
+.rvcard{width:min(26rem,100%);background:var(--card);border:3px solid var(--gold);border-radius:14px;padding:1.4rem 1.2rem;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.3);animation:rvin .4s ease-out}
+@keyframes rvin{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+.rvicon{font-size:3.2rem;line-height:1}
+.rvcard h2{font-size:1.7rem;margin:.4rem 0}
+.rvcard p{margin:.4rem 0}
+.rvsecret{font-family:var(--sans);font-weight:700;color:var(--green);background:#E3F0E6;border-radius:8px;padding:.6rem}
+.rvcard button{width:100%;margin-top:.8rem}

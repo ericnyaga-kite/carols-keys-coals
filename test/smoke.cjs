@@ -103,6 +103,40 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   await a.waitForTimeout(400);
   check((await a.$$("#pTree .starlit")).length === 1, "the star lights on phones too");
 
+
+  /* sticker zones: pair a phone sticker and a kid's card, tablet scans pop reveals on the paired phone */
+  await a.click('a[data-tab="play"]');
+  await a.fill("#stickerN", "7"); await a.click("#stickerForm button");
+  await a.waitForFunction(() => /Sticker 7/.test(document.getElementById("zoneMsg").textContent), null, { timeout: 8000 });
+  await b.click('a[data-tab="play"]');
+  await b.fill("#cardN", "150"); await b.click("#cardForm button");
+  await b.waitForSelector("#cardChips button", { timeout: 8000 });
+  check(true, "a phone pairs sticker 7 and another follows kid's card 150");
+  const z1 = await H("/api/host/zone", { zone: "piano", n: 7 });
+  check(z1.k === 1 && z1.nick === nickA, "tablet scan of sticker 7 at the piano is visit 1 for " + nickA);
+  await a.waitForSelector("#reveal:not([hidden])", { timeout: 8000 }).then(() => check(true, "the paired phone shows a reveal"), () => check(false, "the paired phone shows a reveal"));
+  check(await b.isHidden("#reveal"), "other phones show nothing");
+  await shot(a, "iphone-reveal");
+  await a.click("#rvOk");
+  const z2 = await H("/api/host/zone", { zone: "piano", n: 7 });
+  check(z2.k === 2, "a second scan at the same zone counts k = 2");
+  await a.waitForSelector("#reveal:not([hidden])", { timeout: 8000 }); await a.click("#rvOk");
+  await H("/api/host/zone", { zone: "garden", n: 150 });
+  await b.waitForSelector("#reveal:not([hidden])", { timeout: 8000 }).then(() => check(true, "a scan of card 150 pops up on the phone that follows it"), () => check(false, "card reveal"));
+  await b.click("#rvOk");
+  await b.fill("#zoneCode", "coals"); await b.click("#codeForm button");
+  await b.waitForSelector("#reveal:not([hidden])", { timeout: 8000 }).then(() => check(true, "typed code COALS works without a tablet"), () => check(false, "typed code"));
+  await b.click("#rvOk");
+  await b.fill("#zoneCode", "nope"); await b.click("#codeForm button");
+  await b.waitForFunction(() => document.getElementById("zoneMsg").classList.contains("err"), null, { timeout: 8000 });
+  check(true, "a wrong code gets a kind error");
+  await b.fill("#stickerN", "7"); await b.click("#stickerForm button");
+  await b.waitForFunction(() => /Sticker 7/.test(document.getElementById("zoneMsg").textContent), null, { timeout: 8000 });
+  const meA2 = await a.evaluate(() => fetch("/api/me").then((r) => r.json()));
+  check(meA2.sticker === null, "re-pairing sticker 7 moves it to the new phone");
+  const t1 = await H("/api/host/tags", { set: { "E2801160600002": 7, "E2801160600003": 150 } });
+  const t2 = await H("/api/host/tags", {});
+  check(t1.tags.E2801160600002 === 7 && t2.tags.E2801160600003 === 150, "tablets share one sticker-roll map");
   check(errs.length === 0, "no page errors" + (errs.length ? ": " + errs.join(" | ") : ""));
   await browser.close();
   console.log(fails ? fails + " check(s) failed" : "All checks passed");

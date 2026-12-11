@@ -10,7 +10,10 @@ export const STAGES = PLAYERS + 1; // index PLAYERS = carol sing-along
 export const SPOTS = 60;           // bauble spots on the tree (positions live in public/tree.js)
 const MAX_REQUESTS = 60;
 const MAX_MESSAGES = 400;
-const MAX_INVITE_BAUBLES = 12;     // baubles one phone can earn from bringing others in
+const MAX_INVITE_BAUBLES = 12;
+export const ZONES = ["piano", "garden", "coals"];
+const ZONE_CODES = { PIANO: "piano", STAR: "garden", COALS: "coals" }; // typed fallback when a tablet can't read a sticker
+const MAX_CARDS = 4;     // baubles one phone can earn from bringing others in
 
 export const TEAMS = [
   { emoji: "🔔", name: "Bells" }, { emoji: "🎄", name: "Trees" }, { emoji: "⛄", name: "Snowmen" }, { emoji: "🦌", name: "Reindeer" },
@@ -50,6 +53,10 @@ export function emptyState(day) {
     tree: {},                   // spot -> {nick, team, at}
     spark: { joins: 0, stations: 0, answers: 0 },
     chain: [],                  // newest first: {from, to, at}
+    stickers: {},               // phone sticker number 1..99 -> gid
+    cards: {},                  // kids' card number 101..199 -> gid of the phone that paired it
+    tags: {},                   // sticker-roll map shared by the tablets: EPC -> number
+    visits: {},                 // number (or "g:"+gid when typed without a sticker) -> [{zone, k, at}]
     star: null,                 // the lucky-draw winner who puts the star on the tree: {nick, team, at, tickets, pool}
   };
 }
@@ -78,7 +85,11 @@ export function publicState(s) {
 export function me(s, gid) {
   const g = s.guests[gid];
   if (!g) return null;
-  return { nick: g.nick, team: g.team, baubles: g.baubles, unhung: g.baubles - g.hung, invites: g.invites, by: g.by };
+  const visits = {}, keys = (g.sticker ? [g.sticker] : []).concat(g.cards || []);
+  for (const n of keys) if (s.visits[n]) visits[n] = s.visits[n];
+  if (s.visits["g:" + gid]) visits.me = s.visits["g:" + gid];
+  return { nick: g.nick, team: g.team, baubles: g.baubles, unhung: g.baubles - g.hung, invites: g.invites, by: g.by,
+    sticker: g.sticker || null, cards: g.cards || [], visits };
 }
 
 export function makeLimiter() {
@@ -115,7 +126,24 @@ function smallestTeam(s) {
  * Returns { status, body, event?: [type, data], cheer?: true, wipe?: true }.
  * ctx = { ip, host, gid, internal, allow }  (gid and internal are set by src/edge.js only)
  */
+/* A scan (or typed code) in a zone. key is a sticker/card number, or "g:"+gid. First visit per zone lights the tree and helps the owner's team. */
+function visit(s, key, zone, ownerGid) {
+  const list = s.visits[key] || (s.visits[key] = []);
+  if (list.length >= 200) list.shift();
+  const k = list.filter((v) => v.zone === zone).length + 1;
+  list.push({ zone, k, at: Date.now() });
+  const owner = ownerGid ? s.guests[ownerGid] : null;
+  if (k === 1) {
+    s.spark.stations++;
+    if (owner && owner.team < s.teams.n) s.teams.score[owner.team]++;
+  }
+  return { k, nick: owner ? owner.nick : null, team: owner ? owner.team : null };
+}
+function ownerOf(s, n) { return n >= 101 ? s.cards[n] : s.stickers[n]; }
+
 export function handle(s, method, path, body, ctx) {
+  // state saved before stickers existed
+  if (!s.stickers) { s.stickers = {}; s.cards = {}; s.tags = {}; s.visits = {}; }
   const ok = (b, extra) => Object.assign({ status: 200, body: b }, extra || {});
   const err = (status, msg) => ({ status, body: { error: msg } });
   const changed = (type, payload, b) => { s.rev++; return ok(b || { ok: true }, { event: [type, Object.assign({ rev: s.rev }, payload)] }); };
@@ -161,6 +189,48 @@ export function handle(s, method, path, body, ctx) {
     if (t < 0 || t >= s.teams.n) return err(400, "team");
     guest.team = t;
     return game({ ok: true, me: me(s, ctx.gid) });
+  }
+  if (path === "/api/me/sticker") { // "I have sticker N": re-pairing moves the number to this phone
+    if (!guest) return err(401, "join first");
+    const n = body.n | 0;
+    if (!ctx.allow(ctx.ip, 1, 120, "pair")) return err(429, "slow down");
+    if (body.remove) { if (s.stickers[guest.sticker] === ctx.gid) delete s.stickers[guest.sticker]; guest.sticker = null; return ok({ ok: true, me: me(s, ctx.gid) }); }
+    if (n < 1 || n > 99) return err(400, "Phone stickers are numbered 1 to 99");
+    const prev = s.guests[s.stickers[n]];
+    if (prev && prev !== guest) prev.sticker = null;
+    if (guest.sticker && s.stickers[guest.sticker] === ctx.gid) delete s.stickers[guest.sticker];
+    s.stickers[n] = ctx.gid; guest.sticker = n;
+    return ok({ ok: true, me: me(s, ctx.gid) });
+  }
+  if (path === "/api/me/card") { // "My kid's card N": up to 4 per phone
+    if (!guest) return err(401, "join first");
+    const n = body.n | 0;
+    if (n < 101 || n > 199) return err(400, "Kids' cards are numbered 101 to 199");
+    if (!ctx.allow(ctx.ip, 1, 120, "pair")) return err(429, "slow down");
+    const cards = guest.cards || (guest.cards = []);
+    if (body.remove) {
+      guest.cards = cards.filter((c) => c !== n);
+      if (s.cards[n] === ctx.gid) delete s.cards[n];
+      return ok({ ok: true, me: me(s, ctx.gid) });
+    }
+    if (!cards.includes(n)) {
+      if (cards.length >= MAX_CARDS) return err(409, "A phone can follow up to " + MAX_CARDS + " cards");
+      const prev = s.guests[s.cards[n]];
+      if (prev && prev !== guest) prev.cards = (prev.cards || []).filter((c) => c !== n);
+      cards.push(n); s.cards[n] = ctx.gid;
+    }
+    return ok({ ok: true, me: me(s, ctx.gid) });
+  }
+  if (path === "/api/me/zone") { // typed code when there is no tablet or the sticker won't read
+    if (!guest) return err(401, "join first");
+    const zone = ZONE_CODES[String(body.code || "").trim().toUpperCase()];
+    if (!ctx.allow(ctx.ip, 1, 60, "code")) return err(429, "Too many tries. Wait a minute.");
+    if (!zone) return err(404, "That code isn’t one of ours. Check the sign.");
+    const n = guest.sticker || null, key = n || "g:" + ctx.gid;
+    const v = visit(s, key, zone, ctx.gid);
+    s.rev++;
+    // the reveal comes back in the response; the room only hears about lights and team points
+    return ok({ ok: true, zone, n, k: v.k, me: me(s, ctx.gid) }, { event: ["game", Object.assign({ rev: s.rev }, gameState(s))] });
   }
   if (path === "/api/hang") {
     if (!guest) return err(401, "join first");
@@ -240,6 +310,24 @@ export function handle(s, method, path, body, ctx) {
       if (!g) return err(404, "No one by that nickname");
       g.baubles++;
       return game();
+    }
+    if (path === "/api/host/tags") { // tablets share one sticker-roll map: {set: {EPC: n}}
+      const set = body.set && typeof body.set === "object" ? body.set : {};
+      for (const [epc, v] of Object.entries(set)) {
+        const n = v | 0, e = String(epc).slice(0, 64);
+        if (!/^[A-Fa-f0-9:-]{4,64}$/.test(e)) continue;
+        if (n >= 1 && n <= 199) s.tags[e.toUpperCase()] = n; else delete s.tags[e.toUpperCase()];
+      }
+      if (Object.keys(s.tags).length > 2000) return err(409, "tag map full");
+      return ok({ tags: s.tags });
+    }
+    if (path === "/api/host/zone") { // a tablet in a zone read sticker or card n
+      const zone = String(body.zone || ""), n = body.n | 0;
+      if (!ZONES.includes(zone)) return err(400, "zone");
+      if (n < 1 || n > 199) return err(400, "number");
+      const v = visit(s, n, zone, ownerOf(s, n));
+      s.rev++;
+      return ok(v, { event: ["zone", Object.assign({ rev: s.rev, n, zone, k: v.k }, gameState(s))] });
     }
     if (path === "/api/host/star") { // the star lucky draw: one ticket each, plus one per bauble earned
       if (body.clear) { s.star = null; return game(); }

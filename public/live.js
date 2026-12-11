@@ -8,6 +8,12 @@
  *   CKCLive.clap(player, n)              sticker cheers; added to the ONE shared room total (player is ignored:
  *                                        nothing on the site counts cheers per player)
  *   CKCLive.station(team, n)             a sticker scanned at a station: lights the tree and gives team 0..3 a point
+ *   CKCLive.zone(zone, n)                a zone tablet read sticker/card n (zone "piano"|"garden"|"coals");
+ *                                        resolves to {k, nick, team}: k = that number's visit count in that zone.
+ *                                        The paired phone gets a "zone" event and shows its reveal.
+ *   CKCLive.tags(set)                    share the sticker-roll map {EPC: n}; resolves to {tags} (the whole map).
+ *                                        CKCLive.tags() just fetches it.
+ *   CKCLive.onZone(fn)                   fn({n, zone, k}) whenever any tablet records a zone scan
  *   CKCLive.teams({names, n, score})     push team names, count (2..4) and/or full scores
  *   CKCLive.addPoints(team, points)      +/- points for team 0..3 (e.g. a sticker buzz answered right)
  *   CKCLive.ask({game, title, prompt, options, answer})   open a question on every phone; resolves to its id
@@ -54,6 +60,10 @@
   L.onState = function (fn) { listeners.push(fn); if (state) fn(state); };
   L.clap = function (player, n) { return call("/api/host/clap", { player: player, n: n || 1 }); };
   L.station = function (team, n) { return call("/api/host/station", { team: team, n: n || 1 }); };
+  L.zone = function (zone, n) { return call("/api/host/zone", { zone: zone, n: n }); };
+  L.tags = function (set) { return call("/api/host/tags", { set: set || {} }); };
+  var zoneFns = [];
+  L.onZone = function (fn) { zoneFns.push(fn); };
   L.teams = function (t) { return call("/api/host/teams", t); };
   L.addPoints = function (team, points) { return call("/api/host/teams", { add: { team: team, points: points == null ? 1 : points } }); };
   L.ask = function (q) { return call("/api/host/moment", q).then(function (j) { return j && j.id; }); };
@@ -74,6 +84,9 @@
     var es = new EventSource("/api/events");
     ["state", "reset"].forEach(function (t) { es.addEventListener(t, function (e) { try { state = JSON.parse(e.data); emit(); } catch (x) {} }); });
     ["now", "cheers", "requests", "messages", "game", "hang"].forEach(function (t) { es.addEventListener(t, function (e) { try { merge(JSON.parse(e.data)); } catch (x) {} }); });
+    es.addEventListener("zone", function (e) {
+      try { var d = JSON.parse(e.data); merge(d); zoneFns.forEach(function (fn) { try { fn({ n: d.n, zone: d.zone, k: d.k }); } catch (x) {} }); } catch (x) {}
+    });
     es.onopen = function () { L.online = true; send(); };
     es.onerror = function () { L.online = false; };
   }

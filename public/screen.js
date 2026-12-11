@@ -152,13 +152,13 @@
     if (type === "state" || type === "reset") { S.now = d.now; S.cheers = d.cheers || 0; applyGame(d); if (type === "reset") { first = true; tree.setTree({}, true); starAt = null; } all(); return; }
     if (type === "now") { S.now = d.now; renderNow(); }
     if (type === "cheers") { var up = d.cheers > S.cheers; S.cheers = d.cheers; renderCheers(); if (up) tree.twinkle(); renderTree(); }
-    if (type === "game" || type === "hang") { applyGame(d); renderTree(); renderBoards(); renderMoment(); checkStar(); }
+    if (type === "game" || type === "hang" || type === "zone") { applyGame(d); renderTree(); renderBoards(); renderMoment(); checkStar(); }
   }
   var es = null, poll = null;
   function connect() {
     if (!window.EventSource) return startPoll();
     es = new EventSource("/api/events");
-    ["state", "reset", "now", "cheers", "game", "hang"].forEach(function (t) { es.addEventListener(t, function (e) { try { apply(t, JSON.parse(e.data)); } catch (x) {} }); });
+    ["state", "reset", "now", "cheers", "game", "hang", "zone"].forEach(function (t) { es.addEventListener(t, function (e) { try { apply(t, JSON.parse(e.data)); } catch (x) {} }); });
     es.onopen = function () { $("tvConn").hidden = true; stopPoll(); };
     es.onerror = function () { $("tvConn").hidden = false; startPoll(); };
   }
