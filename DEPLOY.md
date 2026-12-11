@@ -1,6 +1,6 @@
 # Deploy Carols, Keys & Coals (for the Claude Code chat on Eric's computer)
 
-**Release to deploy: READY TO DEPLOY.** Branch `claude/release-12dec` at `5af81e1` (cache `ckc-v21`): in-app camera with festive colour filters and Christmas frames, a private photo gallery, about 35 buttons and tabs renamed in plain words, "Now playing: Name · 1 of 7" in the top bar at every width, and the bottom bar tidied; plus everything in ckc-v20 (`569c3fb`). **New this time: create the photo bucket before deploying (step 4a).** Pass/fail with screenshots and the label list: https://claude.ai/artifact/96Vi8cuSkZmTqCm4raTWrD . All suites pass on `wrangler dev` and `server.js`, 11 Dec. Secrets PASSCODE and HOST_KEY are already live on the Worker; `npx wrangler deploy` keeps them, so do not re-enter them or add them to `[vars]`.
+**Release to deploy: READY TO DEPLOY.** Branch `claude/release-12dec` at `dcb186f` (cache `ckc-v22`): camera hotfix on top of ckc-v21. "Take a photo" and "Record a video" now open the camera on Android (one kind per button; the old combined button opened the gallery), and the nickname chip in the top bar is shown in full on phones. If ckc-v21 is not live yet, do step 4a (create the `ckc-photos` bucket) first; if it is, just `npx wrangler deploy`. Checks: photos (with the new camera checks), fit, smoke and workability pass on `wrangler dev` and `server.js`; frames 87/87 on `server.js`. Secrets are already live; do not re-enter them.
 
 Run from an up-to-date `main`. Hosting: Cloudflare Workers at an unlisted workers.dev address (agreed with Eric).
 Deploy main to Cloudflare Workers from this computer. Check with Eric before each step that changes anything.
@@ -112,6 +112,13 @@ Each game page was driven with a pretend JasTap UHF reader (the same `window.Jas
 - No reader: every game has big on-screen buttons, and zones have a number pad.
 - No Wi-Fi: the games keep working on the tablet; cheers and quest progress send when it is back; zone surprises show on the tablet.
 - A tablet shows the passcode screen: sign in again with the passcode and Host sign in.
+
+## Camera hotfix (ckc-v22)
+- Seen on Android Chrome: both photo buttons opened the gallery. Android opens the camera only when a file input accepts a single kind, so the combined `image/*,video/*` button is now **Take a photo** (`image/*`, `capture`) and **Record a video** (`video/*`, `capture`). **Add from my phone** stays as it was.
+- iPhone: both buttons offer the camera as before.
+- The tablet games app (JasTap bridge WebView) has no file chooser support (no `onShowFileChooser` in `MainActivity`), so file buttons do nothing there; the photo page is for guests' own phones, not the tablets.
+- Top bar: the nickname chip is never cut at 320 to 412 px ("Glittery Snowflake 42" checked); the programme line wraps to two lines when it must. The segment strip and the update pill follow the bar's height.
+- Needs a real Android phone: tap each button once to confirm the camera opens.
 
 ## Camera and photo gallery (ckc-v21)
 Screenshots, the full label list and pass/fail: https://claude.ai/artifact/96Vi8cuSkZmTqCm4raTWrD
