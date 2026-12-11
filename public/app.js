@@ -55,26 +55,54 @@ function flushOutbox() {
 setInterval(function () { if (live) flushOutbox(); }, 15000);
 
 /* ---------- views: one screen at a time, tabs at the bottom ---------- */
-var VIEWS = ["now", "tree", "sing", "play", "more"];
-var ANCHOR = { requests: "play", notes: "more", photos: "more", thanks: "more", programme: "now" };
-var current = "now";
-function show(name, anchor) {
-  if (VIEWS.indexOf(name) < 0) name = "now";
-  current = name;
+var VIEWS = ["now", "tree", "sing", "play", "more", "host"];
+/* anchors: which tab, and which segment of that tab, holds each one */
+var ANCHOR = { requests: ["play", "req"], notes: ["more", "notes"], photos: ["more", "photos"], thanks: ["more", "thanks"], programme: ["now", "prog"], keepTree: ["tree", "pic"], keepsakes: ["more", "keep"] };
+var current = "now", segOf = {};
+function segIsEmpty(view, seg) {
+  var els = document.querySelectorAll('#view-' + view + ' [data-in="' + seg + '"]');
+  for (var i = 0; i < els.length; i++) if (!els[i].hidden) return false;
+  return true;
+}
+/* one job per screen: a tab with several jobs shows one segment at a time */
+function showSeg(view, seg) {
+  var nav = document.querySelector('.segs[data-for="' + view + '"]');
+  if (!nav) return;
+  var btns = [].slice.call(nav.querySelectorAll("button[data-seg]"));
+  btns.forEach(function (b) { b.hidden = segIsEmpty(view, b.dataset.seg) && b !== btns[0]; });
+  var ok = btns.filter(function (b) { return !b.hidden && b.dataset.seg === seg; })[0];
+  seg = ok ? seg : btns[0].dataset.seg;
+  segOf[view] = seg;
+  btns.forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.seg === seg ? "true" : "false"); });
+  [].forEach.call(document.querySelectorAll("#view-" + view + " [data-in]"), function (e) { e.classList.toggle("segoff", e.dataset.in !== seg); });
+}
+[].forEach.call(document.querySelectorAll(".segs"), function (nav) {
+  nav.addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-seg]"); if (!b) return;
+    showSeg(nav.dataset.for, b.dataset.seg); window.scrollTo(0, 0);
+    if (nav.dataset.for === "tree" && b.dataset.seg === "spark") refreshQr();
+  });
+});
+function refreshSegs() { if (segOf[current]) showSeg(current, segOf[current]); }
+function show(name, anchor, seg) {
+  if (VIEWS.indexOf(name) < 0 || (name === "host" && !isHost())) name = "now";
+  current = name; document.body.dataset.view = name;
+  [].forEach.call(document.querySelectorAll("details.tile[open]"), function (d) { d.open = false; });
   VIEWS.forEach(function (v) { $("view-" + v).hidden = v !== name; });
+  showSeg(name, seg || segOf[name] || "");
   [].forEach.call(document.querySelectorAll("#tabs a"), function (a) {
     var on = a.dataset.tab === name, was = a.classList.contains("on");
     a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     if (on && !was) { a.classList.remove("sel"); void a.offsetWidth; a.classList.add("sel"); clearTimeout(a.selT); a.selT = setTimeout(function () { a.classList.remove("sel"); }, 1200); }
   });
-  if (anchor && $(anchor)) $(anchor).scrollIntoView({ block: "start" }); else window.scrollTo(0, 0);
+  if (anchor && $(anchor) && !/^(notes|requests|photos|thanks|programme)$/.test(anchor)) $(anchor).scrollIntoView({ block: "start" }); else window.scrollTo(0, 0);
   if (name === "tree") { $("treeDot").hidden = true; refreshQr(); }
 }
 function route() {
   var h = location.hash.replace(/^#/, "");
   if (/^host=|code=/.test(h)) return;
   if (h === "welcome") { showWelcome = true; history.replaceState(null, "", "#now"); h = "now"; }
-  if (ANCHOR[h]) show(ANCHOR[h], h); else if (h.indexOf("carol-") === 0) { show("sing"); openCarol(h.slice(6)); } else show(h || "now");
+  if (ANCHOR[h]) show(ANCHOR[h][0], h, ANCHOR[h][1]); else if (h.indexOf("carol-") === 0) { show("sing"); openCarol(h.slice(6)); } else show(h || "now");
 }
 window.addEventListener("hashchange", route);
 
@@ -195,7 +223,7 @@ function renderMe() {
     $("welcome").hidden = false; $("wNick").textContent = ME.nick; $("wTeam").textContent = teamLabel(ME.team);
     $("wBy").textContent = ME.by && ME.by !== "the TV" ? ME.by + " passed the spark to you. Pass it on from the Tree tab!" : "Pass the spark on from the Tree tab: each phone that joins through you earns you a bauble.";
   }
-  $("passon").hidden = !ME;
+  $("passon").hidden = !ME; if (typeof refreshSegs === "function") refreshSegs();
   if (ME) {
     $("myStats").textContent = ME.invites ? "You’ve brought in " + ME.invites + (ME.invites === 1 ? " phone" : " phones") + " and earned " + ME.baubles + (ME.baubles === 1 ? " bauble." : " baubles.") : (ME.baubles ? "You’ve earned " + ME.baubles + (ME.baubles === 1 ? " bauble." : " baubles.") : "");
     $("myTeam").textContent = "You’re " + ME.nick + ", playing for " + teamLabel(ME.team) + ". Tap to switch:";
@@ -374,8 +402,9 @@ function renderNow() {
     $("ncLabel").textContent = st.label; nc.textContent = st.name; $("ncNext").textContent = st.next;
     if (st.kind === "soon") pieceList(ul, PERF[0]); else ul.textContent = "";
     if (st.kind === "sing") { var a = el("a", "btn", "Open the words"); a.href = "#sing"; $("ncNext").appendChild(a); }
-    if (st.kind === "end") { var r = el("p", "row"); var t1 = el("a", "btn", "Save our tree"); t1.href = "#tree"; var t2 = el("a", "btn alt", "Notes keepsakes"); t2.href = "#more"; r.appendChild(t1); r.appendChild(t2); $("ncNext").appendChild(r); }
+    if (st.kind === "end") { var r = el("p", "row"); var t1 = el("a", "btn", "Save our tree"); t1.href = "#keepTree"; var t2 = el("a", "btn alt", "Notes keepsakes"); t2.href = "#keepsakes"; r.appendChild(t1); r.appendChild(t2); $("ncNext").appendChild(r); }
   }
+  $("hsLabel").textContent = $("ncLabel").textContent; $("hsNow").textContent = nc.textContent; $("hsNext").textContent = st.kind === "play" ? $("ncNext").textContent : st.next || "";
   $("prev").disabled = idx < 0; $("next").disabled = idx > N;
   $("next").textContent = idx < 0 ? "Start recital" : idx === N - 1 ? "To the sing-along" : idx === N ? "Finish: thank you" : idx > N ? "Finished" : "Next player";
   renderPick();
@@ -545,7 +574,7 @@ function teamChips() {
   })(i);
 }
 function renderQuest() {
-  var q = S.quest; $("quest").hidden = !q;
+  var q = S.quest; $("quest").hidden = !q; refreshSegs();
   if (!q) return;
   $("questCount").textContent = q.found + " of " + q.total + " stars found in the garden" + (q.found >= q.total ? ". Every star found!" : ".");
   $("questStars").textContent = Array(q.found + 1).join("★") + Array(Math.max(0, q.total - q.found) + 1).join("☆");
@@ -599,7 +628,7 @@ if (hm) {
     function (e) { if (isNetErr(e)) { store.set("ckc-host", k); showHost(); } else { hostKey = ""; toast("That host link didn’t work."); } });
 }
 function isHost() { return !!hostKey && !!store.get("ckc-host"); }
-function showHost() { $("host").hidden = !isHost(); $("hostSign").hidden = isHost(); $("hostOn").hidden = !isHost(); if (isHost()) { loadDoor(); loadHostNotes(); } else if (!S.notes.open) S.messages = []; renderWall(); renderNotes(); renderHostGames(); renderHostNotes(); }
+function showHost() { $("host").hidden = !isHost(); document.querySelector('#tabs a[data-tab="host"]').hidden = !isHost(); document.body.classList.toggle("ishost", isHost()); if (!isHost() && current === "host") show("now"); $("hostSign").hidden = isHost(); $("hostOn").hidden = !isHost(); if (isHost()) { loadDoor(); loadHostNotes(); } else if (!S.notes.open) S.messages = []; renderWall(); renderNotes(); renderHostGames(); renderHostNotes(); }
 function hostAct(path, body) { return post(path, body, true).catch(function (e) { toast(e.status === 403 ? "Host key not accepted." : "Couldn’t reach the server."); }); }
 var nowBusyUntil = 0;
 function setNow(v) {
@@ -646,7 +675,7 @@ $("hostSignForm").addEventListener("submit", function (e) {
   var before = hostKey; hostKey = k; formMsg("hsMsg", "Checking…");
   post("/api/host/check", {}, true).then(function () {
     store.set("ckc-host", k); $("hsKey").value = ""; $("hostSign").open = false; formMsg("hsMsg", "");
-    showHost(); toast("Host mode is on for this phone. The host controls are on the Now tab.");
+    showHost(); toast("Host mode is on for this phone. The host controls are on the Host tab.");
   }, function (err) {
     hostKey = before;
     formMsg("hsMsg", err.status === 429 ? "Too many tries. Wait a minute and try again." : err.status === 403 ? "That host key didn’t work." : "Couldn’t reach the server. Try again.", true);
@@ -928,7 +957,7 @@ $("bow").addEventListener("click", function () {
 });
 
 /* ---------- start ---------- */
-function renderAll() { renderNow(); renderCheers(); renderWall(); renderNotes(); renderGames(); renderTree(); }
+function renderAll() { renderNow(); renderCheers(); renderWall(); renderNotes(); renderGames(); renderTree(); refreshSegs(); }
 route(); renderAll(); showHost(); renderInstall(); loadMe();
 if (location.protocol === "file:") setConn(false); else connect();
 /* ---------- host announcement: a small card under the ribbon, dismissable, shown to late joiners while current ---------- */
@@ -1005,6 +1034,29 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
     }).catch(function () {});
   });
 }
+/* ---------- host tiles open as bottom sheets; Close or a tap on the shade shuts them ---------- */
+[].forEach.call(document.querySelectorAll("details.tile"), function (d) {
+  d.querySelector(".sheetx").addEventListener("click", function () { d.open = false; });
+  d.addEventListener("click", function (e) { if (e.target === d) d.open = false; });
+});
+document.addEventListener("keydown", function (e) { if (e.key === "Escape") [].forEach.call(document.querySelectorAll("details.tile[open]"), function (d) { d.open = false; }); });
+/* the segment strip sticks just under the ribbon */
+function setRibH() { var r = $("ribbon"); if (r) document.documentElement.style.setProperty("--ribh", r.offsetHeight + "px"); }
+setRibH(); window.addEventListener("resize", setRibH);
+/* go to whatever holds an element: its tab, its segment, and its host sheet (used by links and by the tests) */
+function revealEl(e) {
+  if (!e || !e.closest) return false;
+  var v = e.closest(".view"); if (!v) return false;
+  var seg = e.closest("[data-in]"), name = v.dataset.view;
+  if (name === "host" && !isHost()) return false;
+  if (current !== name || (seg && segOf[name] !== seg.dataset.in)) show(name, null, seg ? seg.dataset.in : segOf[name]);
+  var tile = e.closest("details.tile");
+  [].forEach.call(document.querySelectorAll("details.tile[open]"), function (d) { if (d !== tile) d.open = false; });
+  if (tile && !tile.open) tile.open = true;
+  for (var d = e.parentElement; d && d !== v; d = d.parentElement) if (d.tagName === "DETAILS" && !d.classList.contains("tile") && !d.open && e !== d && !(e.tagName === "SUMMARY" && e.parentElement === d)) d.open = true;
+  return true;
+}
+window.ckcReveal = function (sel) { try { return revealEl(document.querySelector(sel)); } catch (x) { return false; } };
 })();
 
 /* ---------- forms on phones: while the keyboard is open the tab bar steps aside and the field stays in view ---------- */
@@ -1024,3 +1076,4 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
   // Enter / Done submits; then the keyboard closes so the confirmation and the tab bar are in view
   document.addEventListener("submit", function () { setTimeout(function () { var a = document.activeElement; if (typeable(a)) a.blur(); }, 0); }, true);
 })();
+

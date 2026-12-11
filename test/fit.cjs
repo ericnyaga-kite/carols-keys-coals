@@ -12,6 +12,7 @@ const EAT = (d, hm) => new Date(d + "T" + hm + ":00+03:00");
 
 (async () => {
   const browser = await chromium.launch();
+  { const _p = await browser.newPage(); require("./reveal.cjs").install(_p); await _p.close(); }
   const errs = [];
   const tv = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
   await tv.goto(BASE + "/screen.html#code=" + encodeURIComponent(CODE) + "&host=" + KEY);
@@ -162,7 +163,7 @@ const EAT = (d, hm) => new Date(d + "T" + hm + ":00+03:00");
     fs.writeFileSync(SW, orig.replace(/VERSION = "([^"]+)"/, 'VERSION = "$1-fit"'));
     try {
       await p.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r.update()));
-      await p.waitForSelector(".updpill.in", { timeout: 15000 });
+      await p.waitForFunction(() => { if (document.querySelector(".updpill.in")) return true; navigator.serviceWorker.getRegistration().then((r) => r.update()).catch(() => {}); return false; }, null, { timeout: 30000, polling: 3000 }); // wrangler reloads after the edit, so ask again
       await p.waitForTimeout(700);
       const o = await p.evaluate(() => { const a = document.getElementById("notice").getBoundingClientRect(), b = document.querySelector(".updpill").getBoundingClientRect(); const t = document.getElementById("tabs").getBoundingClientRect(); return { overlap: !(a.bottom <= b.top || b.bottom <= a.top || a.right <= b.left || b.right <= a.left), pillAboveTabs: b.bottom <= t.top + 1 }; });
       await record("notice-pill", "Edge cases", "Announcement and Update ready pill at the same time (360)", p, [[!o.overlap, "they overlap"], [o.pillAboveTabs, "pill hidden by tab bar"]]);

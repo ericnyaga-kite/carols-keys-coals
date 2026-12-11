@@ -8,6 +8,7 @@ let fails = 0;
 const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (!ok) fails++; };
 (async () => {
   const browser = await chromium.launch();
+  { const _p = await browser.newPage(); require("./reveal.cjs").install(_p); await _p.close(); }
   const errs = [];
   const watch = (p, tag) => {
     p.on("pageerror", (e) => errs.push(tag + ": " + e.message));

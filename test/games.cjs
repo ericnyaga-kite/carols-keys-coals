@@ -21,6 +21,7 @@ const FAKE_BRIDGE = () => {
 
 (async () => {
   const browser = await chromium.launch();
+  { const _p = await browser.newPage(); require("./reveal.cjs").install(_p); await _p.close(); }
   const errs = [];
   const watch = (p, tag) => { p.on("pageerror", (e) => errs.push(tag + ": " + e.message)); p.on("console", (m) => { if (m.type() === "error" && !/40[13]|429|ERR_INTERNET_DISCONNECTED|ERR_NETWORK|Failed to fetch|ERR_INCOMPLETE_CHUNKED|EventSource/.test(m.text())) errs.push(tag + ": " + m.text()); }); };
   const shot = (p, n) => SHOTS ? p.screenshot({ path: SHOTS + "/" + n + ".png" }) : null;

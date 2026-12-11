@@ -17,6 +17,7 @@ const IPHONE = devices["iPhone 13"]; // 390px
 
 (async () => {
   const browser = await chromium.launch();
+  { const _p = await browser.newPage(); require("./reveal.cjs").install(_p); await _p.close(); }
   const errs = [];
   const watch = (p, tag) => {
     p.on("pageerror", (e) => errs.push(tag + ": " + e.message));
@@ -25,7 +26,7 @@ const IPHONE = devices["iPhone 13"]; // 390px
   const page = async (opts, tag) => { const ctx = await browser.newContext(opts); const p = await ctx.newPage(); watch(p, tag); p.ctx = ctx; return p; };
   const shot = (p, name) => SHOTS ? p.screenshot({ path: SHOTS + "/wk-" + name + ".png" }) : null;
   const tab = async (p, t) => { await p.click('a[data-tab="' + t + '"]'); await p.waitForTimeout(250); };
-  const fold = async (p, summaryText) => { const d = p.locator("#host details.hostmore", { has: p.locator(":scope > summary", { hasText: summaryText }) }).first(); if ((await d.getAttribute("open")) === null) await d.locator(":scope > summary").click(); };
+  const fold = async (p, summaryText) => { await p.evaluate((t) => { const d = [].find.call(document.querySelectorAll("#host details.tile"), (x) => x.querySelector(":scope > summary").textContent.indexOf(t) >= 0); if (window.ckcReveal) window.ckcReveal(d ? "#host .tiles" : "#annText"); if (d) { document.querySelectorAll("details.tile[open]").forEach((o) => { if (o !== d) o.open = false; }); d.open = true; } }, summaryText); await p.waitForTimeout(200); };
   const state = (p) => p.evaluate(() => fetch("/api/state").then((r) => r.json()));
 
   /* ---------- TV ---------- */
@@ -193,7 +194,8 @@ const IPHONE = devices["iPhone 13"]; // 390px
 
   act("Tree picture");
   await tab(A, "tree");
-  check(await A.isVisible("#treeSave"), "Save our tree is on the Tree tab");
+  await A.click(".view[data-view=tree] .segs button[data-seg=pic]");
+  check(await A.isVisible("#treeSave"), "Save our tree is under Picture on the Tree tab");
 
   act("Take a bow");
   await tab(A, "more"); await A.click("#bow");

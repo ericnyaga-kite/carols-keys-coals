@@ -1,6 +1,6 @@
 # Deploy Carols, Keys & Coals (for the Claude Code chat on Eric's computer)
 
-**Release to deploy: READY TO DEPLOY.** Branch `claude/release-12dec` at `1b45994` (cache `ckc-v18`): tablet games reopen with no Wi-Fi, plus everything in `b44d1f7` (sealed notes, family cards and stickers, simpler forms, shape-of-the-day screens, fit fixes, host sign in, announcement, Update ready pill). All suites pass on `wrangler dev` and `server.js`, 11 Dec: smoke, workability, fit and games (`test/games.cjs`). Secrets PASSCODE and HOST_KEY are already live on the Worker; `npx wrangler deploy` keeps them, so do not re-enter them or add them to `[vars]`.
+**Release to deploy: READY TO DEPLOY.** Branch `claude/release-12dec` at `SHA_HERE` (cache `ckc-v19`): tab redesign (one job per screen, a Host tab that only shows in host mode), plus everything in `1b45994` (tablet games offline, sealed notes, family cards and stickers, simpler forms, host sign in, announcement, Update ready pill). All suites pass on `wrangler dev` and `server.js`, 11 Dec: smoke, workability, fit and games. Secrets PASSCODE and HOST_KEY are already live on the Worker; `npx wrangler deploy` keeps them, so do not re-enter them or add them to `[vars]`.
 
 Run from an up-to-date `main`. Hosting: Cloudflare Workers at an unlisted workers.dev address (agreed with Eric).
 Deploy main to Cloudflare Workers from this computer. Check with Eric before each step that changes anything.
@@ -111,6 +111,9 @@ Each game page was driven with a pretend JasTap UHF reader (the same `window.Jas
 - No reader: every game has big on-screen buttons, and zones have a number pad.
 - No Wi-Fi: the games keep working on the tablet; cheers and quest progress send when it is back; zone surprises show on the tablet.
 - A tablet shows the passcode screen: sign in again with the passcode and Host sign in.
+
+## Tab redesign (from ckc-v19)
+Guest tabs keep their names (Now, Tree, Sing, Play, More). A tab with more than one job has a strip of buttons at the top that stays put: Now (Now, Players, The day), Tree (Tree, Pass it on, Leaders, Picture), Play (Sticker zones, Requests, My team), More (Notes, Keepsakes, Photos, Thanks). Sing is one list. Explanations are folded under "How it works" style links. In host mode a sixth tab, Host, holds the run of show (Back, Next player) and the announcement on one screen; Door, Name That Tune, Team points, Star draw, Notes to players and Wipe are tiles that open as a sheet from the bottom. Before/after screenshots with scroll heights per tab and role: https://claude.ai/artifact/RN5C9QG9UL3k4J9TK9uD1R
 
 ## Carols Games tablet app
 **Not built: blocked (11 Dec).** The cloud session can read and write the private pi-murmuration repo (branch `claude/bridge-battery-1.8` at `6866871` cloned fine), but its network policy refuses `dl.google.com`, which serves the Android SDK and Google's Maven repository. Without it, no APK can be built here, so nothing was pushed to pi-murmuration.
