@@ -684,3 +684,6 @@ body.phopen{overflow:hidden}
 .phtick input[type=checkbox],.hpview input[type=radio]{flex:none;width:1.4rem;height:1.4rem;min-height:0;padding:0;margin:0;accent-color:var(--green)}
 .hpview label{justify-content:flex-start;text-align:left}
 .hpview legend{font-family:var(--sans);font-weight:700;font-size:.95rem;padding:0 .3rem}
+/* narrow phones: the programme line wins the space; the nickname chip gives way */
+@media (max-width:480px){.ribbon strong{flex:1 1 auto;font-size:.95rem}.ribbon .me{flex:0 1 auto;max-width:30%}}
+@media (max-width:340px){.ribbon .me{max-width:24%;padding-inline:.45rem}}
