@@ -116,15 +116,8 @@ Each game page was driven with a pretend JasTap UHF reader (the same `window.Jas
 Guest tabs keep their names (Now, Tree, Sing, Play, More). A tab with more than one job has a strip of buttons at the top that stays put: Now (Now, Players, The day), Tree (Tree, Pass it on, Leaders, Picture), Play (Sticker zones, Requests, My team), More (Notes, Keepsakes, Photos, Thanks). Sing is one list. Explanations are folded under "How it works" style links. In host mode a sixth tab, Host, holds the run of show (Back, Next player) and the announcement on one screen; Door, Name That Tune, Team points, Star draw, Notes to players and Wipe are tiles that open as a sheet from the bottom. Before/after screenshots with scroll heights per tab and role: https://claude.ai/artifact/RN5C9QG9UL3k4J9TK9uD1R
 
 ## Carols Games tablet app
-**Not built yet: code ready, waiting for Eric's yes (11 Dec).** `dl.google.com` is still refused in the cloud, so the APK will be built on GitHub Actions instead. The app and the workflow are prepared in the cloud session but not committed or pushed, because pi-murmuration's rules (android-uhf-bridge/INSTALL_FLOW.md, rule 4) need Eric's own approval in the cloud thread before anything is committed or pushed there. Eric has a yes/no card in that thread.
+**Handed to the Pi chat (11 Dec).** The owner is having the Pi chat build the Carols Games tablet app. The cloud session has stood down: nothing was committed or pushed to pi-murmuration, and its yes/no card is withdrawn.
 
-Once Eric says yes, the cloud session pushes and fills in:
-- Repo and branch: `ericnyaga-kite/pi-murmuration`, branch `claude/carols-games-app` (from `claude/bridge-battery-1.8` at `6866871`), never main, no PR.
-- Workflow: `.github/workflows/carols-games-apk.yml`, runs on push to that branch.
-- Run id: (after push)
-- Artifact name: `carols-games-debug-apk` (holds `carols-games-debug.apk` and its SHA-256).
-- Fetch on the desktop: `gh run download <run id> -R ericnyaga-kite/pi-murmuration -n carols-games-debug-apk`, then `adb install -r -t -d carols-games-debug.apk`.
-
-What the app is: a copy of `android-uhf-bridge` 1.9 in `android-carols-games/`, applicationId `com.jastap.carols`, label "Carols Games", version 1.0, so it installs beside the JasTap bridge (which is unchanged, start page still home.html). Start page `https://carols.kiteholdings.biz/games/index.html#host-sign-in`: the passcode page opens with Host sign in, and signing in returns to the games. UHF bridge (`JasTapUHF`), NFC and DOM storage kept. No bundled pages, no self-update, bad certificates refused. No passcode, host key or keystore in the app or the repo; the APK is debug-signed by the Actions runner.
+The cloud session's draft (a copy of `android-uhf-bridge` 1.9 as `android-carols-games/` with applicationId `com.jastap.carols`, label "Carols Games", start page `https://carols.kiteholdings.biz/games/index.html#host-sign-in`, no self-update, bad certificates refused, plus a GitHub Actions debug-APK workflow) is in the project files as `carols-games-app/carols-games-app-draft.tgz`, if the Pi chat wants to reuse any of it.
 
 Meanwhile the existing JasTap bridge app works: `adb shell am start -S -n com.jastap.uhfbridge/.MainActivity --es pwa_url "https://carols.kiteholdings.biz/games/index.html"` (needs USB/adb once).
