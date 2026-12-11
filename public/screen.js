@@ -75,6 +75,25 @@
 
   /* ---------- boards ---------- */
   var lastTop = {};
+  /* Late in the day the panels fill up: keep the top of each list that fits and say how many more,
+     so nothing is ever cut off at the bottom of the TV. */
+  function fitSide() {
+    var side = document.querySelector(".side"), lb = $("tvLeaders"), ch = $("tvChain"), chp = ch.parentNode;
+    if (!side.clientHeight) return; // not on screen (another TV view is up): fit when it comes back
+    [].forEach.call(document.querySelectorAll(".side li.more"), function (m) { m.remove(); });
+    var cut = 0;
+    chp.hidden = false; // the chain panel is sized by its lines: drop the oldest lines while the side overflows
+    var over = function () { return side.scrollHeight > side.clientHeight + 1; };
+    while (over() && ch.children.length > 1) ch.lastElementChild.remove(); // keep at least the newest line
+    while (over() && lb.children.length > 2) { var mm = lb.querySelector("li.more"); lb.children[lb.children.length - (mm ? 2 : 1)].remove(); cut++; if (!mm) { mm = el("li", "more"); lb.appendChild(mm); } mm.textContent = "+ " + cut + " more spreading the spark"; }
+    if (over()) chp.hidden = true; // still no room: the spark lines wait for a quieter moment
+  }
+  // lists are trimmed against the laid-out height, so fit again once fonts and the tree have settled
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { renderBoards(); });
+  window.addEventListener("load", function () { setTimeout(renderBoards, 300); });
+  var sideH = 0;
+  if (window.ResizeObserver) new ResizeObserver(function () { var h = document.querySelector(".side").clientHeight; if (h && h !== sideH) { sideH = h; renderBoards(); } }).observe(document.querySelector(".side"));
+  else window.addEventListener("resize", function () { renderBoards(); });
   function renderBoards() {
     var t = S.teams, ul = $("tvTeams"); ul.textContent = "";
     if (t) {
@@ -82,7 +101,7 @@
       order.sort(function (a, b) { return t.score[b] - t.score[a] || a - b; });
       order.forEach(function (i) {
         var li = el("li"), sw = el("span", "sw"); sw.style.background = CKCTree.TEAM[i];
-        li.appendChild(sw); var nm = el("span", "nm"); nm.appendChild(ico("team", 22, i)); nm.appendChild(document.createTextNode(" " + t.names[i])); li.appendChild(nm); li.appendChild(el("span", "pts", String(t.score[i]))); ul.appendChild(li);
+        li.appendChild(sw); var nm = el("span", "nm"); nm.appendChild(ico("team", 22, i)); nm.appendChild(el("span", "tn", t.names[i])); li.appendChild(nm); li.appendChild(el("span", "pts", String(t.score[i]))); ul.appendChild(li);
       });
     }
     var lb = $("tvLeaders"), seen = {}; lb.textContent = "";
@@ -105,6 +124,7 @@
     if (!lines.length) ch.appendChild(el("li", null, "When someone joins from a friend’s phone, the spark shows here."));
     $("tvGuests").textContent = S.guests ? S.guests + (S.guests === 1 ? " phone has joined" : " phones have joined") : "Waiting for the first phone";
     renderCheers();
+    fitSide();
   }
   function renderCheers() { var b = $("tvCheers"); b.textContent = ""; if (!S.cheers) return; b.appendChild(ico("cheer", 24)); b.appendChild(document.createTextNode(S.cheers.toLocaleString() + " cheers")); }
 

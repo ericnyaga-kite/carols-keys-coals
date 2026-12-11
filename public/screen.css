@@ -25,7 +25,7 @@ body::after{content:"";position:fixed;inset:1.6vh 1.9vw;border:.2vh solid var(--
 .now b.long{font-size:3.2vh;-webkit-line-clamp:3;line-clamp:3}
 .now .next{font-family:var(--sans);font-size:2.6vh;font-weight:700;color:var(--green);margin-top:.4vh}
 .title{text-align:right;white-space:nowrap;display:flex;flex-direction:column;align-items:flex-end}
-.title b{font-size:3.9vh;line-height:1.1;letter-spacing:.05em;text-transform:uppercase;color:var(--red);text-shadow:.28vh .28vh 0 var(--gold-soft)}
+.title b{font-size:3.9vh;line-height:1.1;letter-spacing:.05em;text-transform:uppercase;color:var(--red)}
 .title span{font-size:2.3vh;font-style:italic;color:var(--gold-text);margin-top:.5vh}
 .title em{font-size:3vh;font-weight:700;font-style:normal;color:var(--green);margin-top:.4vh}
 
@@ -65,7 +65,7 @@ body::after{content:"";position:fixed;inset:1.6vh 1.9vw;border:.2vh solid var(--
 .leaders li.fresh{animation:fresh 1.2s ease-out}
 @keyframes fresh{0%{background:#FFE9A8}100%{background:#fff}}
 .empty{margin:0;font-family:var(--sans);font-size:2.2vh;color:var(--muted);font-style:italic}
-.chain{flex:1;min-height:0;overflow:hidden;background:transparent;border-style:dashed}
+.chain{flex:none;min-height:0;overflow:hidden;background:transparent;border-style:dashed}
 .chain ul{list-style:none;margin:0;padding:0;display:grid;gap:.6vh}
 .chain li{font-family:var(--sans);font-size:2.2vh;color:var(--muted)}
 .chain li b{color:var(--green)}
@@ -166,3 +166,14 @@ body:not(.awake) .foot button{opacity:.12}
   .tvhostform button,.tvhostform .showkey{font-size:1rem;min-height:48px;padding:.4rem .9rem}
   .tvhostform .tvhmsg{font-size:.95rem}
 }
+/* late-day lists (ckc-v33): long team names stay on one line, extra spreaders become "+ n more" */
+.teams li .nm{min-width:0;overflow:hidden}
+.teams li .tn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.leaders li.more{counter-increment:none;background:transparent;border-style:dashed;font-family:var(--sans);font-weight:600;color:var(--muted);justify-content:center}
+.leaders li.more::before{content:none}
+.teams{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.teams li{min-width:0}
+.chain:empty,.chain ul:empty{display:none}
+.teams li .tn{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;line-height:1.05;font-size:.86em;overflow-wrap:normal;hyphens:none}
+.side .panel[hidden]{display:none}
+.teams li{gap:.6vw}

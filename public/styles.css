@@ -42,7 +42,7 @@ body::after{content:"";position:fixed;inset:7px;border:1.5px solid var(--green);
 .garland{display:block;width:min(100%,25rem);height:auto;margin:0 auto .5rem}
 .masthead{text-align:center;padding:2.2rem 0 .4rem}
 .masthead h1,.gate h1{font-size:clamp(1.7rem,8.4vw,2.6rem);text-transform:uppercase;letter-spacing:.05em;line-height:1.12;
-  text-shadow:2px 2px 0 var(--gold-soft)}
+}
 .masthead .sub,.gate .sub{font-size:1.15rem;margin-top:.8rem}
 .masthead .label{margin-top:.9rem;margin-bottom:0}
 .orn{display:flex;align-items:center;gap:.5rem;margin:1.1rem 0 .2rem;color:var(--gold)}
