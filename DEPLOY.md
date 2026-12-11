@@ -1,6 +1,6 @@
 # Deploy Carols, Keys & Coals (for the Claude Code chat on Eric's computer)
 
-**Release to deploy: READY TO DEPLOY.** Branch `claude/release-12dec` at `dcb186f` (cache `ckc-v22`): camera hotfix on top of ckc-v21. "Take a photo" and "Record a video" now open the camera on Android (one kind per button; the old combined button opened the gallery), and the nickname chip in the top bar is shown in full on phones. If ckc-v21 is not live yet, do step 4a (create the `ckc-photos` bucket) first; if it is, just `npx wrangler deploy`. Checks: photos (with the new camera checks), fit, smoke and workability pass on `wrangler dev` and `server.js`; frames 87/87 on `server.js`. Secrets are already live; do not re-enter them.
+**Release to deploy: READY TO DEPLOY.** Branch `claude/release-12dec` at `26462ce` (cache `ckc-v23`): host switches for every sticker and card activity, plus a master "Use stickers and cards" switch. Switching works mid-event with nothing lost or counted twice. Also new: Christmas spirit refills, and everything in ckc-v22 (camera hotfix) and ckc-v21. No new secrets or bindings. If ckc-v21 is not live yet, do step 4a (create the `ckc-photos` bucket) first. All suites pass on `wrangler dev` and `server.js`, including the new acts and spirit tests and a dress rehearsal that flips the switch mid-day. Secrets are already live; do not re-enter them.
 
 Run from an up-to-date `main`. Hosting: Cloudflare Workers at an unlisted workers.dev address (agreed with Eric).
 Deploy main to Cloudflare Workers from this computer. Check with Eric before each step that changes anything.
@@ -112,6 +112,30 @@ Each game page was driven with a pretend JasTap UHF reader (the same `window.Jas
 - No reader: every game has big on-screen buttons, and zones have a number pad.
 - No Wi-Fi: the games keep working on the tablet; cheers and quest progress send when it is back; zone surprises show on the tablet.
 - A tablet shows the passcode screen: sign in again with the passcode and Host sign in.
+
+## Activity switches and Christmas spirit (ckc-v23)
+Host tab › **Activities** has one switch per activity and a master switch:
+
+| Switch | Off means |
+|---|---|
+| **Use stickers and cards** | Every phone, the TV and every tablet change at once, with no reload. Tablets ignore sticker reads and show "Buttons only". The zone tablets show their number pad open. Guests' phones show only the typed sign code. No screen asks anyone to tap. |
+| Garden Carol Quest, Name That Tune, Christmas Charades, Room Cheer | The activity disappears from the tablet games menu. A tablet already on that game says it is switched off, with a "Back to the games" button. An open question from that game leaves the phones and the TV, and the host's Name That Tune tile is hidden. The phone Cheer button always works. |
+| Sticker zones | The zones section leaves the Play tab, and the zone tablets leave the menu. |
+| Christmas spirit refills | The spirit meter leaves the phones. |
+
+- **Mid-event changes are smooth.** Team points, lights, cheers, quest progress and spirit levels are all kept whichever way the switch goes.
+- **Tapped and typed count once.** A sticker number counts the same whether it was tapped on a tablet or typed on its number pad. A phone that typed a sign code before pairing its sticker has those visits moved onto the sticker. A tap and a typed code at the same zone are one visit, with no second light, team point or refill.
+- **Typed numbers and sign codes work at all times, even with stickers on.** If a reader fails, nothing needs switching.
+- **Defaults and the day.** Everything is on by default. Wipe everything keeps the switches, because they are the host's settings, not guest data. Midnight turns everything back on. A tablet remembers the last switches it saw, so it follows them after a reload with no Wi-Fi.
+
+**Christmas spirit refills.** This was never built before; there was no trace of it in the code or the history. Now each phone has its own spirit meter on Play › Zones. It runs down from full to empty in 75 minutes. A visit to the piano, garden or coals fills it back to 100%, by tapping a sticker or card at the zone tablet, typing a number there, or typing the sign code on the phone. A refill has to be at a different zone from the last one, or at the same zone after 10 minutes, so people move around. The phone gets one nudge when the meter falls below 25%. Only the phone sees its own level; there is no ranking. The tablet tells a paired sticker's owner "Christmas spirit refilled". Kids' cards refill the phone they are paired to.
+
+| Suite | Node | Wrangler |
+|---|---|---|
+| `test/acts.cjs` (new): every switch, live on phone, TV, menu and an open game; reload; offline reload; Wipe everything | PASS | PASS |
+| `test/spirit.cjs` (new): full, runs low, nudge, typed refill, same-zone guard, tablet refill, switch off | PASS | PASS |
+| `test/rehearsal.cjs`: now flips stickers off at 14:10 and on at 14:40 mid-day, checks that nothing counts twice and nothing is lost | PASS | PASS |
+| smoke, workability, fit, games, photos, frames | PASS | PASS |
 
 ## Camera hotfix (ckc-v22)
 - Seen on Android Chrome: both photo buttons opened the gallery. Android opens the camera only when a file input accepts a single kind, so the combined `image/*,video/*` button is now **Take a photo** (`image/*`, `capture`) and **Record a video** (`video/*`, `capture`). **Add from my phone** stays as it was.
