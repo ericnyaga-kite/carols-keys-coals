@@ -43,6 +43,12 @@
       if (s > cap) { // a huge family: fold extra leaf sparks into "+N" chips so nothing ever overlaps
         r = clone(r); var guard = 0;
         while (slotsOf(r) > cap && guard++ < 200) { var best = null; (function walk(n) { var lk = n.kids.filter(function (k) { return !k.kids.length && !k.more; }); if (lk.length >= 2 && (!best || lk.length > best.lk.length)) best = { n: n, lk: lk }; n.kids.forEach(walk); })(r); if (!best) break; var keep = best.n.kids.filter(function (k) { return best.lk.indexOf(k) < 0 || best.lk.indexOf(k) < 0; }); var more = { n: "+" + (best.lk.length - 1) + " more", more: true, kids: [], g: best.n.g + 1, i: best.lk[0].i, p: best.n, size: best.lk.length - 1 }; hide += best.lk.length - 1; best.n.kids = best.n.kids.filter(function (k) { return best.lk.indexOf(k) < 0; }).concat([best.lk[0], more]); }
+        if (slotsOf(r) > cap) { // a very long chain: keep the first sparks of the deep part and fold the rest into one chip
+          var deep = []; (function walk(n) { if (n.g >= 5) deep.push(n); n.kids.forEach(walk); })(r);
+          var shallow = slotsOf(r) - deep.length, keep = Math.max(1, cap - shallow - 1), kept = deep.slice(0, keep), drop = deep.length - kept.length, last = kept[kept.length - 1];
+          (function prune(n) { n.kids = n.kids.filter(function (k) { return k.g < 5 || kept.indexOf(k) >= 0; }); n.kids.forEach(prune); })(r);
+          if (drop > 0 && last) last.kids.push({ n: "+" + drop + " more", more: true, kids: [], g: last.g + 1, i: last.i, p: last, size: drop });
+        }
         s = slotsOf(r);
       }
       if (!cur || cur.slots + s > cap) { cur = { roots: [], slots: 0 }; out.push(cur); }

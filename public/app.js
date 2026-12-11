@@ -74,7 +74,7 @@ function route() {
 window.addEventListener("hashchange", route);
 
 /* ---------- live state ---------- */
-var S = { now: -1, cheers: 0, requests: [], messages: [], teams: null, moment: null, quest: null, tree: {}, spark: {}, chain: [], leaders: [], guests: 0 };
+var S = { now: -1, cheers: 0, requests: [], messages: [], teams: null, moment: null, quest: null, tree: {}, spark: {}, chain: [], leaders: [], guests: 0, family: [] };
 var ME = null, live = false, everLive = false, showWelcome = false;
 function setConn(ok) {
   live = ok; if (ok) everLive = true;
@@ -85,7 +85,7 @@ function setConn(ok) {
 }
 function applyGame(d) {
   var before = S.star ? S.star.at : 0;
-  ["teams", "moment", "quest", "tree", "spark", "chain", "leaders", "guests", "star"].forEach(function (k) { if (d[k] !== undefined) S[k] = d[k]; });
+  ["teams", "moment", "quest", "tree", "spark", "chain", "leaders", "guests", "star", "family"].forEach(function (k) { if (d[k] !== undefined) S[k] = d[k]; });
   if (S.star && S.star.at !== before && ME && S.star.nick === ME.nick) toast("The star draw picked you! Go and put the star on the tree.");
 }
 function apply(type, d) {
@@ -138,7 +138,7 @@ function renderMe() {
     $("welcome").hidden = false; $("wNick").textContent = ME.nick; $("wTeam").textContent = teamLabel(ME.team);
     $("wBy").textContent = ME.by && ME.by !== "the TV" ? ME.by + " passed the spark to you. Pass it on from the Tree tab!" : "Pass the spark on from the Tree tab: each phone that joins through you earns you a bauble.";
   }
-  $("passon").hidden = !ME;
+  $("passon").hidden = !ME; renderSpark();
   if (ME) {
     $("myStats").textContent = ME.invites ? "You’ve brought in " + ME.invites + (ME.invites === 1 ? " phone" : " phones") + " and earned " + ME.baubles + (ME.baubles === 1 ? " bauble." : " baubles.") : (ME.baubles ? "You’ve earned " + ME.baubles + (ME.baubles === 1 ? " bauble." : " baubles.") : "");
     $("myTeam").textContent = "You’re " + ME.nick + ", playing for " + teamLabel(ME.team) + ". Tap to switch:";

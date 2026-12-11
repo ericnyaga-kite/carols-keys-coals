@@ -263,8 +263,8 @@
       if (!ok) { // columns
         var left = [], right = [];
         recs.slice().sort(function (a, b) { return a.y - b.y || a.x - b.x; }).forEach(function (r, i) { (r.x < 200 || (r.x === 200 && i % 2) ? left : right).push(r); });
-        var half = Math.max(left.length, right.length), pitch = Math.min(18, 430 / Math.max(1, half)), fs = Math.max(7.2, Math.min(15, pitch * .82, 138 / (Math.max.apply(null, recs.map(function (r) { return r.nick.length; })) * EST)));
-        [[left, "end", 18], [right, "start", 382]].forEach(function (S) {
+        var half = Math.max(left.length, right.length), pitch = Math.min(18, 430 / Math.max(1, half)), fs = Math.max(7.2, Math.min(15, pitch * .82, (GUT - 18) / (Math.max.apply(null, recs.map(function (r) { return r.nick.length; })) * EST)));
+        [[left, "end", -12], [right, "start", 412]].forEach(function (S) {
           var arr = S[0], ys = arr.map(function (r) { return r.y + DROP; }), lo = 26, hi = 452;
           for (var i = 0; i < ys.length; i++) ys[i] = Math.max(ys[i], i ? ys[i - 1] + pitch : lo);
           for (var i2 = ys.length - 1; i2 >= 0; i2--) ys[i2] = Math.min(ys[i2], i2 < ys.length - 1 ? ys[i2 + 1] - pitch : hi);

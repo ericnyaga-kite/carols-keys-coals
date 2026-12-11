@@ -193,12 +193,12 @@
 
   /* ---------- live ---------- */
   function applyGame(d) { ["teams", "moment", "quest", "tree", "spark", "chain", "leaders", "guests", "star", "family"].forEach(function (k) { if (d[k] !== undefined) S[k] = d[k]; }); }
-  function all() { renderNow(); renderTree(); renderBoards(); renderMoment(); checkStar(); watchGenerations(); startSlides(); }
+  function all() { checkStar(); renderNow(); renderTree(); renderBoards(); renderMoment(); watchGenerations(); startSlides(); }
   function apply(type, d) {
     if (type === "state" || type === "reset") { S.now = d.now; S.cheers = d.cheers || 0; applyGame(d); if (type === "reset") { first = true; tree.setTree({}, true); starAt = null; SL.maxGen = null; SL.pending = []; } all(); return; }
     if (type === "now") { S.now = d.now; renderNow(); }
     if (type === "cheers") { var up = d.cheers > S.cheers; S.cheers = d.cheers; renderCheers(); if (up) tree.twinkle(); renderTree(); }
-    if (type === "game" || type === "hang" || type === "zone") { applyGame(d); renderTree(); renderBoards(); renderMoment(); checkStar(); watchGenerations(); }
+    if (type === "game" || type === "hang" || type === "zone") { applyGame(d); checkStar(); renderTree(); renderBoards(); renderMoment(); watchGenerations(); }
   }
   var es = null, poll = null;
   function connect() {
