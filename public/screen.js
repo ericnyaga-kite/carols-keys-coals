@@ -11,7 +11,10 @@
   var KEY = ""; try { KEY = localStorage.getItem("ckc-host") || ""; } catch (e) {}
   if (KEY) $("hostKeys").hidden = false;
 
-  var S = { now: -1, cheers: 0, teams: null, moment: null, tree: {}, spark: {}, chain: [], leaders: [], guests: 0, star: null };
+  var S = { now: -1, cheers: 0, teams: null, moment: null, tree: {}, spark: {}, chain: [], leaders: [], guests: 0, star: null, family: [] };
+  function ico(kind, px, team) { return CKCTree.icon(kind, px, team); }
+  function setBtn(b, kind, text) { b.textContent = ""; b.appendChild(ico(kind, 18)); b.appendChild(document.createTextNode(text)); }
+  setBtn($("soundBtn"), "bell", "Turn on the chimes"); setBtn($("starBtn"), "star", "Star draw");
   var tree = CKCTree.create($("tvTree"), { id: "tv", names: true, sound: false });
   var first = true;
 
@@ -33,10 +36,10 @@
   /* ---------- the tree ---------- */
   function renderTree() {
     tree.setTree(S.tree, first);
-    var n = CKCTree.lights(S); tree.setLights(n); tree.setStar(!!S.star);
+    var n = CKCTree.lights(S); tree.setLights(n); tree.setStar(!!S.star && !starHold);
     $("lightFill").style.width = (n / CKCTree.BULBS * 100).toFixed(1) + "%";
     var baubles = Object.keys(S.tree || {}).length;
-    $("lightTxt").textContent = n >= CKCTree.BULBS ? "Every light is on! ✨  " + baubles + " baubles hung" : n + " of " + CKCTree.BULBS + " lights on · " + baubles + (baubles === 1 ? " bauble" : " baubles") + " hung";
+    $("lightTxt").textContent = n >= CKCTree.BULBS ? "Every light is on!  " + baubles + " baubles hung" : n + " of " + CKCTree.BULBS + " lights on · " + baubles + (baubles === 1 ? " bauble" : " baubles") + " hung";
     first = false;
   }
 
@@ -49,14 +52,14 @@
       order.sort(function (a, b) { return t.score[b] - t.score[a] || a - b; });
       order.forEach(function (i) {
         var li = el("li"), sw = el("span", "sw"); sw.style.background = CKCTree.TEAM[i];
-        li.appendChild(sw); li.appendChild(el("span", null, t.emoji[i] + " " + t.names[i])); li.appendChild(el("span", "pts", String(t.score[i]))); ul.appendChild(li);
+        li.appendChild(sw); var nm = el("span", "nm"); nm.appendChild(ico("team", 22, i)); nm.appendChild(document.createTextNode(" " + t.names[i])); li.appendChild(nm); li.appendChild(el("span", "pts", String(t.score[i]))); ul.appendChild(li);
       });
     }
     var lb = $("tvLeaders"), seen = {}; lb.textContent = "";
     (S.leaders || []).forEach(function (g) {
       var li = el("li", lastTop[g.nick] != null && lastTop[g.nick] !== g.baubles ? "fresh" : "");
-      li.appendChild(el("span", "nk", (t ? t.emoji[g.team] + " " : "") + g.nick));
-      li.appendChild(el("span", "pts", g.baubles + " 🎄"));
+      var nk = el("span", "nk"); if (t) { nk.appendChild(ico("team", 22, g.team)); nk.appendChild(document.createTextNode(" ")); } nk.appendChild(document.createTextNode(g.nick)); li.appendChild(nk);
+      var pt = el("span", "pts", String(g.baubles)); pt.appendChild(ico("bauble", 22, g.team)); li.appendChild(pt);
       lb.appendChild(li); seen[g.nick] = g.baubles;
     });
     lastTop = seen;
@@ -69,12 +72,12 @@
     $("tvGuests").textContent = S.guests ? S.guests + (S.guests === 1 ? " phone has joined" : " phones have joined") : "Waiting for the first phone";
     renderCheers();
   }
-  function renderCheers() { $("tvCheers").textContent = S.cheers ? "👏 " + S.cheers.toLocaleString() + " cheers" : ""; }
+  function renderCheers() { var b = $("tvCheers"); b.textContent = ""; if (!S.cheers) return; b.appendChild(ico("cheer", 24)); b.appendChild(document.createTextNode(S.cheers.toLocaleString() + " cheers")); }
 
   /* ---------- play-along question ---------- */
   function renderMoment() {
     var mo = S.moment, box = $("moment");
-    box.hidden = !mo || drawing; if (!mo) return;
+    box.hidden = !mo || drawing; slidesGate(); if (!mo) return;
     $("mTitle").textContent = mo.title || "Play along";
     $("mPrompt").textContent = mo.prompt || "";
     var ol = $("mOpts"); ol.textContent = "";
@@ -86,15 +89,16 @@
     if (mo.open) $("mFoot").textContent = mo.answered ? mo.answered + (mo.answered === 1 ? " phone has answered" : " phones have answered") : "Answer on your phone";
     else if (mo.reveal != null) {
       var won = [];
-      if (S.teams && mo.teamCorrect) for (var k = 0; k < S.teams.n; k++) if (mo.teamAnswers && mo.teamAnswers[k] && mo.teamCorrect[k] * 2 > mo.teamAnswers[k]) won.push(S.teams.emoji[k] + " " + S.teams.names[k]);
+      if (S.teams && mo.teamCorrect) for (var k = 0; k < S.teams.n; k++) if (mo.teamAnswers && mo.teamAnswers[k] && mo.teamCorrect[k] * 2 > mo.teamAnswers[k]) won.push(S.teams.names[k]);
       $("mFoot").textContent = "Right answers earn a bauble." + (won.length ? " A point for " + won.join(", ") + "!" : "");
     } else $("mFoot").textContent = "";
   }
 
-  /* ---------- star lucky draw ---------- */
-  var drawing = false, starAt = null;
+  /* ---------- star lucky draw ----------
+   * Spin, show the winner, clear the card, and only then lower the star on to the tree, so the card never dims a lit star. */
+  var drawing = false, starAt = null, starHold = false, drawT = 0;
   function runDraw(star) {
-    drawing = true; $("moment").hidden = true; $("draw").hidden = false;
+    drawing = true; starHold = true; slidesGate(); $("moment").hidden = true; $("draw").hidden = false;
     var h = $("drawName"); h.classList.remove("win");
     var names = (S.leaders || []).map(function (g) { return g.nick; }).concat((S.chain || []).map(function (c) { return c.to; }));
     if (names.length < 4) names = names.concat(["Jingle Otter", "Cosy Cracker", "Merry Robin", "Snowy Sprout"]);
@@ -107,10 +111,16 @@
         if (step !== last) { last = step; h.textContent = names[(Math.random() * names.length) | 0]; if (tree.opts.sound && step % 3 === 0) CKCTree.chime(); }
         return requestAnimationFrame(spin);
       }
-      h.textContent = "⭐ " + star.nick; h.classList.add("win");
+      h.textContent = ""; h.appendChild(ico("star", 90)); h.appendChild(document.createTextNode(star.nick)); h.classList.add("win");
       $("drawFoot").textContent = "Come and put the star on the tree! (" + star.tickets + (star.tickets === 1 ? " ticket" : " tickets") + " in a draw of " + star.pool + ")";
-      tree.setStar(true); if (tree.opts.sound) CKCTree.chime();
-      setTimeout(function () { $("draw").hidden = true; drawing = false; renderMoment(); }, 15000);
+      if (tree.opts.sound) CKCTree.chime();
+      clearTimeout(drawT);
+      drawT = setTimeout(function () {
+        $("draw").hidden = true; drawing = false;
+        setSlide("tree", true);                 // the tree is clear and in view
+        setTimeout(function () { starHold = false; tree.setStar(!!S.star); renderMoment(); }, 700); // then the star comes down
+        setTimeout(slidesGate, 9500);
+      }, 7000);
     })(t0);
   }
   function checkStar() {
@@ -122,8 +132,8 @@
   var starArmed = false;
   $("starBtn").addEventListener("click", function () {
     // two taps so a stray remote click does not run the draw
-    if (!starArmed) { starArmed = true; $("starBtn").textContent = "Tap again to draw"; setTimeout(function () { starArmed = false; $("starBtn").textContent = "⭐ Star draw"; }, 4000); return; }
-    starArmed = false; $("starBtn").textContent = "⭐ Star draw";
+    if (!starArmed) { starArmed = true; $("starBtn").textContent = "Tap again to draw"; setTimeout(function () { starArmed = false; setBtn($("starBtn"), "star", "Star draw"); }, 4000); return; }
+    starArmed = false; setBtn($("starBtn"), "star", "Star draw");
     fetch("/api/host/star", { method: "POST", headers: { "Content-Type": "application/json", "X-Host-Key": KEY }, body: "{}", credentials: "same-origin" });
   });
 
@@ -134,14 +144,71 @@
     });
   });
 
+  /* ---------- slides: the tree, the spark family, a new generation, the awards ----------
+   * A question or the star draw always comes first: slides pause under them and start again from the tree. */
+  var slide = { cur: "tree", ctl: null, timer: 0, order: ["tree", "family", "awards"], idx: 0, pending: null };
+  var celebrated = null, pipsEl = $("pips"), stage = document.querySelector(".stage"), sstage = $("sparkStage"), ssvg = $("sparkSvg");
+  function blocked() { return drawing || (S.moment && !$("moment").hidden); }
+  function famReady() { return (S.family || []).length > 0; }
+  function treeInfo() { var T = CKCSpark.build(S.family), L = T.order.length ? CKCSpark.layout(T) : null; return { T: T, ok: !!L && !L.failed }; }
+  function playable() {
+    var list = ["tree"], ti = treeInfo();
+    if (famReady() && ti.ok) { list.push("family"); if (ti.T.maxG >= 2) list.push("awards"); }
+    return list;
+  }
+  function drawPips() {
+    var list = playable(); pipsEl.textContent = "";
+    list.forEach(function (k) { var i = el("i"); if (k === slide.cur) i.className = "on"; pipsEl.appendChild(i); });
+  }
+  function stopSlide() { clearTimeout(slide.timer); if (slide.ctl) { slide.ctl.stop(); slide.ctl = null; } }
+  function setSlide(name, force) {
+    stopSlide(); slide.cur = name;
+    if (name === "tree") { stage.classList.remove("away"); sstage.classList.remove("on"); sstage.setAttribute("aria-hidden", "true"); }
+    else {
+      var ctl = null;
+      if (name === "family") ctl = CKCSpark.slide.family(ssvg, S.family);
+      else if (name === "awards") ctl = CKCSpark.slide.awards(ssvg, S.family);
+      else if (name === "cheer") ctl = CKCSpark.slide.cheer(ssvg, slide.pending);
+      slide.ctl = ctl; stage.classList.add("away"); sstage.classList.add("on"); sstage.setAttribute("aria-hidden", "false");
+      slide.timer = setTimeout(nextSlide, Math.max(9000, ctl ? ctl.dur : 9000));
+      if (name === "cheer") slide.idx = 0;
+    }
+    drawPips();
+    if (name === "tree" && !force) slide.timer = setTimeout(nextSlide, 14000);
+  }
+  function nextSlide() {
+    if (blocked()) return;
+    var list = playable(); if (slide.cur === "cheer") { slide.pending = null; return setSlide("tree"); }
+    var at = list.indexOf(slide.cur), nxt = list[(at + 1) % list.length]; if (list.length === 1) nxt = "tree";
+    if (nxt === slide.cur) { stopSlide(); slide.timer = setTimeout(nextSlide, 14000); return; }
+    setSlide(nxt);
+  }
+  var gateWas = null;
+  function slidesGate() {
+    var b = !!blocked();
+    if (b === gateWas) return; gateWas = b;
+    if (b) { stopSlide(); stage.classList.remove("away"); sstage.classList.remove("on"); }
+    else { setSlide("tree"); if (slide.pending && slide.pending.fresh) { slide.pending.fresh = false; setSlide("cheer", true); } }
+  }
+  /* a generation reached for the first time: celebrate it */
+  function checkGen() {
+    var T = CKCSpark.build(S.family), g = T.maxG;
+    if (celebrated === null) { celebrated = g; return; }
+    if (g > celebrated && g >= 2) {
+      celebrated = g; var d = CKCSpark.stats(T).deep, chain = [], q = d; while (q && chain.length < 3) { chain.unshift({ nick: q.nick, g: q.g }); q = q.p; }
+      slide.pending = { gen: g, nick: d.nick, chain: chain, fresh: true };
+      if (!blocked()) { slide.pending.fresh = false; setSlide("cheer", true); }
+    } else if (g > celebrated) celebrated = g;
+  }
+
   /* ---------- live ---------- */
-  function applyGame(d) { ["teams", "moment", "quest", "tree", "spark", "chain", "leaders", "guests", "star"].forEach(function (k) { if (d[k] !== undefined) S[k] = d[k]; }); }
-  function all() { renderNow(); renderTree(); renderBoards(); renderMoment(); checkStar(); }
+  function applyGame(d) { ["teams", "moment", "quest", "tree", "spark", "chain", "leaders", "guests", "star", "family"].forEach(function (k) { if (d[k] !== undefined) S[k] = d[k]; }); }
+  function all() { renderNow(); renderTree(); renderBoards(); renderMoment(); checkStar(); checkGen(); slidesGate(); }
   function apply(type, d) {
-    if (type === "state" || type === "reset") { S.now = d.now; S.cheers = d.cheers || 0; applyGame(d); if (type === "reset") { first = true; tree.setTree({}, true); starAt = null; } all(); return; }
+    if (type === "state" || type === "reset") { S.now = d.now; S.cheers = d.cheers || 0; applyGame(d); if (type === "reset") { first = true; tree.setTree({}, true); starAt = null; celebrated = 1; } all(); return; }
     if (type === "now") { S.now = d.now; renderNow(); }
     if (type === "cheers") { var up = d.cheers > S.cheers; S.cheers = d.cheers; renderCheers(); if (up) tree.twinkle(); renderTree(); }
-    if (type === "game" || type === "hang" || type === "zone") { applyGame(d); renderTree(); renderBoards(); renderMoment(); checkStar(); }
+    if (type === "game" || type === "hang" || type === "zone") { applyGame(d); renderTree(); renderBoards(); renderMoment(); checkStar(); checkGen(); }
   }
   var es = null, poll = null;
   function connect() {
@@ -155,5 +222,6 @@
   function startPoll() { if (!poll) poll = setInterval(function () { load().catch(function () {}); }, 4000); }
   function stopPoll() { clearInterval(poll); poll = null; }
   renderNow();
+  setSlide("tree");
   load().catch(function () {}).then(connect);
 })();

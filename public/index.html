@@ -16,6 +16,7 @@
 <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/spark.css">
 </head>
 <body>
 <main>
@@ -81,7 +82,7 @@
         <div class="hgteams" id="hgTeams"></div>
         <p><b>The star</b></p>
         <div class="row">
-          <button id="hostStar" type="button">⭐ Run the star lucky draw</button>
+          <button id="hostStar" type="button">Run the star lucky draw</button>
         </div>
         <p class="fine" id="starNote">The TV spins through names and lands on the winner. One ticket each, plus one per bauble.</p>
         <div class="row">
@@ -99,7 +100,7 @@
     </article>
 
     <div class="cheer card">
-      <button type="button" class="cheerbtn" id="cheerBtn">👏 Cheer</button>
+      <button type="button" class="cheerbtn" id="cheerBtn">Cheer</button>
       <p class="fine" id="cheerText">Every cheer twinkles the lights on the TV tree.</p>
     </div>
 
@@ -124,6 +125,15 @@
     <div class="tray" id="tray" hidden></div>
     <p class="formmsg" id="hangMsg" role="status" aria-live="polite"></p>
     <div class="treebox"><svg id="pTree" role="img" aria-label="The family tree"></svg></div>
+
+    <div class="card sparkcard" id="sparkCard" hidden>
+      <h3>Your spark</h3>
+      <div class="sp-me" id="spMe"></div>
+      <p class="sp-gen" id="spGen"></p>
+      <p class="sp-by" id="spBy"></p>
+      <div class="sp-kids" id="spKids"></div>
+      <p class="sp-reach"><b id="spReach">0</b><span id="spReachTxt">phones your spark has reached</span></p>
+    </div>
 
     <div class="card keeptree" id="keepTree">
       <h3>Keep our tree</h3>
@@ -284,6 +294,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <script src="/data.js"></script>
 <script src="/tree.js"></script>
+<script src="/spark.js"></script>
 <script src="/vendor/qrcode.js"></script>
 <script src="/app.js"></script>
 </body>

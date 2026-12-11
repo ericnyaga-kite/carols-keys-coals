@@ -85,8 +85,8 @@ function setConn(ok) {
 }
 function applyGame(d) {
   var before = S.star ? S.star.at : 0;
-  ["teams", "moment", "quest", "tree", "spark", "chain", "leaders", "guests", "star"].forEach(function (k) { if (d[k] !== undefined) S[k] = d[k]; });
-  if (S.star && S.star.at !== before && ME && S.star.nick === ME.nick) toast("⭐ The star draw picked you! Go and put the star on the tree.");
+  ["teams", "moment", "quest", "tree", "spark", "chain", "leaders", "guests", "star", "family"].forEach(function (k) { if (d[k] !== undefined) S[k] = d[k]; });
+  if (S.star && S.star.at !== before && ME && S.star.nick === ME.nick) toast("The star draw picked you! Go and put the star on the tree.");
 }
 function apply(type, d) {
   if (type === "state" || type === "reset") {
@@ -124,15 +124,17 @@ function loadMeSoon() { clearTimeout(meT); meT = setTimeout(loadMe, 250); }
 function loadMe() {
   getJSON("/api/me").then(function (m) {
     var had = ME && ME.unhung;
-    ME = m; renderMe(); checkVisits();
+    ME = m; renderMe(); checkVisits(); renderSpark();
     if (m.unhung > 0 && !had && current !== "tree") { $("treeDot").hidden = false; toast("You earned a bauble! Hang it on the Tree tab."); }
   }, function () { ME = null; renderMe(); });
 }
-function teamLabel(i) { var t = S.teams; return t && i >= 0 ? t.emoji[i] + " " + t.names[i] : ""; }
+function teamLabel(i) { var t = S.teams; return t && i >= 0 ? t.names[i] : ""; }
+function ico(kind, px, team) { return CKCTree.icon(kind, px, team); }
+function setChip() { var chip = $("meChip"); chip.textContent = ""; if (!ME) return; if (S.teams) chip.appendChild(ico("team", 18, ME.team)); chip.appendChild(document.createTextNode((S.teams ? " " : "") + ME.nick)); }
 function renderMe() {
   var chip = $("meChip");
   chip.hidden = !ME;
-  if (ME) chip.textContent = (S.teams ? S.teams.emoji[ME.team] + " " : "") + ME.nick;
+  if (ME) setChip();
   if (ME && showWelcome && !store.get("ckc-welcomed")) {
     $("welcome").hidden = false; $("wNick").textContent = ME.nick; $("wTeam").textContent = teamLabel(ME.team);
     $("wBy").textContent = ME.by && ME.by !== "the TV" ? ME.by + " passed the spark to you. Pass it on from the Tree tab!" : "Pass the spark on from the Tree tab: each phone that joins through you earns you a bauble.";
@@ -312,10 +314,12 @@ function renderCheers() {
   $("cheerText").textContent = shownCheers ? "The room has cheered " + shownCheers.toLocaleString() + " times. Every cheer twinkles the TV tree." : "Every cheer twinkles the lights on the TV tree.";
 }
 
+(function () { var b = $("cheerBtn"); b.textContent = ""; b.appendChild(ico("cheer", 26)); b.appendChild(document.createTextNode("Cheer")); })();
+
 /* ---------- the tree on the phone: hang your baubles ---------- */
 var myTree = CKCTree.create($("pTree"), { id: "ph", names: false });
 function renderLights() { myTree.setLights(CKCTree.lights(S)); myTree.setStar(!!S.star); }
-function renderTree() { myTree.setTree(S.tree); renderLights(); myTree.setPick(!!(ME && ME.unhung > 0), hangAt); }
+function renderTree() { myTree.setTree(S.tree); renderLights(); myTree.setPick(!!(ME && ME.unhung > 0), hangAt); renderSpark(); }
 function renderTray() {
   var tray = $("tray"), n = ME ? ME.unhung : 0;
   tray.textContent = ""; tray.hidden = n <= 0;
@@ -327,35 +331,81 @@ function renderTray() {
   tray.appendChild(el("span", null, n === 1 ? "Drag your bauble onto a glowing spot, or tap a spot." : "You have " + n + " baubles. Drag one onto a glowing spot, or tap a spot."));
   s.addEventListener("pointerdown", startDrag);
 }
-var hanging = false;
+var hanging = false, stillMotion = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+var BAUBLE_PX = 1.8; // the drag ghost draws the bauble at 1.8 px per tree unit
+/* A tap on a spot launches the bauble from the tray; a drag launches it from where it was let go. Either way it settles from there. */
 function hangAt(spot) {
+  var g = document.querySelector("#tray .grab"), r = g && g.getBoundingClientRect();
+  hangFrom(spot, r ? r.left + r.width / 2 : null, r ? r.top + 16 : null, r ? r.width / 40 : BAUBLE_PX);
+}
+function hangFrom(spot, cx, cy, pxPerUnit) {
   if (hanging || !ME || ME.unhung <= 0) return;
   hanging = true;
+  var q = cx == null ? null : myTree.toLocal(cx, cy), t = myTree.spotAt(spot);
+  var from = q && t ? { x: q.x - t.x, y: q.y - t.y, scale: (pxPerUnit || BAUBLE_PX) / q.ppu } : null;
+  myTree.hang(spot, ME.nick, ME.team, from);
   post("/api/hang", { spot: spot }).then(function (r) {
-    hanging = false; ME = r.me; renderMe(); formMsg("hangMsg", "Hung! Look at the TV. 🎉");
-  }, function (e) { hanging = false; formMsg("hangMsg", isNetErr(e) ? "That didn’t send. Try again when you have signal." : e.message, true); loadMe(); });
+    hanging = false; ME = r.me; renderMe(); formMsg("hangMsg", "Hung! Look at the TV.");
+  }, function (e) {
+    hanging = false; myTree.unhang(spot);
+    formMsg("hangMsg", isNetErr(e) ? "That didn’t send. Try again when you have signal." : e.message, true); loadMe();
+  });
 }
 var drag = null;
 function startDrag(e) {
   e.preventDefault();
   var gh = document.createElementNS("http://www.w3.org/2000/svg", "svg"); gh.setAttribute("class", "ghost"); CKCTree.bauble(gh, "gh", ME.team); document.body.appendChild(gh);
-  drag = { gh: gh, lastX: e.clientX, vx: 0, near: -1 }; e.currentTarget.style.opacity = .25;
-  moveDrag(e); addEventListener("pointermove", moveDrag); addEventListener("pointerup", endDrag, { once: true }); addEventListener("pointercancel", endDrag, { once: true });
+  drag = { gh: gh, lastX: e.clientX, vx: 0, near: -1, x: e.clientX, y: e.clientY, rot: 0 }; e.currentTarget.style.opacity = .25;
+  moveDrag(e); addEventListener("pointermove", moveDrag); addEventListener("pointerup", endDrag, { once: true }); addEventListener("pointercancel", cancelDrag, { once: true });
 }
 function moveDrag(e) {
   if (!drag) return;
-  drag.vx = drag.vx * .7 + (e.clientX - drag.lastX) * .3; drag.lastX = e.clientX;
-  drag.gh.style.transform = "translate(" + (e.clientX - 36) + "px," + (e.clientY - 20) + "px) rotate(" + Math.max(-25, Math.min(25, -drag.vx * 2.5)) + "deg)";
+  drag.vx = drag.vx * .7 + (e.clientX - drag.lastX) * .3; drag.lastX = e.clientX; drag.x = e.clientX; drag.y = e.clientY;
+  drag.rot = Math.max(-25, Math.min(25, -drag.vx * 2.5));
+  drag.gh.style.transform = "translate(" + (e.clientX - 36) + "px," + (e.clientY - 20) + "px) rotate(" + drag.rot + "deg)";
   var n = myTree.nearest(e.clientX, e.clientY);
   if (n !== drag.near) { drag.near = n; myTree.highlight(n); if (n >= 0 && navigator.vibrate) try { navigator.vibrate(8); } catch (x) {} }
 }
 function endDrag() {
-  removeEventListener("pointermove", moveDrag); if (!drag) return;
-  var near = drag.near; drag.gh.remove(); drag = null;
-  var g = document.querySelector("#tray .grab"); if (g) g.style.opacity = "";
-  if (near >= 0) hangAt(near);
+  removeEventListener("pointermove", moveDrag); removeEventListener("pointercancel", cancelDrag); if (!drag) return;
+  var d = drag, near = d.near; drag = null; myTree.highlight(-1);
+  if (near >= 0) { d.gh.remove(); var g = document.querySelector("#tray .grab"); if (g) g.style.opacity = ""; hangFrom(near, d.x, d.y - 2, BAUBLE_PX); }
+  else springBack(d);
+}
+function cancelDrag() { removeEventListener("pointermove", moveDrag); removeEventListener("pointerup", endDrag); if (!drag) return; var d = drag; drag = null; myTree.highlight(-1); springBack(d); }
+/* a drop that misses springs back to the tray instead of vanishing */
+function springBack(d) {
+  var g = document.querySelector("#tray .grab");
+  function done() { d.gh.remove(); if (g) { g.style.opacity = ""; if (g.animate && !stillMotion) g.animate([{ transform: "scale(1.12)" }, { transform: "scale(1)" }], { duration: 260, easing: "cubic-bezier(.34,1.56,.64,1)" }); } }
+  if (!g || !d.gh.animate || stillMotion) return done();
+  var r = g.getBoundingClientRect(), tx = r.left + r.width * .5 - 36, ty = r.top + 16 - 18 - 2;
+  var a = d.gh.animate([
+    { transform: "translate(" + (d.x - 36) + "px," + (d.y - 20) + "px) rotate(" + d.rot + "deg) scale(1)" },
+    { transform: "translate(" + tx + "px," + ty + "px) rotate(0deg) scale(" + (r.width / 40 / BAUBLE_PX) + ")" }
+  ], { duration: 460, easing: "cubic-bezier(.34,1.45,.5,1)", fill: "forwards" });
+  a.onfinish = done; a.oncancel = done;
+  formMsg("hangMsg", "Drop it on a glowing spot.");
 }
 
+/* ---------- your spark: your generation, who lit you, who you lit ---------- */
+var spKey = "";
+function renderSpark() {
+  var card = $("sparkCard"), m = ME && window.CKCSpark ? CKCSpark.me(S.family || [], ME.nick) : null;
+  card.hidden = !m; if (!m) return;
+  var key = [m.g, m.by, m.kids.map(function (k) { return k.nick; }).join("|"), m.reached].join("~");
+  if (key === spKey) return;
+  var old = spKey ? spKey.split("~")[2].split("|") : null, first = !spKey; spKey = key;
+  var box = $("spMe"); box.textContent = ""; box.appendChild(CKCSpark.mini(m.g, 96, { catchIn: !first }));
+  $("spGen").textContent = "You’re " + (m.g === 1 ? "a " : /^[AEIOU]/.test(m.gen) ? "an " : "a ") + m.gen;
+  var by = $("spBy"); by.textContent = "";
+  if (m.by) { by.appendChild(el("b", null, m.by)); by.appendChild(document.createTextNode(" lit you.")); }
+  else by.textContent = "You came in through the front door, so you started a spark of your own.";
+  var kids = $("spKids"); kids.textContent = "";
+  if (!m.kids.length) kids.appendChild(el("span", "fine", "You haven’t lit anyone yet. Show your code below to a friend who is new here."));
+  m.kids.forEach(function (k, i) { var d = el("div"); d.appendChild(CKCSpark.mini(k.g, 58, { catchIn: !!old && old.indexOf(k.nick) < 0, delay: i * .3 })); d.appendChild(document.createTextNode(k.nick)); kids.appendChild(d); });
+  $("spReach").textContent = String(m.reached);
+  $("spReachTxt").textContent = m.reached === 1 ? "phone your spark has reached" : "phones your spark has reached";
+}
 /* ---------- pass it on: my rotating QR ---------- */
 var qrT = null, qrExp = 0, qrSkew = 0;
 function drawQr(box, url) {
@@ -383,19 +433,19 @@ function renderGames() {
     order.sort(function (a, b) { return t.score[b] - t.score[a] || a - b; });
     order.forEach(function (i) {
       var li = el("li", ME && ME.team === i ? "mine" : "");
-      li.appendChild(el("span", "em", t.emoji[i])); li.appendChild(el("span", null, t.names[i])); li.appendChild(el("span", "pts", String(t.score[i]))); sc.appendChild(li);
+      var em = el("span", "em"); em.appendChild(ico("team", 22, i)); li.appendChild(em); li.appendChild(el("span", null, t.names[i])); li.appendChild(el("span", "pts", String(t.score[i]))); sc.appendChild(li);
     });
   }
   var lb = $("leaders"); lb.textContent = "";
   (S.leaders || []).forEach(function (g) {
     var li = el("li", ME && ME.nick === g.nick ? "mine" : "");
-    li.appendChild(el("span", "em", t ? t.emoji[g.team] : "")); li.appendChild(el("span", null, g.nick)); li.appendChild(el("span", "pts", g.baubles + " 🎄")); lb.appendChild(li);
+    var em2 = el("span", "em"); if (t) em2.appendChild(ico("team", 22, g.team)); li.appendChild(em2); li.appendChild(el("span", null, g.nick)); var pt = el("span", "pts", String(g.baubles)); pt.appendChild(ico("bauble", 20, g.team)); li.appendChild(pt); lb.appendChild(li);
   });
   $("leadersEmpty").hidden = (S.leaders || []).length > 0;
   $("treeIntro").textContent = (S.guests ? S.guests + (S.guests === 1 ? " phone has" : " phones have") + " joined. " : "") + "Every phone that joins, every cheer and every right answer lights the tree on the TV.";
   renderMoment(); renderQuest(); teamChips(); renderHostGames(); renderMe0();
 }
-function renderMe0() { var chip = $("meChip"); if (ME && S.teams) chip.textContent = S.teams.emoji[ME.team] + " " + ME.nick; }
+function renderMe0() { if (ME && S.teams) setChip(); }
 function teamChips() {
   var box = $("teamChips"); box.textContent = "";
   var t = S.teams; if (!t || !ME) return;
@@ -448,7 +498,7 @@ function renderMoment() {
   });
   if (m.open) { if (mine == null) formMsg("jiMsg", m.answered ? m.answered + (m.answered === 1 ? " phone has" : " phones have") + " answered." : "Tap your answer."); }
   else if (m.reveal != null && m.reveal >= 0) {
-    var msg = mine == null ? "The answer was " + m.options[m.reveal] + "." : mine === m.reveal ? "You got it! A bauble is yours: hang it on the Tree tab. 🎉" : "So close! It was " + m.options[m.reveal] + ".";
+    var msg = mine == null ? "The answer was " + m.options[m.reveal] + "." : mine === m.reveal ? "You got it! A bauble is yours: hang it on the Tree tab." : "So close! It was " + m.options[m.reveal] + ".";
     formMsg("jiMsg", msg);
   } else formMsg("jiMsg", "Answers are closed.");
 }
@@ -506,9 +556,11 @@ $("hgAsk").addEventListener("click", function () {
   hostAct("/api/host/moment", { game: "tune", title: "Name That Tune", prompt: "Which carol is the pianist playing?", options: opts, answer: opts.indexOf(ans) });
 });
 var starArmed = false;
+function hostStarLabel() { var b = $("hostStar"); b.textContent = ""; b.appendChild(ico("star", 18)); b.appendChild(document.createTextNode("Run the star lucky draw")); }
+hostStarLabel();
 $("hostStar").addEventListener("click", function () {
-  if (!starArmed) { starArmed = true; $("hostStar").textContent = "Tap again to draw"; setTimeout(function () { starArmed = false; $("hostStar").textContent = "⭐ Run the star lucky draw"; }, 4000); return; }
-  starArmed = false; $("hostStar").textContent = "⭐ Run the star lucky draw";
+  if (!starArmed) { starArmed = true; $("hostStar").textContent = "Tap again to draw"; setTimeout(function () { starArmed = false; hostStarLabel(); }, 4000); return; }
+  starArmed = false; hostStarLabel();
   hostAct("/api/host/star", {}).then(function (j) { if (j && j.star) $("starNote").textContent = "Drawn: " + j.star.nick + ". Watch the TV."; });
 });
 $("hgReveal").addEventListener("click", function () { hostAct("/api/host/moment/close", {}); });

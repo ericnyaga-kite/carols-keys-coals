@@ -4,7 +4,11 @@
  *   t.setTree(treeMap, teams)     treeMap = { spot: {nick, team} }; new spots drop in and swing
  *   t.setLights(n)                how many bulbs are lit (0..CKCTree.BULBS)
  *   t.twinkle()                   a burst of fast twinkling (room cheers)
- *   t.setStar(lit)
+ *   t.setStar(lit)                lowers the star on to the tree when it goes from off to on
+ *   t.hang(spot, nick, team, from)  a bauble settles from where it was let go (from = {x,y,scale} in tree units, or null)
+ *   t.unhang(spot)                takes that bauble back off
+ *   t.toLocal(clientX, clientY)   screen point -> tree units
+ *   CKCTree.icon(kind, px, team)  drawn icons: star bauble bell tree snowman reindeer cheer sparkle
  *   t.setPick(on, onPick)         glowing free spots; onPick(spot) on tap or Enter
  *   t.nearest(clientX, clientY)   nearest free spot for drag-to-hang, or -1
  *   t.highlight(spot)
@@ -54,6 +58,12 @@
     el("stop", { offset: "0", "stop-color": "#fff", "stop-opacity": ".55" }, bn); el("stop", { offset: "1", "stop-color": "#fff", "stop-opacity": "0" }, bn);
     var cap = el("linearGradient", { id: "cap" + id, x1: 0, x2: 1 }, d);
     [["0", "#7d5a14"], [".25", "#e9c768"], [".45", "#fff3c4"], [".7", "#b8872b"], ["1", "#6e4f12"]].forEach(function (s) { el("stop", { offset: s[0], "stop-color": s[1] }, cap); });
+    var bk = el("linearGradient", { id: "bark" + id, x1: 0, x2: 1 }, d);
+    [["0", "#9a6a3f"], [".5", "#7a4e2c"], ["1", "#4f3118"]].forEach(function (s) { el("stop", { offset: s[0], "stop-color": s[1] }, bk); });
+    [["L", "#3f8f62", "#2a6c49"], ["R", "#2f7351", "#1f5238"]].forEach(function (v) {
+      var bg = el("linearGradient", { id: "bough" + v[0] + id, x1: 0, y1: 0, x2: 0, y2: 1 }, d); el("stop", { offset: "0", "stop-color": v[1] }, bg); el("stop", { offset: "1", "stop-color": v[2] }, bg);
+    });
+    var sg = el("radialGradient", { id: "starglow" + id }, d); el("stop", { offset: "0", "stop-color": "#ffe27a", "stop-opacity": ".75" }, sg); el("stop", { offset: "1", "stop-color": "#ffe27a", "stop-opacity": "0" }, sg);
     var cl = el("clipPath", { id: "clip" + id }, d); el("circle", { r: R - .4 }, cl);
     var f = el("filter", { id: "soft" + id, x: "-50%", y: "-50%", width: "200%", height: "200%" }, d); el("feGaussianBlur", { stdDeviation: "2.2" }, f);
   }
@@ -83,9 +93,10 @@
   }
 
   /* one animation loop for every tree on the page */
-  var live = [], fx = [];
+  var live = [], fx = [], trees = [];
   function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
   function burst(tree, x, y, n, spread) {
+    if (still) return;
     for (var k = 0; k < n; k++) {
       var a = k / n * Math.PI * 2 + Math.random() * .4, s = el("polygon", { points: starPts(0, 0, 4, 1.6), fill: k % 2 ? "#ffe27a" : "#fff" }, tree.fx);
       fx.push({ s: s, x: x, y: y, dx: Math.cos(a) * spread * (.6 + Math.random() * .6), dy: Math.sin(a) * spread * (.6 + Math.random() * .6), t0: performance.now() });
@@ -97,18 +108,34 @@
       [1318.5, 1975.5, 2637].forEach(function (f, k) { var o = ac.createOscillator(), g = ac.createGain(); o.type = "sine"; o.frequency.value = f; g.gain.setValueAtTime(.0001, t + k * .05); g.gain.exponentialRampToValueAtTime(.12 / (k + 1), t + k * .05 + .01); g.gain.exponentialRampToValueAtTime(.0001, t + k * .05 + 1.1); o.connect(g); g.connect(ac.destination); o.start(t + k * .05); o.stop(t + k * .05 + 1.2); });
     } catch (e) {}
   }
+  function spring(u) { return u >= 1 ? 1 : 1 - Math.exp(-6.5 * u) * Math.cos(7.5 * u); }
   function frame(now) {
     for (var i = 0; i < live.length; i++) {
-      var r = live[i], t = (now - r.t0) / 1000, dy = 0, ang;
-      if (t < .75) { dy = -(1 - easeOut(t / .75)) * Math.min(260, r.y + 40); ang = Math.sin(t * 9) * 4 * (1 - t / .75); }
-      else {
-        var s = t - .75;
+      var r = live[i], t = (now - r.t0) / 1000, dx = 0, dy = 0, sc = 1, ang = 0, T0 = .75;
+      if (r.from) {
+        T0 = .55; var u = Math.min(1, t / T0), e = spring(u);
+        dx = r.from.x * (1 - e); dy = r.from.y * (1 - e); sc = 1 + ((r.from.scale || 1) - 1) * (1 - e);
+        ang = t < T0 ? Math.sin(t * 11) * 5 * (1 - u) : 0;
+      } else if (t < T0) { dy = -(1 - easeOut(t / T0)) * Math.min(260, r.y + 40); ang = Math.sin(t * 9) * 4 * (1 - t / T0); }
+      if (t >= T0) {
+        var s = t - T0;
         if (!r.landed) { r.landed = true; if (r.tag) r.tag.classList.add("on"); burst(r.tree, r.x, r.y + DROP, 10, 26); if (r.tree.opts.sound) chime(); }
-        ang = 22 * Math.exp(-s / .85) * Math.cos(s * 2 * Math.PI / .9) + 1.3 * Math.sin(now / 1000 * 1.4 + r.phase);
+        // sine, not cosine: the swing starts from where the fall ended (zero) and builds in over the first moments
+        var ramp = 1 - Math.exp(-s / .07);
+        ang = (r.from ? 10 : 18) * Math.exp(-s / .85) * Math.sin(s * 2 * Math.PI / .9) * ramp + 1.3 * Math.sin(now / 1000 * 1.4 + r.phase) * ramp;
       }
-      if (still) { ang = 0; dy = 0; }
-      r.g.setAttribute("transform", "translate(" + r.x + " " + (r.y + dy).toFixed(1) + ")");
+      if (still) { ang = 0; dx = 0; dy = 0; sc = 1; }
+      r.g.setAttribute("transform", "translate(" + (r.x + dx).toFixed(1) + " " + (r.y + dy).toFixed(1) + ")" + (sc !== 1 ? " scale(" + sc.toFixed(3) + ")" : ""));
       r.sw.setAttribute("transform", "rotate(" + ang.toFixed(2) + ")");
+    }
+    for (var j = 0; j < trees.length; j++) {
+      var tr = trees[j], sf = tr.starFall;
+      if (!sf || sf.done) continue;
+      var st = (now - sf.t0) / 1000, D = 1.5;
+      if (st >= D) { sf.done = true; sf.g.removeAttribute("transform"); sf.g.style.opacity = ""; burst(tr, 200, 52, 22, 56); if (tr.opts.sound) chime(); continue; }
+      var q = st / D, fall = q < .78 ? easeOut(q / .78) : 1, bounce = q < .78 ? 0 : Math.sin((q - .78) / .22 * Math.PI) * 5;
+      sf.g.style.opacity = Math.min(1, st / .25);
+      sf.g.setAttribute("transform", "translate(0 " + (-170 * (1 - fall) - bounce).toFixed(1) + ") rotate(" + ((1 - fall) * -24).toFixed(1) + " 200 52)");
     }
     for (var k = fx.length - 1; k >= 0; k--) {
       var f = fx[k], tt = (now - f.t0) / 700;
@@ -121,65 +148,208 @@
   }
   requestAnimationFrame(frame);
 
+  /* ---- the tree: real drooping boughs, back to front, opaque so nothing shows through ---- */
+  function bough(x0, y0, x1, y1, th, seed) {
+    var cx = x0 + (x1 - x0) * .5, cy = y0 - 5 - Math.abs(x1 - x0) * .06, N = 16, up = [], dn = [];
+    for (var i = 0; i <= N; i++) {
+      var t = i / N, u = 1 - t;
+      var px = u * u * x0 + 2 * u * t * cx + t * t * x1, py = u * u * y0 + 2 * u * t * cy + t * t * y1;
+      var tx = 2 * u * (cx - x0) + 2 * t * (x1 - cx), ty = 2 * u * (cy - y0) + 2 * t * (y1 - cy), l = Math.hypot(tx, ty) || 1, nx = -ty / l, ny = tx / l;
+      if (ny > 0) { nx = -nx; ny = -ny; } // normal points up
+      var hw = th / 2 * Math.pow(1 - t, .85) + .4, serr = (i % 2 ? 1.9 : 0) * (1 - t * .5) * (1 + ((i * 7 + seed) % 3) / 6);
+      up.push([px + nx * hw, py + ny * hw]);
+      dn.push([px - nx * (hw * 1.15 + serr), py - ny * (hw * 1.15 + serr)]);
+    }
+    var pts = up.concat(dn.reverse());
+    return "M" + pts.map(function (p) { return p[0].toFixed(1) + " " + p[1].toFixed(1); }).join("L") + "Z";
+  }
+  function drawTree(svg, id) {
+    var g = el("g", { "class": "pinetree" }, svg);
+    el("ellipse", { cx: 200, cy: 452, rx: 150, ry: 9, fill: "#d8c69c" }, g);
+    el("path", { d: "M185 410 L183 456 Q200 462 217 456 L215 410Z", fill: "url(#bark" + id + ")" }, g);
+    el("path", { d: "M190 414 L189 454", stroke: "#5a3a1f", "stroke-width": 1.2, opacity: .5, fill: "none" }, g);
+    var order = TIERS.slice().reverse(); // bottom tier first; upper boughs droop over the one below
+    function rnd(n) { var v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); }
+    order.forEach(function (t, ti) {
+      var x = t[0], y = t[1], w = t[2], b = t[3], K = 6, tier = TIERS.length - 1 - ti;
+      // dark core so gaps between boughs read as depth, not as background
+      el("path", { d: "M" + x + " " + (y - 2) + " L" + (x + w * .8) + " " + (b - 8) + " Q" + x + " " + (b - 2) + " " + (x - w * .8) + " " + (b - 8) + "Z", fill: "#123222" }, g);
+      for (var k = K - 1; k >= 0; k--) {
+        var f = (k + .5) / K, yk = y + (b - y) * (.14 + .8 * f);
+        [-1, 1].forEach(function (s) {
+          var sd = tier * 40 + k * 7 + (s < 0 ? 1 : 2), full = k === K - 1;
+          var r = w * ((yk - y) / (b - y)) * (full ? 1.02 : .95 + rnd(sd) * .06), tipY = yk + 8 + 12 * f + rnd(sd + 3) * 7 + (full ? 1 : 0), th = 19 + 9 * f;
+          var lit = mix("#49a073", "w", .12 * (1 - f));
+          el("path", { d: bough(x - s * 6, yk + 3.5, x + s * r, tipY + 3.5, th, sd), fill: s < 0 ? "#235f40" : "#1a4a32" }, g);
+          el("path", { d: bough(x - s * 6, yk, x + s * r * .985, tipY, th * .8, sd + 1), fill: s < 0 ? lit : mix(lit, "k", .14) }, g);
+          // a lighter spine along the top of each bough
+          el("path", { d: "M" + (x - s * 4) + " " + (yk - 2) + " Q" + (x + s * r * .5) + " " + (yk - 7 - Math.abs(r) * .05) + " " + (x + s * r * .9) + " " + (tipY - 2), stroke: s < 0 ? "#6cbb8a" : "#4f9b6c", "stroke-width": 1.1, "stroke-linecap": "round", fill: "none", opacity: .9 }, g);
+        });
+      }
+      // a few short needle tufts and a bright rim on the left to read as light from the upper left
+      for (var q = 0; q < 7; q++) { var qy = y + (b - y) * (.3 + q * .1), qx = x - w * ((qy - y) / (b - y)) * (.25 + (q * 37 % 60) / 100); el("path", { d: "M" + qx.toFixed(1) + " " + qy.toFixed(1) + " l-4 5 M" + qx.toFixed(1) + " " + qy.toFixed(1) + " l1 6", stroke: "#4f9b6c", "stroke-width": 1, "stroke-linecap": "round", opacity: .8, fill: "none" }, g); }
+      // soft shadow this tier throws on the one below
+      if (ti < TIERS.length - 1) el("ellipse", { cx: x, cy: b + 3, rx: w * .78, ry: 7, fill: "#0b2416", opacity: .22, filter: "url(#soft" + id + ")" }, g);
+    });
+  }
+
   function create(svg, opts) {
     opts = opts || {};
     var id = opts.id || "t" + Math.random().toString(36).slice(2, 7);
-    svg.setAttribute("viewBox", "0 0 400 470");
+    var OX = opts.callouts ? 120 : 0;
+    svg.setAttribute("viewBox", (-OX) + " 0 " + (400 + 2 * OX) + " 470");
     svg.textContent = "";
     defs(svg, id);
-    el("ellipse", { cx: 200, cy: 458, rx: 150, ry: 9, fill: "#d8c69c" }, svg);
-    el("rect", { x: 182, y: 416, width: 36, height: 44, rx: 4, fill: "#7a4e2c" }, svg); el("rect", { x: 182, y: 416, width: 12, height: 44, fill: "#8e5d36" }, svg);
-    TIERS.forEach(function (t) {
-      var x = t[0], y = t[1], w = t[2], b = t[3];
-      el("path", { d: "M" + x + " " + y + " L" + (x + w) + " " + b + " Q" + x + " " + (b + 18) + " " + (x - w) + " " + b + " Z", fill: "url(#pine" + id + ")" }, svg);
-      el("path", { d: "M" + x + " " + y + " L" + (x - w) + " " + b + " Q" + (x - w / 2) + " " + (b + 9) + " " + (x - w * .25) + " " + (b + 12) + " Z", fill: "#3b7d58", opacity: .5 }, svg);
-      el("path", { d: "M" + (x - w) + " " + b + " Q" + x + " " + (b + 18) + " " + (x + w) + " " + b, stroke: "#143524", "stroke-width": 3, fill: "none", opacity: .5 }, svg);
-    });
+    drawTree(svg, id);
     var lg = el("g", { "class": "garland" }, svg);
-    GARLANDS.forEach(function (g) { el("path", { d: "M" + g[0] + " " + g[1] + " Q200 " + (g[1] + 26 * g[4]) + " " + g[2] + " " + g[3], fill: "none", stroke: "#e9cf7a", "stroke-width": 1.4, opacity: .7 }, lg); });
-    var bulbs = BULBS.map(function (b) { var c = el("circle", { cx: b[0].toFixed(1), cy: b[1].toFixed(1), r: 3.4, fill: "#5d6b62", "class": "bulb" }, lg); c.style.animationDelay = b[3] + "s"; return c; });
-    var tree = { svg: svg, id: id, opts: opts, star: el("g", {}, svg), bb: el("g", {}, svg), spots: el("g", {}, svg), fx: el("g", {}, svg), have: {}, pickOn: false, lit: 0 };
+    GARLANDS.forEach(function (g) { el("path", { d: "M" + g[0] + " " + g[1] + " Q200 " + (g[1] + 26 * g[4]) + " " + g[2] + " " + g[3], fill: "none", stroke: "#f3dc8e", "stroke-width": 1.5, opacity: .85 }, lg); });
+    var glows = [], bulbs = BULBS.map(function (b) {
+      var gl = el("circle", { cx: b[0].toFixed(1), cy: b[1].toFixed(1), r: 3.4, fill: b[2], "class": "glow", opacity: 0 }, lg); gl.style.animationDelay = (b[3] * 1.4).toFixed(2) + "s"; glows.push(gl);
+      var c = el("circle", { cx: b[0].toFixed(1), cy: b[1].toFixed(1), r: 3.4, fill: "#5d6b62", "class": "bulb" }, lg); c.style.animationDelay = b[3] + "s"; return c;
+    });
+    var tree = { svg: svg, id: id, opts: opts, lead: el("g", {}, svg), bb: el("g", {}, svg), star: el("g", {}, svg), spots: el("g", {}, svg), fx: el("g", {}, svg), have: {}, pickOn: false, lit: 0, ox: OX };
 
+    function starShape(g) {
+      el("circle", { cx: 200, cy: 52, r: 40, fill: "url(#starglow" + id + ")" }, g);
+      var pts = starPts(200, 52, 30, 13);
+      el("polygon", { points: pts, fill: "#e0a526", stroke: "#b8872b", "stroke-width": 1.6, "stroke-linejoin": "round" }, g);
+      // faceted: each arm lit on one side
+      for (var i = 0; i < 5; i++) {
+        var a = -Math.PI / 2 + i * 2 * Math.PI / 5, a1 = a - Math.PI / 5, a2 = a + Math.PI / 5;
+        var tip = [200 + 30 * Math.cos(a), 52 + 30 * Math.sin(a)], l = [200 + 13 * Math.cos(a1), 52 + 13 * Math.sin(a1)], r = [200 + 13 * Math.cos(a2), 52 + 13 * Math.sin(a2)];
+        el("polygon", { points: "200,52 " + tip[0].toFixed(1) + "," + tip[1].toFixed(1) + " " + l[0].toFixed(1) + "," + l[1].toFixed(1), fill: "#ffd54a" }, g);
+      }
+      el("circle", { cx: 200, cy: 52, r: 4.2, fill: "#fff3c4" }, g);
+    }
+    function starOff(g) { el("polygon", { points: starPts(200, 52, 30, 13), fill: "none", stroke: "#c9962e", "stroke-width": 2.5, "stroke-dasharray": "5 4", "stroke-linejoin": "round" }, g); }
+    var starNow = null;
     tree.setStar = function (lit) {
-      if (tree.star.firstChild && tree.starLit === !!lit) return;
-      tree.star.textContent = "";
-      if (lit) { el("circle", { cx: 200, cy: 52, r: 34, fill: "#ffe27a", opacity: .35, filter: "url(#soft" + id + ")" }, tree.star); el("polygon", { "class": "starlit", points: starPts(200, 52, 30, 13), fill: "#ffd54a", stroke: "#c9962e", "stroke-width": 2 }, tree.star); }
-      else el("polygon", { points: starPts(200, 52, 30, 13), fill: "none", stroke: "#c9962e", "stroke-width": 2.5, "stroke-dasharray": "5 4" }, tree.star);
-      if (lit && tree.starLit === false) burst(tree, 200, 52, 16, 48);
-      tree.starLit = !!lit;
+      lit = !!lit;
+      if (starNow === lit) return;
+      var was = starNow; starNow = lit;
+      tree.star.textContent = ""; tree.starLit = lit;
+      tree.star.removeAttribute("transform"); tree.star.style.opacity = "";
+      if (!lit) { starOff(tree.star); tree.starFall = null; return; }
+      var g = el("g", { "class": "starlit" }, tree.star); starShape(g);
+      if (was === false && !still) { tree.starFall = { g: tree.star, t0: performance.now(), done: false }; tree.star.setAttribute("transform", "translate(0 -170)"); tree.star.style.opacity = 0; }
     };
-    tree.setStar(false); tree.starLit = false;
+    tree.setStar(false);
 
     tree.setLights = function (n) {
       n = Math.max(0, Math.min(BULBS.length, n | 0));
       for (var i = 0; i < ORDER.length; i++) {
         var c = bulbs[ORDER[i]], on = i < n;
         c.setAttribute("fill", on ? BULBS[ORDER[i]][2] : "#5d6b62");
-        c.classList.toggle("on", on);
+        c.classList.toggle("on", on); glows[ORDER[i]].classList.toggle("on", on);
         if (on && i >= tree.lit && tree.lit > 0 && !still) burst(tree, BULBS[ORDER[i]][0], BULBS[ORDER[i]][1], 4, 10);
       }
       tree.lit = n;
     };
     var twT;
-    tree.twinkle = function () { svg.classList.add("cheer"); clearTimeout(twT); twT = setTimeout(function () { svg.classList.remove("cheer"); }, 2200); };
+    tree.twinkle = function () { svg.classList.add("sparkling"); clearTimeout(twT); twT = setTimeout(function () { svg.classList.remove("sparkling"); }, 2400); };
 
+    /* ---- name labels: placed so none sits on another label or bauble; overflow goes to the margins ---- */
+    var obst = [];
+    function ballBox(spot) { var p = SPOTS[spot]; return { cx: p[0], cy: p[1], r: R + 1.5 }; }
+    function hitsBall(rc, b) { var nx = Math.max(rc.x, Math.min(b.cx, rc.x + rc.w)), ny = Math.max(rc.y, Math.min(b.cy, rc.y + rc.h)); return Math.hypot(nx - b.cx, ny - b.cy) < b.r; }
+    function hitsRect(a, b) { return a.x < b.x + b.w + 1 && a.x + a.w + 1 > b.x && a.y < b.y + b.h + 1 && a.y + a.h + 1 > b.y; }
+    function freeAt(rc, self) {
+      var lo = OX ? -2 : 2, hi = OX ? 402 : 398; if (rc.x < lo || rc.x + rc.w > hi || rc.y < 2 || rc.y + rc.h > 468) return false;
+      for (var k in tree.have) { var r = tree.have[k]; if (r.spot !== self && hitsBall(rc, ballBox(r.spot))) return false; if (r.spot === self && hitsBall(rc, { cx: SPOTS[self][0], cy: SPOTS[self][1], r: R + 1.5 })) return false; }
+      // the hook and string above each bauble
+      for (var k2 in tree.have) { var q = SPOTS[tree.have[k2].spot], s = { x: q[0] - 2, y: q[1] - DROP - 2, w: 4, h: DROP - R + 2 }; if (hitsRect(rc, s)) return false; }
+      for (var i = 0; i < obst.length; i++) if (obst[i].spot !== self && hitsRect(rc, obst[i])) return false;
+      return true;
+    }
+    function placeLabel(rec) {
+      var p = SPOTS[rec.spot], nick = rec.nick, words = nick.split(" "), two = [words[0], words.slice(1).join(" ")].filter(Boolean);
+      var sizes = [11, 9.6, 8.6, 7.8, 7];
+      for (var si = 0; si < sizes.length; si++) {
+        var f = sizes[si], forms = [[nick], two.length > 1 ? two : null];
+        for (var fi = 0; fi < forms.length; fi++) {
+          var lines = forms[fi]; if (!lines) continue;
+          var w = Math.max.apply(null, lines.map(function (s) { return s.length; })) * f * .56 + 4, h = lines.length * f * 1.08 + 2;
+          var c = [[p[0] - w / 2, p[1] + R + 1], [p[0] + R + 1, p[1] - h / 2], [p[0] - R - 1 - w, p[1] - h / 2], [p[0] - w / 2, p[1] - R - 1 - h], [p[0] + R - 3, p[1] + R - 2], [p[0] - R + 3 - w, p[1] + R - 2]];
+          for (var ci = 0; ci < c.length; ci++) {
+            var rc = { x: c[ci][0], y: c[ci][1], w: w, h: h, spot: rec.spot };
+            if (freeAt(rc, rec.spot)) return { rc: rc, lines: lines, f: f, anchor: "middle", ax: rc.x + w / 2 };
+          }
+        }
+      }
+      return null;
+    }
+    function setLabel(rec, pl) {
+      var t = rec.tag; if (!t) return; t.textContent = "";
+      if (rec.mark) { rec.mark.remove(); rec.mark = null; }
+      var o = obst.filter(function (r) { return r.spot === rec.spot; }); o.forEach(function (r) { obst.splice(obst.indexOf(r), 1); });
+      if (!pl) { t.setAttribute("display", "none"); return; }
+      t.removeAttribute("display");
+      t.setAttribute("font-size", pl.f); t.setAttribute("text-anchor", pl.anchor);
+      pl.lines.forEach(function (ln, i) { var s = el("tspan", { x: (pl.ax - rec.x).toFixed(1), y: (pl.rc.y - (rec.y) + pl.f * (.95 + i * 1.08)).toFixed(1) }, t); s.textContent = ln; });
+      if (pl.rc) obst.push(pl.rc);
+      rec.lab = pl;
+    }
+    function relayout() {
+      obst = []; var recs = Object.keys(tree.have).map(function (k) { return tree.have[k]; }).sort(function (a, b) { return a.n - b.n; }), over = [];
+      tree.lead.textContent = "";
+      recs.forEach(function (r) { if (!r.tag) return; var pl = placeLabel(r); if (pl) setLabel(r, pl); else { setLabel(r, null); over.push(r); } });
+      if (!over.length) return;
+      if (!opts.callouts) return;
+      // margins: left half to the left, right half to the right, ordered by height so leaders do not cross
+      [-1, 1].forEach(function (side) {
+        var list = over.filter(function (r) { return (SPOTS[r.spot][0] < 200) === (side < 0); }).sort(function (a, b) { return SPOTS[a.spot][1] - SPOTS[b.spot][1]; });
+        if (!list.length) return;
+        var slots = Math.floor(440 / 12.5), pitch = Math.min(15, 440 / Math.max(list.length, 1));
+        var y0 = 235 - (list.length - 1) * pitch / 2;
+        list.forEach(function (r, i) {
+          var ly = y0 + i * pitch, p = SPOTS[r.spot], t = r.tag, x = side < 0 ? -8 : 408;
+          t.removeAttribute("display"); t.textContent = ""; t.setAttribute("font-size", 10); t.setAttribute("text-anchor", side < 0 ? "end" : "start");
+          var s = el("tspan", { x: (x - r.x).toFixed(1), y: (ly + 3.5 - r.y).toFixed(1) }, t); s.textContent = r.nick;
+          var ex = side < 0 ? p[0] - R - 1 : p[0] + R + 1;
+          el("path", { d: "M" + (x + (side < 0 ? 3 : -3)) + " " + ly.toFixed(1) + " L" + ex.toFixed(1) + " " + p[1], stroke: "#b8872b", "stroke-width": .6, opacity: .5, fill: "none" }, tree.lead);
+          r.lab = { callout: true };
+        });
+      });
+    }
+
+    var seq = 0;
+    function addBauble(spot, b, quiet, from) {
+      var x = SPOTS[spot][0], yy = SPOTS[spot][1] - DROP;
+      var g = el("g", { transform: "translate(" + x + " " + yy + ")" }, tree.bb), sw = bauble(id, b.team);
+      g.appendChild(sw);
+      var tag = null;
+      if (opts.names) { tag = el("text", { "class": "tag" + (quiet ? " on" : ""), "font-weight": 800, fill: "#2B2118", "paint-order": "stroke", stroke: "#fff8e8", "stroke-width": 3, "stroke-linejoin": "round" }, g); tag.setAttribute("transform", ""); }
+      var rec = { g: g, sw: sw, x: x, y: yy, spot: spot, n: seq++, nick: b.nick || "", t0: quiet || still ? -1e9 : performance.now(), phase: spot * 1.7, tag: tag, tree: tree, landed: !!quiet, from: from || null };
+      if (still && tag) tag.classList.add("on");
+      live.push(rec); tree.have[spot] = rec;
+      return rec;
+    }
     tree.setTree = function (map, quiet) {
-      map = map || {};
+      map = map || {}; var changed = false;
       Object.keys(map).forEach(function (k) {
         var spot = +k, b = map[k];
-        if (tree.have[spot] || !SPOTS[spot]) return;
-        var x = SPOTS[spot][0], yy = SPOTS[spot][1] - DROP;
-        var g = el("g", { transform: "translate(" + x + " " + yy + ")" }, tree.bb), sw = bauble(id, b.team);
-        g.appendChild(sw);
-        var tag = null;
-        if (opts.names) { tag = el("text", { "class": "tag" + (quiet ? " on" : ""), x: 0, y: DROP + R + 11, "text-anchor": "middle", "font-size": 8.5, "font-weight": 800, fill: "#2B2118", "paint-order": "stroke", stroke: "#fff8e8", "stroke-width": 3 }, g); tag.textContent = b.nick; }
-        var rec = { g: g, sw: sw, x: x, y: yy, t0: quiet || still ? -1e9 : performance.now(), phase: spot * 1.7, tag: tag, tree: tree, landed: !!quiet };
-        if (still && tag) tag.classList.add("on");
-        live.push(rec); tree.have[spot] = rec;
+        if (!SPOTS[spot]) return;
+        if (tree.have[spot]) { if (tree.have[spot].pending) { tree.have[spot].pending = false; tree.have[spot].nick = b.nick || tree.have[spot].nick; changed = true; } return; }
+        addBauble(spot, b, quiet); changed = true;
       });
-      Object.keys(tree.have).forEach(function (k) { if (!map[k]) { var r = tree.have[k]; r.g.remove(); live.splice(live.indexOf(r), 1); delete tree.have[k]; } });
+      Object.keys(tree.have).forEach(function (k) { if (!map[k] && !tree.have[k].pending) { removeRec(tree.have[k]); changed = true; } });
+      if (changed && opts.names) relayout();
       if (tree.pickOn) drawSpots();
     };
+    function removeRec(r) { r.g.remove(); live.splice(live.indexOf(r), 1); delete tree.have[r.spot]; }
+    /* the phone: a bauble let go over a spot settles from there, before the server has answered */
+    tree.hang = function (spot, nick, team, from) {
+      if (tree.have[spot] || !SPOTS[spot]) return null;
+      var rec = addBauble(spot, { nick: nick || "", team: team }, false, from); rec.pending = true;
+      rec.landed = false; if (tree.pickOn) drawSpots();
+      setTimeout(function () { if (rec.pending && tree.have[spot] === rec) { removeRec(rec); if (tree.pickOn) drawSpots(); } }, 9000);
+      return rec;
+    };
+    tree.unhang = function (spot) { var r = tree.have[spot]; if (r && r.pending) { removeRec(r); if (tree.pickOn) drawSpots(); } };
+    tree.toLocal = function (cx, cy) {
+      var m = svg.getScreenCTM(); if (!m) return null; var pt = svg.createSVGPoint(); pt.x = cx; pt.y = cy; var q = pt.matrixTransform(m.inverse()); return { x: q.x, y: q.y, ppu: m.a };
+    };
+    tree.spotAt = function (spot) { return SPOTS[spot] ? { x: SPOTS[spot][0], y: SPOTS[spot][1] - DROP } : null; };
     function drawSpots() {
       tree.spots.textContent = "";
       if (!tree.pickOn) return;
@@ -193,14 +363,33 @@
     svg.addEventListener("click", function (e) { var t = e.target.closest && e.target.closest(".spot"); if (t && tree.pickOn && tree.onPick) tree.onPick(+t.getAttribute("data-i")); });
     svg.addEventListener("keydown", function (e) { var t = e.target.closest && e.target.closest(".spot"); if (t && (e.key === "Enter" || e.key === " ") && tree.onPick) { e.preventDefault(); tree.onPick(+t.getAttribute("data-i")); } });
     tree.nearest = function (cx, cy) {
-      var pt = svg.createSVGPoint(); pt.x = cx; pt.y = cy;
-      var m = svg.getScreenCTM(); if (!m) return -1;
-      var q = pt.matrixTransform(m.inverse()), best = -1, bd = 1e9;
+      var q = tree.toLocal(cx, cy); if (!q) return -1;
+      var best = -1, bd = 1e9;
       SPOTS.forEach(function (p, i) { if (tree.have[i]) return; var d = Math.hypot(p[0] - q.x, p[1] - q.y); if (d < bd) { bd = d; best = i; } });
       return bd < 40 ? best : -1;
     };
     tree.highlight = function (spot) { [].forEach.call(tree.spots.querySelectorAll(".spot"), function (s) { s.classList.toggle("near", +s.getAttribute("data-i") === spot); }); };
+    trees.push(tree);
     return tree;
+  }
+
+
+  /* ---- one drawn style for every icon: warm gold, red and green, no OS emoji ---- */
+  var TEAMICON = ["bell", "tree", "snowman", "reindeer"];
+  function icon(kind, px, team) {
+    var s = document.createElementNS(NS, "svg");
+    s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("width", px || 20); s.setAttribute("height", px || 20); s.setAttribute("aria-hidden", "true"); s.setAttribute("class", "ico ico-" + kind);
+    var K = "#7a5710", G = "#e0a526", Y = "#ffd54a";
+    if (kind === "team") kind = TEAMICON[team | 0] || "bell";
+    if (kind === "star") { el("polygon", { points: starPts(12, 12.6, 10.6, 4.6), fill: Y, stroke: G, "stroke-width": 1.4, "stroke-linejoin": "round" }, s); el("polygon", { points: starPts(12, 12.6, 5.6, 2.4), fill: "#fff3c4" }, s); }
+    else if (kind === "bauble") { var c = TEAM[team | 0] || TEAM[0]; el("rect", { x: 9.6, y: 1.6, width: 4.8, height: 3.6, rx: 1, fill: G }, s); el("circle", { cx: 12, cy: 14, r: 8.2, fill: c }, s); el("circle", { cx: 12, cy: 14, r: 8.2, fill: "none", stroke: mix(c, "k", .35), "stroke-width": 1 }, s); el("ellipse", { cx: 8.8, cy: 10.4, rx: 2.6, ry: 1.5, fill: "#fff", opacity: .85, transform: "rotate(-35 8.8 10.4)" }, s); }
+    else if (kind === "bell") { el("path", { d: "M12 3a1.4 1.4 0 0 1 1.4 1.4C16.6 5.3 18 8 18 11.2c0 3.3 1.4 4.5 2.6 5.8H3.4C4.6 15.7 6 14.5 6 11.2 6 8 7.4 5.3 10.6 4.400A1.4 1.4 0 0 1 12 3Z", fill: Y, stroke: G, "stroke-width": 1.3, "stroke-linejoin": "round" }, s); el("circle", { cx: 12, cy: 19.4, r: 2.2, fill: G }, s); }
+    else if (kind === "tree") { el("rect", { x: 10.4, y: 18.6, width: 3.2, height: 3.6, fill: "#7a4e2c" }, s); [[12, 2.2, 6.2, 9], [12, 6.2, 8, 13], [12, 10.4, 10, 19]].forEach(function (t) { el("path", { d: "M" + t[0] + " " + t[1] + "L" + (t[0] + t[2]) + " " + t[3] + "Q12 " + (t[3] + 1.6) + " " + (t[0] - t[2]) + " " + t[3] + "Z", fill: "#2f7351", stroke: "#1f4d36", "stroke-width": 1, "stroke-linejoin": "round" }, s); }); }
+    else if (kind === "snowman") { el("circle", { cx: 12, cy: 17, r: 5.4, fill: "#fff", stroke: "#8aa0b8", "stroke-width": 1.2 }, s); el("circle", { cx: 12, cy: 8.8, r: 3.9, fill: "#fff", stroke: "#8aa0b8", "stroke-width": 1.2 }, s); el("rect", { x: 8.6, y: 2.6, width: 6.8, height: 2.8, rx: .8, fill: "#2B2118" }, s); el("rect", { x: 7.2, y: 5, width: 9.6, height: 1.2, rx: .6, fill: "#2B2118" }, s); el("path", { d: "M8.4 12.200h7.2", stroke: "#c8283d", "stroke-width": 1.8, "stroke-linecap": "round" }, s); el("circle", { cx: 10.7, cy: 8.6, r: .6, fill: "#2B2118" }, s); el("circle", { cx: 13.3, cy: 8.6, r: .6, fill: "#2B2118" }, s); el("path", { d: "M12 9.600l2.2.8-2.2.5Z", fill: "#d97706" }, s); }
+    else if (kind === "reindeer") { el("path", { d: "M8.6 8C7 6.6 6 4.4 6.2 2.400M6.7 5.2 4.4 4.800M15.4 8C17 6.6 18 4.4 17.8 2.400M17.3 5.200l2.3-.4", stroke: "#7a4e2c", "stroke-width": 1.5, fill: "none", "stroke-linecap": "round" }, s); el("path", { d: "M7.6 8.600C7.6 7.8 9.4 7.4 12 7.400s4.4.4 4.4 1.200c0 3.8-1.6 8.2-4.4 12.400C9.2 16.8 7.6 12.4 7.6 8.600Z", fill: "#a8703c", stroke: "#7a4e2c", "stroke-width": 1, "stroke-linejoin": "round" }, s); el("circle", { cx: 10, cy: 11.4, r: .9, fill: "#2B2118" }, s); el("circle", { cx: 14, cy: 11.4, r: .9, fill: "#2B2118" }, s); el("circle", { cx: 12, cy: 19.2, r: 1.9, fill: "#c8283d" }, s); }
+    else if (kind === "cheer") { for (var i = 0; i < 8; i++) { var a = i * Math.PI / 4; el("path", { d: "M" + (12 + 5 * Math.cos(a)).toFixed(1) + " " + (12 + 5 * Math.sin(a)).toFixed(1) + "L" + (12 + 10 * Math.cos(a)).toFixed(1) + " " + (12 + 10 * Math.sin(a)).toFixed(1), stroke: i % 2 ? G : "#c8283d", "stroke-width": 2.2, "stroke-linecap": "round" }, s); } el("circle", { cx: 12, cy: 12, r: 3, fill: Y }, s); }
+    else /* sparkle */ el("path", { d: "M12 1.600C12.8 8 16 11.2 22.4 12 16 12.8 12.8 16 12 22.4 11.2 16 8 12.8 1.6 12 8 11.2 11.2 8 12 1.600Z", fill: Y, stroke: G, "stroke-width": 1, "stroke-linejoin": "round" }, s);
+    return s;
   }
 
   function lone(svg, id, team) {
@@ -216,10 +405,10 @@
    * Resolves to a PNG Blob. Nothing is sent anywhere. */
   function picture(s, opts) {
     opts = opts || {};
-    var W = 1080, H = 1350, TW = 860, TH = Math.round(TW * 470 / 400);
+    var W = 1080, H = 1350, TW = 1000, TH = Math.round(TW * 470 / 640);
     var svg = document.createElementNS(NS, "svg");
     svg.setAttribute("xmlns", NS); svg.setAttribute("width", TW); svg.setAttribute("height", TH);
-    var t = create(svg, { id: "snap", names: true });
+    var t = create(svg, { id: "snap", names: true, callouts: true });
     t.setTree(s.tree || {}, true); t.setLights(lights(s)); t.setStar(!!s.star);
     fx.filter(function (f) { return f.s.ownerSVGElement === svg; }).forEach(function (f) { f.s.remove(); fx.splice(fx.indexOf(f), 1); });
     var mineN = 0;
@@ -250,7 +439,7 @@
         URL.revokeObjectURL(url);
         var n = Object.keys(s.tree || {}).length, y = H - 150;
         c.fillStyle = "#1F4D36"; c.font = "bold 32px " + sans;
-        c.fillText(n + (n === 1 ? " bauble" : " baubles") + " hung by the family" + (s.star ? " · ⭐ star by " + s.star.nick : ""), W / 2, y);
+        c.fillText(n + (n === 1 ? " bauble" : " baubles") + " hung by the family" + (s.star ? " · star by " + s.star.nick : ""), W / 2, y);
         c.font = "26px " + sans; c.fillStyle = "#5E5242";
         if (opts.mine) c.fillText(mineN ? "Ours are ringed in gold: " + opts.mine : "We were " + opts.mine, W / 2, y + 44);
         c.font = "italic 28px " + serif; c.fillStyle = "#7E1717"; c.fillText("Merry Christmas from the Kyakas!", W / 2, y + 90);
@@ -260,5 +449,5 @@
       img.src = url;
     });
   }
-  window.CKCTree = { create: create, bauble: lone, lights: lights, picture: picture, SPOTS: SPOTS, BULBS: BULBS.length, TEAM: TEAM, chime: chime };
+  window.CKCTree = { create: create, bauble: lone, lights: lights, picture: picture, icon: icon, TEAMICON: TEAMICON, SPOTS: SPOTS, BULBS: BULBS.length, TEAM: TEAM, chime: chime };
 })();

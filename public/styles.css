@@ -269,7 +269,7 @@ body{padding-bottom:calc(5.2rem + env(safe-area-inset-bottom,0px))}
 .tray{display:flex;align-items:center;gap:.8rem;padding:.6rem .8rem;border:2px dashed var(--gold);border-radius:10px;background:#FFF6D8;font-family:var(--sans);font-size:.92rem;font-weight:600;color:var(--green)}
 .tray .grab{flex:none;width:64px;height:84px;cursor:grab;touch-action:none;animation:bob 2.4s ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(-4px) rotate(3deg)}}
-.ghost{position:fixed;left:0;top:0;width:72px;height:94px;z-index:50;pointer-events:none;transform-origin:36px 6px;filter:drop-shadow(0 6px 8px rgba(0,0,0,.25))}
+.ghost{position:fixed;left:0;top:0;width:72px;height:94px;z-index:50;pointer-events:none;transform-origin:36px 18px;will-change:transform;filter:drop-shadow(0 6px 8px rgba(0,0,0,.25))}
 .spot{cursor:pointer}
 .spot circle{fill:rgba(184,135,43,.12);stroke:var(--gold);stroke-width:1.2;stroke-dasharray:2 2;animation:glow 1.6s ease-in-out infinite}
 .spot.near circle{fill:rgba(31,77,54,.25);stroke:var(--green);stroke-width:2.2;stroke-dasharray:none}
@@ -277,12 +277,31 @@ body{padding-bottom:calc(5.2rem + env(safe-area-inset-bottom,0px))}
 @keyframes glow{50%{fill:rgba(184,135,43,.3)}}
 .bulb{transition:fill .5s}
 .bulb.on{animation:tw 2.6s ease-in-out infinite}
-svg.cheer .bulb.on{animation-duration:.45s}
+/* a cheer adds a sparkle halo; the bulbs themselves keep their own rhythm, so nothing jumps */
+.bulbs-glow,.glow{transform-box:fill-box;transform-origin:center;pointer-events:none}
+svg.sparkling .glow.on{animation:spk 1s ease-out infinite}
+@keyframes spk{0%{opacity:.95;transform:scale(.7)}100%{opacity:0;transform:scale(3.4)}}
 @keyframes tw{0%,100%{opacity:1}50%{opacity:.55}}
 .tag{opacity:0;transition:opacity .4s}
 .tag.on{opacity:1}
 .starlit{animation:starpulse 2s ease-in-out infinite;transform-origin:200px 52px}
-@keyframes starpulse{50%{transform:scale(1.08)}}
+@keyframes starpulse{50%{transform:scale(1.07)}}
+
+/* your spark */
+.sparkcard{padding:1rem;text-align:center;margin:1rem 0}
+.sparkcard h3{font-size:1.35rem}
+.sp-me{display:flex;justify-content:center;min-height:96px}
+.sp-gen{font-family:var(--serif);font-weight:700;font-size:1.7rem;color:var(--red);margin:.2rem 0 .1rem}
+.sp-by{margin:0 0 .6rem;font-family:var(--sans);color:var(--muted)}
+.sp-by b{color:var(--green)}
+.sp-kids{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem .9rem;margin:.2rem 0 .4rem}
+.sp-kids div{font-family:var(--sans);font-size:.8rem;font-weight:700;color:var(--ink);max-width:6.4rem;line-height:1.15}
+.sp-kids svg{display:block;margin:0 auto .1rem}
+.sp-reach{margin:.4rem 0 0;font-family:var(--sans);color:var(--muted)}
+.sp-reach b{display:block;font-family:var(--serif);font-size:2.8rem;line-height:1;color:var(--green)}
+.ico{flex:none;vertical-align:middle}
+.cheerbtn .ico,#hostStar .ico,.leaders .ico,.scores .ico,.meChip .ico{margin-right:.35rem}
+.leaders .pts{display:inline-flex;align-items:center;gap:.3rem}
 
 /* pass it on */
 .passon{padding:1rem;text-align:center;margin:1rem 0}

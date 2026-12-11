@@ -8,6 +8,7 @@
 <meta name="color-scheme" content="light">
 <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/screen.css">
+<link rel="stylesheet" href="/spark.css">
 </head>
 <body>
 <div class="tv">
@@ -52,11 +53,14 @@
     </aside>
   </main>
 
+  <section class="sparkstage" id="sparkStage" aria-hidden="true"><svg id="sparkSvg" role="img" aria-label="The spark family"></svg></section>
+
   <footer class="foot">
     <span id="tvGuests">Waiting for the first phone</span>
     <span id="tvCheers"></span>
-    <button type="button" class="sound" id="soundBtn">🔔 Turn on the chimes</button>
-    <span class="hostkeys" id="hostKeys" hidden><button type="button" id="tvSave">🖼 Save tree picture</button> <button type="button" id="starBtn">⭐ Star draw</button></span>
+    <span class="pips" id="pips" aria-hidden="true"></span>
+    <button type="button" class="sound" id="soundBtn">Turn on the chimes</button>
+    <span class="hostkeys" id="hostKeys" hidden><button type="button" id="tvSave">Save tree picture</button> <button type="button" id="starBtn">Star draw</button></span>
   </footer>
 </div>
 
@@ -81,6 +85,7 @@
 
 <script src="/data.js"></script>
 <script src="/tree.js"></script>
+<script src="/spark.js"></script>
 <script src="/screen.js"></script>
 </body>
 </html>

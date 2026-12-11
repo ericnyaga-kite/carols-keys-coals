@@ -67,6 +67,10 @@ function leaders(s) {
     .sort((a, b) => b.baubles - a.baubles || a.at - b.at).slice(0, 6)
     .map((g) => ({ nick: g.nick, team: g.team, baubles: g.baubles, invites: g.invites }));
 }
+/* Everyone's nickname and who lit them (nicknames only), in the order they joined: the TV's spark family. */
+function family(s) {
+  return Object.values(s.guests).sort((a, b) => a.at - b.at).slice(0, 150).map((g) => [g.nick, g.by && g.by !== "the TV" ? g.by : ""]);
+}
 function publicMoment(s) {
   const m = s.moment;
   if (!m) return null;
@@ -77,7 +81,7 @@ function publicMoment(s) {
 export function gameState(s) {
   return {
     teams: s.teams, moment: publicMoment(s), quest: s.quest, tree: s.tree, spark: s.spark, chain: s.chain.slice(0, 8),
-    leaders: leaders(s), guests: Object.keys(s.guests).length, star: s.star || null,
+    leaders: leaders(s), guests: Object.keys(s.guests).length, star: s.star || null, family: family(s),
   };
 }
 export function publicState(s) {

@@ -1,0 +1,19 @@
+/* Spark family animations: shared by the TV and the phones. Kept in a file because the page's CSP blocks inline styles. */
+
+.sp-catch{animation:spcatch .78s cubic-bezier(.2,.9,.3,1) both;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes spcatch{0%{transform:scale(.1);opacity:0}25%{opacity:1}52%{transform:scale(1.18)}74%{transform:scale(.96)}100%{transform:scale(1)}}
+.sp-ign{animation:spign .6s .18s cubic-bezier(.2,1,.3,1) both;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes spign{0%{transform:scale(0,0)}55%{transform:scale(1.28,1.45)}100%{transform:scale(1,1)}}
+.sp-flick{animation:spflick 1.7s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes spflick{0%,100%{transform:scale(1,1)}35%{transform:scale(.94,1.07)}68%{transform:scale(1.04,.96)}}
+.sp-twink{animation:sptw 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 50%}
+@keyframes sptw{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(1.07) rotate(4deg)}}
+.sp-rise{animation:sprise 2.2s ease-out infinite;transform-box:fill-box}
+@keyframes sprise{0%{transform:translateY(0);opacity:0}15%{opacity:1}100%{transform:translateY(-34px);opacity:0}}
+.sp-ring{animation:spring .75s ease-out both;transform-box:fill-box;transform-origin:50% 50%}
+@keyframes spring{0%{transform:scale(.3);opacity:.9}100%{transform:scale(2.1);opacity:0}}
+.sp-name{animation:spname .55s .22s ease-out both}
+@keyframes spname{0%{opacity:0;transform:translateY(5px)}100%{opacity:1;transform:none}}
+.sp-dim{filter:grayscale(1);opacity:.38}
+.sp-lit{transition:filter .6s,opacity .6s}
+@media (prefers-reduced-motion:reduce){.sp-catch,.sp-ign,.sp-flick,.sp-twink,.sp-rise,.sp-ring,.sp-name{animation:none!important}}
