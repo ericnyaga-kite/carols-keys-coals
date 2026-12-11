@@ -41,15 +41,17 @@
 
   /* ---------- playing now ---------- */
   function renderNow() {
-    var i = S.now;
-    if (i < 0) { $("nowLbl").textContent = "The recital starts at 3:00 PM"; $("nowName").textContent = "First up: " + PERF[0].name; $("nowNext").textContent = "Grab a drink and claim your seat"; }
-    else if (i >= N) { $("nowLbl").textContent = "Now"; $("nowName").textContent = "The grand carol sing-along"; $("nowNext").textContent = "Words are on the Sing tab of your phone"; }
-    else {
+    var i = S.now, st = C.stage(i);
+    if (st.kind === "play") {
       $("nowLbl").textContent = "Playing now · " + PERF[i].n;
       $("nowName").textContent = PERF[i].name + " · " + PERF[i].p.map(function (k) { return PIECE[k].t; }).join(", ");
       $("nowNext").textContent = i + 1 < N ? "Up next: " + PERF[i + 1].name : "Up next: the carol sing-along";
+    } else {
+      $("nowLbl").textContent = st.label; $("nowName").textContent = st.name;
+      $("nowNext").textContent = st.kind === "sing" ? "Words are on the Sing tab of your phone" : st.kind === "end" ? "Save your tree picture on your phone: Tree tab" : st.next;
     }
   }
+  setInterval(function () { if (S.now < 0) renderNow(); }, 60000);
 
   /* ---------- the tree ---------- */
   function renderTree() {

@@ -6,7 +6,7 @@
  * Nothing here scores the young performers: applause is one shared room total.
  */
 export const PLAYERS = 7;          // keep in step with public/data.js
-export const STAGES = PLAYERS + 1; // index PLAYERS = carol sing-along
+export const STAGES = PLAYERS + 2; // index PLAYERS = carol sing-along, PLAYERS + 1 = thank you
 export const SPOTS = 60;           // bauble spots on the tree (positions live in public/tree.js)
 const MAX_REQUESTS = 60;
 const MAX_MESSAGES = 400;

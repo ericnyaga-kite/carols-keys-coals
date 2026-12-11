@@ -365,16 +365,22 @@ function renderPick() {
   box.appendChild(a);
 }
 function renderNow() {
-  var idx = S.now;
-  $("nowText").textContent = idx < 0 ? "Starting soon" : idx >= N ? "Carol sing-along" : PERF[idx].n + ". " + PERF[idx].name;
+  var idx = S.now, st = C.stage(idx);
+  document.body.dataset.stage = st.kind;
+  $("nowText").textContent = st.ribbon;
   var nc = $("ncName"), ul = $("ncPieces");
-  if (idx < 0) { $("ncLabel").textContent = "The recital starts at 3:00 PM"; nc.textContent = "First up: " + PERF[0].name; pieceList(ul, PERF[0]); $("ncNext").textContent = "Grab a seat near the piano."; }
-  else if (idx >= N) { $("ncLabel").textContent = "Now"; nc.textContent = "The grand carol sing-along"; ul.textContent = ""; $("ncNext").textContent = ""; var a = el("a", "btn", "Open the words"); a.href = "#sing"; $("ncNext").appendChild(a); }
-  else { $("ncLabel").textContent = "Playing now · " + PERF[idx].n; nc.textContent = PERF[idx].name; pieceList(ul, PERF[idx]); $("ncNext").textContent = idx + 1 < N ? "Up next: " + PERF[idx + 1].n + ". " + PERF[idx + 1].name : "Up next: the carol sing-along"; }
-  $("prev").disabled = idx < 0; $("next").disabled = idx >= N;
-  $("next").textContent = idx < 0 ? "Start recital" : idx === N - 1 ? "To the sing-along" : "Next player";
+  if (st.kind === "play") { $("ncLabel").textContent = "Playing now · " + PERF[idx].n; nc.textContent = PERF[idx].name; pieceList(ul, PERF[idx]); $("ncNext").textContent = idx + 1 < N ? "Up next: " + PERF[idx + 1].n + ". " + PERF[idx + 1].name : "Up next: the carol sing-along"; }
+  else {
+    $("ncLabel").textContent = st.label; nc.textContent = st.name; $("ncNext").textContent = st.next;
+    if (st.kind === "soon") pieceList(ul, PERF[0]); else ul.textContent = "";
+    if (st.kind === "sing") { var a = el("a", "btn", "Open the words"); a.href = "#sing"; $("ncNext").appendChild(a); }
+    if (st.kind === "end") { var r = el("p", "row"); var t1 = el("a", "btn", "Save our tree"); t1.href = "#tree"; var t2 = el("a", "btn alt", "Notes keepsakes"); t2.href = "#more"; r.appendChild(t1); r.appendChild(t2); $("ncNext").appendChild(r); }
+  }
+  $("prev").disabled = idx < 0; $("next").disabled = idx > N;
+  $("next").textContent = idx < 0 ? "Start recital" : idx === N - 1 ? "To the sing-along" : idx === N ? "Finish: thank you" : idx > N ? "Finished" : "Next player";
   renderPick();
 }
+setInterval(function () { if (S.now < 0) renderNow(); }, 60000);
 
 /* ---------- one shared cheer (never per player) ---------- */
 var pendingCheers = Math.min(300, +store.get("ckc-cheers") || 0), shownCheers = 0, cheerSending = false;
@@ -599,7 +605,7 @@ var nowBusyUntil = 0;
 function setNow(v) {
   if (Date.now() < nowBusyUntil) return; // a double tap is one step
   nowBusyUntil = Date.now() + 600;
-  v = Math.max(-1, Math.min(N, v));
+  v = Math.max(-1, Math.min(N + 1, v));
   var before = S.now; S.now = v; renderNow();
   post("/api/host/now", { now: v }, true).then(function () { $("hostNote").textContent = "Moves the marker on every phone and the TV."; }, function (e) {
     if (e.status === 403) { S.now = before; renderNow(); toast("Host key not accepted."); return; }
@@ -929,15 +935,16 @@ if (location.protocol === "file:") setConn(false); else connect();
 var shownNotice = null;
 function renderNotice() {
   var n = S.notice, box = $("notice");
-  if (!n || store.get("ckc-notice-x") === n.id) { box.hidden = true; shownNotice = null; return; }
+  if (!n || store.get("ckc-notice-x") === n.id) { box.hidden = true; shownNotice = null; if (typeof placePill === "function") placePill(); return; }
   $("noticeText").textContent = n.text;
+  setTimeout(placePill, 0);
   if (shownNotice !== n.id) {
     shownNotice = n.id; box.hidden = false;
     box.classList.remove("in"); void box.offsetWidth; box.classList.add("in");
     if (navigator.vibrate) try { navigator.vibrate([12, 60, 12]); } catch (e) {}
   }
 }
-$("noticeX").addEventListener("click", function () { if (S.notice) store.set("ckc-notice-x", S.notice.id); $("notice").hidden = true; });
+$("noticeX").addEventListener("click", function () { if (S.notice) store.set("ckc-notice-x", S.notice.id); $("notice").hidden = true; placePill(); });
 $("annSend").addEventListener("click", function () {
   var t = $("annText").value.trim(); if (!t) { $("annNote").textContent = "Write a short message first."; return; }
   hostAct("/api/host/notice", { text: t }).then(function (j) { if (j && j.ok) { $("annText").value = ""; $("annCount").textContent = "0"; $("annNote").textContent = "Sent to every phone and the TV."; } });
@@ -966,8 +973,14 @@ function showUpdatePill() {
   pill.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5l1.2 3.3 3.3 1.2-3.3 1.2L8 10.5 6.8 7.2 3.5 6 6.8 4.8z"/></svg>';
   pill.appendChild(document.createTextNode("Update ready"));
   pill.addEventListener("click", function () { applyUpdate(true); });
-  document.body.appendChild(pill);
+  document.body.appendChild(pill); placePill();
   requestAnimationFrame(function () { pill.classList.add("in"); });
+}
+/* the pill sits just under the ribbon, or under the announcement card when one is showing */
+function placePill() {
+  if (!pill) return;
+  var nb = $("notice"), h = nb.hidden ? 0 : nb.offsetHeight + 10;
+  pill.style.top = "calc(env(safe-area-inset-top, 0px) + " + (h ? "3.6rem + " + h + "px" : "4.1rem") + ")";
 }
 function applyUpdate(force) {
   if (!updateReady || (!force && !safeToReload())) return;

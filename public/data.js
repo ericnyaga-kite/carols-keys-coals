@@ -2,6 +2,7 @@
  * Ported from the Carols, Keys & Coals recital page. Keep PERF length in step with PLAYERS in server.js. */
 window.CKC = {
   EVENT_DAY: "2026-12-12",
+  TZ: "Africa/Nairobi",
   DRIVE: "https://drive.google.com/drive/folders/16OVoGqPVbfnaTfJuhm0ccLpgqJcKDz4L",
   PERF: [
     { n: "I", name: "Mwenda", p: ["god-rest", "joy", "away"] },
@@ -101,3 +102,26 @@ window.CKC = {
       ["So bring Him incense, gold, and myrrh,\nCome, peasant, king, to own Him;\nThe King of kings salvation brings,\nLet loving hearts enthrone Him."]]]
   ]
 };
+
+/* What the day looks like right now, for the Now screen and the TV. The host's Next button leads once the
+ * recital starts; before that the clock (Nairobi time) decides; after midnight it is a thank-you. */
+(function (C) {
+  function eat() {
+    var d = new Date(), o = {};
+    try { new Intl.DateTimeFormat("en-GB", { timeZone: C.TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(d).forEach(function (p) { o[p.type] = p.value; }); }
+    catch (e) { o = { year: d.getFullYear(), month: String(d.getMonth() + 1).padStart(2, "0"), day: String(d.getDate()).padStart(2, "0"), hour: d.getHours(), minute: d.getMinutes() }; }
+    return { day: o.year + "-" + o.month + "-" + o.day, min: (+o.hour) * 60 + (+o.minute) };
+  }
+  C.clock = eat;
+  C.stage = function (now) {
+    var N = C.PERF.length, t = (C.testClock || eat)(), first = C.PERF[0].name;
+    if (t.day > C.EVENT_DAY) return { kind: "after", ribbon: "Thank you for coming", label: "Saturday 12 December 2026", name: "Thank you for coming", next: "That was the day. Everything shared here has been cleared. Merry Christmas from the Kyakas!" };
+    if (now > N) return { kind: "end", ribbon: "Thank you for coming", label: "That’s a wrap", name: "Merry Christmas, and thank you!", next: "Save your tree picture on the Tree tab, and players can save their notes on More." };
+    if (now === N) return { kind: "sing", ribbon: "Carol sing-along", label: "Now", name: "The grand carol sing-along", next: "" };
+    if (now >= 0) return { kind: "play", ribbon: C.PERF[now].n + ". " + C.PERF[now].name };
+    if (t.day < C.EVENT_DAY) return { kind: "before", ribbon: "See you Saturday", label: "Saturday 12 December", name: "See you at 1:00 PM", next: "Arrival and BBQ feast from 1:00 PM, then the recital at 3:00 PM." };
+    if (t.min < 13 * 60) return { kind: "before", ribbon: "BBQ from 1:00 PM", label: "Today", name: "Arrival and BBQ from 1:00 PM", next: "The recital starts at 3:00 PM. First up: " + first + "." };
+    if (t.min < 14 * 60 + 45) return { kind: "bbq", ribbon: "BBQ time · recital at 3:00", label: "The BBQ is on", name: "Recital at 3:00 PM", next: "First up: " + first + ". Gather around the piano at 2:45." };
+    return { kind: "soon", ribbon: t.min >= 15 * 60 ? "Starting any moment" : "Starting soon", label: t.min >= 15 * 60 ? "Starting any moment" : "The recital starts at 3:00 PM", name: "First up: " + first, next: "Grab a seat near the piano." };
+  };
+})(window.CKC);

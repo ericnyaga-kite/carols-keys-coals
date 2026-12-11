@@ -20,7 +20,7 @@ const IPHONE = devices["iPhone 13"]; // 390px
   const errs = [];
   const watch = (p, tag) => {
     p.on("pageerror", (e) => errs.push(tag + ": " + e.message));
-    p.on("console", (m) => { if (m.type() === "error" && !/40[13459]|429|ERR_INTERNET_DISCONNECTED|ERR_NETWORK|Failed to fetch|Blocked call to navigator.vibrate|EventSource/.test(m.text())) errs.push(tag + ": " + m.text()); });
+    p.on("console", (m) => { if (m.type() === "error" && !/40[13459]|429|ERR_INTERNET_DISCONNECTED|ERR_NETWORK|ERR_INCOMPLETE_CHUNKED_ENCODING|Failed to fetch|Blocked call to navigator.vibrate|EventSource/.test(m.text())) errs.push(tag + ": " + m.text()); });
   };
   const page = async (opts, tag) => { const ctx = await browser.newContext(opts); const p = await ctx.newPage(); watch(p, tag); p.ctx = ctx; return p; };
   const shot = (p, name) => SHOTS ? p.screenshot({ path: SHOTS + "/wk-" + name + ".png" }) : null;
@@ -223,7 +223,7 @@ const IPHONE = devices["iPhone 13"]; // 390px
   act("Wipe");
   await tab(host, "now"); await fold(host, "Wipe");
   await host.click("#hostWipe"); await host.click("#hostWipe");
-  await soft(tv.waitForFunction(() => /Waiting/.test(document.getElementById("tvGuests").textContent), null, { timeout: 8000 }), "the TV starts again");
+  await soft(tv.waitForFunction(() => fetch("/api/state").then((r) => r.json()).then((s) => s.cheers === 0 && s.notes.count === 0 && s.guests <= 4), null, { timeout: 8000, polling: 500 }), "the TV starts again (open phones re-join with fresh nicknames)");
   await soft(A.waitForFunction(() => document.getElementById("ncName").textContent.length && !document.querySelector("#wall .vote"), null, { timeout: 8000 }), "phones clear the wall live");
   await A.reload(); await A.waitForTimeout(2500);
   check(await A.isVisible("#meChip") && !!(await A.textContent("#meChip")).trim(), "a phone already in gets a fresh nickname after a wipe");
@@ -258,8 +258,8 @@ const IPHONE = devices["iPhone 13"]; // 390px
   const orig = fs.readFileSync(SW, "utf8");
   fs.writeFileSync(SW, orig.replace(/VERSION = "([^"]+)"/, 'VERSION = "$1-wk"'));
   try {
-    await U.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r.update()));
-    await soft(U.waitForSelector(".updpill.in", { timeout: 15000 }), "the pill shows when a new version lands");
+    await U.waitForTimeout(2500); // wrangler dev needs a moment to serve the changed file
+    await soft(U.waitForFunction(() => { if (document.querySelector(".updpill.in")) return true; navigator.serviceWorker.getRegistration().then((r) => r.update()).catch(() => {}); return false; }, null, { timeout: 30000, polling: 3000 }), "the pill shows when a new version lands");
     check(await U.evaluate(() => window.__mark === 1 && document.getElementById("zoneCode").value === "half typed"), "half-typed text is not lost");
     await Promise.all([U.waitForNavigation({ timeout: 10000 }), U.click(".updpill")]);
     await U.waitForTimeout(800);

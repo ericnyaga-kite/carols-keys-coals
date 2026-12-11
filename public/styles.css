@@ -543,3 +543,15 @@ body::after{z-index:15}
 input,textarea,select{scroll-margin-top:6rem;scroll-margin-bottom:calc(var(--tabh,4.6rem) + 1.5rem)}
 body.typing .tabs{display:none}
 body.typing{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 2rem)}
+/* phone on its side: a slim masthead and a slim tab bar, so content gets the screen; no frame */
+@media (max-height:500px) and (orientation:landscape){
+  body::after{display:none}
+  .masthead{padding:.5rem 0 0}
+  .masthead .garland,.masthead .sub,.masthead .orn{display:none}
+  .masthead h1{font-size:1.3rem}
+  :root{--tabh:3.3rem}
+  .tabs a{flex-direction:row;gap:.4rem;font-size:.8rem}
+  .tabs .tic{width:2.2rem;height:1.9rem}.tabs .ti{width:22px;height:22px}
+}
+/* after the day: the thank-you stands alone */
+body[data-stage="after"] .cheer{display:none}
