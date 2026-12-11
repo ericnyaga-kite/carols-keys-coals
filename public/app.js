@@ -422,7 +422,7 @@ function shareResult(r) {
 }
 function loadShareResult() {
   post("/api/share/last", {}).then(function (j) {
-    var l = j.last; if (!l || Date.now() - l.at > 60000 + Math.abs(clockSkew)) return;
+    var l = j.last, srvNow = (j.me && j.me.srv) || Date.now(); if (!l || srvNow - l.at > 60000) return; // compared on the server's clock
     if (j.me) { ME = j.me; renderActs(); }
     show("play", null, "zones"); // now that this phone's card can show, open the section that holds it
     if (l.ok) shareResult({ with: l.with, spirit: l.spirit, left: l.left, me: j.me }); else formMsg("shareMsg", l.msg, true);
