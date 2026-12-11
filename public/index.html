@@ -223,21 +223,19 @@
     </div>
     <div class="card zonescard" id="zonesCard">
       <h3>Sticker zones</h3>
-      <p class="fine">Tap your sticker or your child’s card on the tablet at the piano, in the garden or by the coals. A surprise pops up here.</p>
-      <form id="stickerForm" class="zrow" autocomplete="off">
-        <label for="stickerN">My phone sticker</label>
-        <input id="stickerN" inputmode="numeric" pattern="[0-9]*" maxlength="2" placeholder="1–99">
-        <button type="submit" class="small">Save</button>
-      </form>
-      <form id="cardForm" class="zrow" autocomplete="off">
-        <label for="cardN">My kid’s card</label>
-        <input id="cardN" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="101–199">
+      <p class="fine">Everyone can have a card or sticker: you, your partner, the children, nieces and nephews, guests. Add each number here, then tap the card on the tablet at the piano, in the garden or by the coals. The surprise pops up on this phone.</p>
+      <form id="famForm" class="zrow" autocomplete="off">
+        <label for="famN">Add a card or sticker number</label>
+        <input id="famN" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" enterkeyhint="done" placeholder="e.g. 7 or 142" aria-describedby="famHint">
         <button type="submit" class="small">Add</button>
+        <div class="famlabels" id="famLabels" role="group" aria-label="Whose is it? Optional">
+          <span class="fine" id="famHint">Whose? (optional)</span>
+        </div>
       </form>
-      <div class="chips" id="cardChips" role="group" aria-label="Cards on this phone"></div>
+      <ul class="famlist" id="famList" aria-label="Cards and stickers on this phone"></ul>
       <form id="codeForm" class="zrow" autocomplete="off">
         <label for="zoneCode">No tablet? Type the code on the sign</label>
-        <input id="zoneCode" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="12" placeholder="Code">
+        <input id="zoneCode" enterkeyhint="go" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="12" placeholder="Code">
         <button type="submit" class="small">Go</button>
       </form>
       <p class="formmsg" id="zoneMsg" role="status" aria-live="polite"></p>
@@ -316,7 +314,7 @@
         <input class="vh" type="text" name="username" autocomplete="username" value="Carols host" readonly tabindex="-1" aria-hidden="true">
         <label for="hsKey">Host key</label>
         <div class="keyrow">
-          <input id="hsKey" name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+          <input id="hsKey" name="password" type="password" enterkeyhint="go" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required>
           <button type="button" class="alt small showkey" data-for="hsKey" aria-pressed="false">Show</button>
         </div>
         <button type="submit">Sign in as host</button>

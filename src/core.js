@@ -13,7 +13,8 @@ const MAX_MESSAGES = 400;
 const MAX_INVITE_BAUBLES = 12;
 export const ZONES = ["piano", "garden", "coals"];
 const ZONE_CODES = { PIANO: "piano", STAR: "garden", COALS: "coals" }; // typed fallback when a tablet can't read a sticker
-const MAX_CARDS = 4;     // baubles one phone can earn from bringing others in
+const MAX_CARDS = 12;    // cards and stickers one phone can follow (the whole family)
+const LABELS = ["me", "spouse", "child", "niece", "guest"]; // optional tap labels; no names are collected
 
 export const TEAMS = [
   { emoji: "🔔", name: "Bells" }, { emoji: "🎄", name: "Trees" }, { emoji: "⛄", name: "Snowmen" }, { emoji: "🦌", name: "Reindeer" },
@@ -101,7 +102,7 @@ export function me(s, gid) {
   for (const n of keys) if (s.visits[n]) visits[n] = s.visits[n];
   if (s.visits["g:" + gid]) visits.me = s.visits["g:" + gid];
   return { nick: g.nick, team: g.team, baubles: g.baubles, unhung: g.baubles - g.hung, invites: g.invites, by: g.by,
-    sticker: g.sticker || null, cards: g.cards || [], visits };
+    sticker: g.sticker || null, cards: g.cards || [], labels: g.labels || {}, visits };
 }
 
 export function makeLimiter() {
@@ -166,7 +167,7 @@ function visit(s, key, zone, ownerGid) {
   }
   return { k, nick: owner ? owner.nick : null, team: owner ? owner.team : null };
 }
-function ownerOf(s, n) { return n >= 101 ? s.cards[n] : s.stickers[n]; }
+function ownerOf(s, n) { return s.cards[n] || s.stickers[n]; }
 
 /* A phone retrying after a lost reply sends the same cid: answer "ok" and do nothing twice. */
 function seenCid(s, cid) {
@@ -248,25 +249,33 @@ export function handle(s, method, path, body, ctx) {
     if (n < 1 || n > 99) return err(400, "Phone stickers are numbered 1 to 99");
     const prev = s.guests[s.stickers[n]];
     if (prev && prev !== guest) prev.sticker = null;
+    const prevC = s.guests[s.cards[n]];
+    if (prevC) { prevC.cards = (prevC.cards || []).filter((c) => c !== n); delete s.cards[n]; }
     if (guest.sticker && s.stickers[guest.sticker] === ctx.gid) delete s.stickers[guest.sticker];
     s.stickers[n] = ctx.gid; guest.sticker = n;
     return ok({ ok: true, me: me(s, ctx.gid) });
   }
-  if (path === "/api/me/card") { // "My kid's card N": up to 4 per phone
+  if (path === "/api/me/card") { // any family member's card or sticker (1-199); this phone shows their surprises
     if (!guest) return err(401, "join first");
     const n = body.n | 0;
-    if (n < 101 || n > 199) return err(400, "Kids' cards are numbered 101 to 199");
+    if (n < 1 || n > 199) return err(400, "Cards and stickers are numbered 1 to 199");
     if (!ctx.allow(ctx.ip, 1, 120, "pair")) return err(429, "slow down");
-    const cards = guest.cards || (guest.cards = []);
+    const cards = guest.cards || (guest.cards = []), labels = guest.labels || (guest.labels = {});
     if (body.remove) {
-      guest.cards = cards.filter((c) => c !== n);
+      guest.cards = cards.filter((c) => c !== n); delete labels[n];
       if (s.cards[n] === ctx.gid) delete s.cards[n];
+      if (guest.sticker === n) { guest.sticker = null; if (s.stickers[n] === ctx.gid) delete s.stickers[n]; }
       return ok({ ok: true, me: me(s, ctx.gid) });
     }
+    if (body.label !== undefined) { if (LABELS.includes(body.label)) labels[n] = body.label; else delete labels[n]; }
+    if (guest.sticker === n) return ok({ ok: true, me: me(s, ctx.gid) }); // already this phone's sticker
     if (!cards.includes(n)) {
-      if (cards.length >= MAX_CARDS) return err(409, "A phone can follow up to " + MAX_CARDS + " cards");
+      if (cards.length >= MAX_CARDS) return err(409, "That’s " + MAX_CARDS + " on this phone. Remove one to add another.");
       const prev = s.guests[s.cards[n]];
-      if (prev && prev !== guest) prev.cards = (prev.cards || []).filter((c) => c !== n);
+      if (prev && prev !== guest) { prev.cards = (prev.cards || []).filter((c) => c !== n); if (prev.labels) delete prev.labels[n]; }
+      const prevS = s.guests[s.stickers[n]]; // an old-style sticker pairing moves too
+      if (prevS && prevS.sticker === n) prevS.sticker = null;
+      delete s.stickers[n];
       cards.push(n); s.cards[n] = ctx.gid;
     }
     return ok({ ok: true, me: me(s, ctx.gid) });
@@ -276,7 +285,8 @@ export function handle(s, method, path, body, ctx) {
     const zone = ZONE_CODES[String(body.code || "").trim().toUpperCase()];
     if (!ctx.allow(ctx.ip, 1, 60, "code")) return err(429, "Too many tries. Wait a minute.");
     if (!zone) return err(404, "That code isn’t one of ours. Check the sign.");
-    const n = guest.sticker || null, key = n || "g:" + ctx.gid;
+    const mine = (guest.cards || []).find((c) => guest.labels && guest.labels[c] === "me");
+    const n = guest.sticker || mine || null, key = n || "g:" + ctx.gid;
     const v = visit(s, key, zone, ctx.gid);
     s.rev++;
     // the reveal comes back in the response; the room only hears about lights and team points

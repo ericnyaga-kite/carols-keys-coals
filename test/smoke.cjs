@@ -155,12 +155,25 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
 
   /* sticker zones: pair a phone sticker and a kid's card, tablet scans pop reveals on the paired phone */
   await a.click('a[data-tab="play"]');
-  await a.fill("#stickerN", "7"); await a.click("#stickerForm button");
-  await a.waitForFunction(() => /Sticker 7/.test(document.getElementById("zoneMsg").textContent), null, { timeout: 8000 });
+  await a.click('#famLabels button[data-label="me"]'); await a.fill("#famN", "7"); await a.press("#famN", "Enter");
+  await a.waitForFunction(() => /Me’s number 7 added/.test(document.getElementById("zoneMsg").textContent), null, { timeout: 8000 });
   await b.click('a[data-tab="play"]');
-  await b.fill("#cardN", "150"); await b.click("#cardForm button");
-  await b.waitForSelector("#cardChips button", { timeout: 8000 });
-  check(true, "a phone pairs sticker 7 and another follows kid's card 150");
+  for (const [n, lab] of [["150", "child"], ["151", "niece"], ["12", "spouse"], ["160", ""], ["161", "guest"]]) {
+    if (lab) await b.click('#famLabels button[data-label="' + lab + '"]');
+    await b.fill("#famN", n); await b.press("#famN", "Enter");
+    await b.waitForFunction((n) => [...document.querySelectorAll("#famList .famn")].some((x) => x.textContent === n), n, { timeout: 8000 });
+  }
+  const meB0 = await b.evaluate(() => fetch("/api/me").then((r) => r.json()));
+  check(meB0.cards.length === 5 && meB0.labels[150] === "child" && meB0.labels[12] === "spouse" && !meB0.labels[160], "one phone follows a whole family: 5 numbers, with optional labels (Enter adds)");
+  await b.locator("#famList li", { hasText: "160" }).locator(".famtag").click();
+  await b.waitForFunction(() => /Me/.test([...document.querySelectorAll("#famList li")].find((l) => l.textContent.includes("160")).textContent), null, { timeout: 8000 });
+  check(true, "tapping a label changes it");
+  await shot(b, "family-cards");
+  await b.locator("#famList li", { hasText: "161" }).locator(".link").click();
+  await b.waitForFunction(() => ![...document.querySelectorAll("#famList .famn")].some((x) => x.textContent === "161"), null, { timeout: 8000 });
+  check(true, "Remove takes a number off the phone");
+  await b.locator("#famList li", { hasText: "160" }).locator(".famtag").click(); // Me -> Spouse, so typed codes stay with the phone
+  await b.waitForTimeout(400);
   const z1 = await H("/api/host/zone", { zone: "piano", n: 7 });
   check(z1.k === 1 && z1.nick === nickA, "tablet scan of sticker 7 at the piano is visit 1 for " + nickA);
   await a.waitForSelector("#reveal:not([hidden])", { timeout: 8000 }).then(() => check(true, "the paired phone shows a reveal"), () => check(false, "the paired phone shows a reveal"));
@@ -179,10 +192,10 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   await b.fill("#zoneCode", "nope"); await b.click("#codeForm button");
   await b.waitForFunction(() => document.getElementById("zoneMsg").classList.contains("err"), null, { timeout: 8000 });
   check(true, "a wrong code gets a kind error");
-  await b.fill("#stickerN", "7"); await b.click("#stickerForm button");
-  await b.waitForFunction(() => /Sticker 7/.test(document.getElementById("zoneMsg").textContent), null, { timeout: 8000 });
+  await b.fill("#famN", "7"); await b.press("#famN", "Enter");
+  await b.waitForFunction(() => /Number 7 added/.test(document.getElementById("zoneMsg").textContent), null, { timeout: 8000 });
   const meA2 = await a.evaluate(() => fetch("/api/me").then((r) => r.json()));
-  check(meA2.sticker === null, "re-pairing sticker 7 moves it to the new phone");
+  check(meA2.sticker === null && !meA2.cards.includes(7), "adding number 7 on another phone moves it there");
   const t1 = await H("/api/host/tags", { set: { "E2801160600002": 7, "E2801160600003": 150 } });
   const t2 = await H("/api/host/tags", {});
   check(t1.tags.E2801160600002 === 7 && t2.tags.E2801160600003 === 150, "tablets share one sticker-roll map");

@@ -524,3 +524,22 @@ body{padding-bottom:calc(var(--tabh) + env(safe-area-inset-bottom,0px) + 2.2rem)
 .hostsign .form{margin-top:.2rem}
 .hoston{font-family:var(--sans);font-size:.85rem;color:var(--muted);text-align:center;margin:.4rem 0 0}
 .sealed{font-family:var(--sans);font-size:.95rem;color:var(--green);background:#FFF6D8;border:1px dashed var(--gold);border-radius:8px;padding:.6rem .8rem;margin:.4rem 0}
+/* the invite frame: under the sticky ribbon, notice and tab bar; on phones inside the app it is dropped so it never
+   crosses the header or narrows the page (the gate keeps it) */
+body::after{z-index:15}
+@media (max-width:700px){body:has(.ribbon)::after{display:none}}
+/* family cards and stickers: one number field, optional tap labels, a short list */
+.famlabels{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:.35rem;align-items:center;margin-top:.15rem}
+.famlabels .fine{margin:0 .2rem 0 0}
+.famlabels .chip{min-height:36px;padding:.2rem .65rem;font-size:.8rem;border-width:1.5px;background:transparent;color:var(--green);border-radius:99px}
+.famlabels .chip[aria-pressed="true"]{background:var(--green);color:#FFF6DC}
+.famlist{list-style:none;margin:.7rem 0 0;padding:0;display:grid;gap:.35rem}
+.famlist li{display:flex;align-items:center;gap:.6rem;padding:.25rem .3rem .25rem .7rem;background:#fff;border:1px solid var(--line);border-radius:8px}
+.famlist .famn{font-family:var(--sans);font-size:1.05rem;min-width:2.6rem;color:var(--ink)}
+.famlist .famtag{min-height:36px;padding:.1rem .7rem;font-size:.8rem;border-width:1.5px;border-radius:99px;background:#FFF6D8;color:var(--green);border-color:var(--gold)}
+.famlist .famtag.none{background:transparent;color:var(--muted);border-style:dashed}
+.famlist .link{margin-left:auto}
+/* typing on a phone: the tab bar steps aside and fields scroll clear of the ribbon and the keyboard */
+input,textarea,select{scroll-margin-top:6rem;scroll-margin-bottom:calc(var(--tabh,4.6rem) + 1.5rem)}
+body.typing .tabs{display:none}
+body.typing{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 2rem)}

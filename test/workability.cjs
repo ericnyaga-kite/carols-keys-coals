@@ -150,7 +150,7 @@ const IPHONE = devices["iPhone 13"]; // 390px
 
   act("Sticker zones");
   await tab(A, "play");
-  await A.fill("#zoneCode", "COALS"); await A.click("#codeForm button[type=submit]");
+  await A.fill("#zoneCode", "COALS"); await A.press("#zoneCode", "Enter");
   await soft(A.waitForSelector("#reveal:not([hidden])", { timeout: 8000 }), "typing the code on the sign shows the surprise");
   await shot(A, "zone-360");
   await A.click("#rvOk");

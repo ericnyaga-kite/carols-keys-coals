@@ -23,7 +23,7 @@
   </header>
   <form id="gate" class="card form" autocomplete="off">
     <label for="code">Family passcode</label>
-    <input id="code" name="code" autocapitalize="none" autocorrect="off" spellcheck="false" required placeholder="Ask the Kyakas">
+    <input id="code" name="code" enterkeyhint="go" autocapitalize="none" autocorrect="off" spellcheck="false" required placeholder="Ask the Kyakas">
     <button type="submit">Come in</button>
     <p class="formmsg" id="msg" role="status" aria-live="polite"></p>
   </form>
@@ -32,10 +32,10 @@
     <form id="hostForm" class="card form" method="post" action="/gate.html">
       <input class="vh" type="text" name="username" autocomplete="username" value="Carols host" readonly tabindex="-1" aria-hidden="true">
       <label for="hcode">Family passcode</label>
-      <input id="hcode" name="passcode" autocapitalize="none" autocorrect="off" spellcheck="false" required autocomplete="off">
+      <input id="hcode" name="passcode" enterkeyhint="next" autocapitalize="none" autocorrect="off" spellcheck="false" required autocomplete="off">
       <label for="hkey">Host key</label>
       <div class="keyrow">
-        <input id="hkey" name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+        <input id="hkey" name="password" type="password" enterkeyhint="go" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required>
         <button type="button" class="alt small showkey" data-for="hkey" aria-pressed="false">Show</button>
       </div>
       <button type="submit">Sign in as host</button>

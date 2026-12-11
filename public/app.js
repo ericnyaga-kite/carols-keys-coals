@@ -242,32 +242,52 @@ function checkVisits() {
   store.set("ckc-seen", JSON.stringify(seen));
   if (latest && $("reveal").hidden) showReveal(latest.zone, latest.n, latest.k);
 }
+var LABELS = [["me", "Me"], ["spouse", "Spouse"], ["child", "Child"], ["niece", "Niece/nephew"], ["guest", "Guest"]];
+var famLabel = "";
+LABELS.forEach(function (L) {
+  var b = el("button", "chip", L[1]); b.type = "button"; b.setAttribute("aria-pressed", "false"); b.dataset.label = L[0];
+  b.addEventListener("click", function () { famLabel = famLabel === L[0] ? "" : L[0]; paintLabels(); $("famN").focus(); });
+  $("famLabels").appendChild(b);
+});
+function paintLabels() { [].forEach.call($("famLabels").querySelectorAll("button"), function (b) { b.setAttribute("aria-pressed", b.dataset.label === famLabel ? "true" : "false"); }); }
+function labelName(k) { for (var i = 0; i < LABELS.length; i++) if (LABELS[i][0] === k) return LABELS[i][1]; return ""; }
+function famNumbers() { var l = (ME.sticker ? [ME.sticker] : []); (ME.cards || []).forEach(function (n) { if (l.indexOf(n) < 0) l.push(n); }); return l; }
 function renderZones() {
   $("zonesCard").hidden = !ME;
   if (!ME) return;
-  if (document.activeElement !== $("stickerN")) $("stickerN").value = ME.sticker || "";
-  var box = $("cardChips"); box.textContent = "";
-  (ME.cards || []).forEach(function (n) {
-    var b = el("button", null, "Card " + n + " ✕"); b.type = "button"; b.setAttribute("aria-label", "Stop following card " + n);
-    b.addEventListener("click", function () { zonePost("/api/me/card", { n: n, remove: true }, "Card " + n + " removed."); });
-    box.appendChild(b);
+  var ul = $("famList"); ul.textContent = "";
+  var labels = ME.labels || {};
+  famNumbers().forEach(function (n) {
+    var lab = labels[n] || (n === ME.sticker ? "me" : "");
+    var li = el("li"); li.appendChild(el("b", "famn", String(n)));
+    var lb = el("button", "famtag" + (lab ? "" : " none"), lab ? labelName(lab) : "Add who"); lb.type = "button";
+    lb.setAttribute("aria-label", "Number " + n + ": " + (lab ? labelName(lab) : "no label") + ". Tap to change");
+    lb.addEventListener("click", function () {
+      var i = -1; LABELS.forEach(function (L, j) { if (L[0] === lab) i = j; });
+      var next = i + 1 < LABELS.length ? LABELS[i + 1][0] : "";
+      zonePost("/api/me/card", { n: n, label: next }, "");
+    });
+    li.appendChild(lb);
+    var x = el("button", "link", "Remove"); x.type = "button"; x.setAttribute("aria-label", "Remove number " + n);
+    x.addEventListener("click", function () { zonePost("/api/me/card", { n: n, remove: true }, "Number " + n + " removed from this phone."); });
+    li.appendChild(x); ul.appendChild(li);
   });
+  ul.hidden = !famNumbers().length;
 }
 function zonePost(path, body, okMsg) {
   return post(path, body).then(function (r) {
     if (r.me) { ME = r.me; Object.keys(ME.visits || {}).forEach(function (n) { ME.visits[n].forEach(function (v) { markSeen(n + "|" + v.zone + "|" + v.k); }); }); renderMe(); }
-    formMsg("zoneMsg", okMsg); return r;
+    if (okMsg !== "") formMsg("zoneMsg", okMsg); return r;
   }, function (e) { formMsg("zoneMsg", isNetErr(e) ? "That didn’t send. Try again when you have signal." : e.message, true); throw e; });
 }
-$("stickerForm").addEventListener("submit", function (e) {
-  e.preventDefault(); var n = parseInt($("stickerN").value, 10);
-  if (!(n >= 1 && n <= 99)) { formMsg("zoneMsg", "Phone stickers are numbered 1 to 99.", true); return; }
-  zonePost("/api/me/sticker", { n: n }, "Sticker " + n + " is now this phone. Tap it on a tablet!").catch(function () {});
-});
-$("cardForm").addEventListener("submit", function (e) {
-  e.preventDefault(); var n = parseInt($("cardN").value, 10);
-  if (!(n >= 101 && n <= 199)) { formMsg("zoneMsg", "Kids’ cards are numbered 101 to 199.", true); return; }
-  zonePost("/api/me/card", { n: n }, "Card " + n + " added. Its surprises pop up on this phone.").then(function () { $("cardN").value = ""; }, function () {});
+$("famForm").addEventListener("submit", function (e) {
+  e.preventDefault(); var n = parseInt($("famN").value, 10);
+  if (!(n >= 1 && n <= 199)) { formMsg("zoneMsg", "Type the number printed on the card or sticker (1 to 199).", true); $("famN").focus(); return; }
+  var body = { n: n }; if (famLabel) body.label = famLabel;
+  var who = famLabel ? labelName(famLabel) + "’s" : "Number";
+  zonePost("/api/me/card", body, "✓ " + (famLabel ? who + " number " + n : "Number " + n) + " added. Its surprises pop up on this phone.").then(function () {
+    $("famN").value = ""; famLabel = ""; paintLabels();
+  }, function () {});
 });
 $("codeForm").addEventListener("submit", function (e) {
   e.preventDefault(); var c = $("zoneCode").value.trim(); if (!c) return;
@@ -935,7 +955,7 @@ function safeToReload() {
   if (!$("reveal").hidden) return false;
   if (S.moment && S.moment.open && myAnswers[S.moment.id] == null) return false;
   var f = document.querySelectorAll("textarea, input:not([type=checkbox])");
-  for (var i = 0; i < f.length; i++) if (f[i].value && f[i].id !== "familyName" && f[i].id !== "stickerN") return false;
+  for (var i = 0; i < f.length; i++) if (f[i].value && f[i].id !== "familyName" && f[i].id !== "famN") return false;
   return true;
 }
 var pill = null;
@@ -972,4 +992,22 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
     }).catch(function () {});
   });
 }
+})();
+
+/* ---------- forms on phones: while the keyboard is open the tab bar steps aside and the field stays in view ---------- */
+(function () {
+  var coarse = window.matchMedia && matchMedia("(pointer:coarse)").matches;
+  if (!coarse) return;
+  var vv = window.visualViewport;
+  function typeable(t) { return !!t && (t.tagName === "TEXTAREA" || (t.tagName === "INPUT" && !/^(button|submit|checkbox|radio|range|color|file)$/.test(t.type))); }
+  function update() {
+    var a = document.activeElement, kb = typeable(a) && (!vv || vv.height < window.innerHeight * 0.82);
+    document.body.classList.toggle("typing", kb);
+    if (kb) a.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
+  document.addEventListener("focusin", function () { setTimeout(update, 350); });
+  document.addEventListener("focusout", function () { setTimeout(update, 200); });
+  if (vv) vv.addEventListener("resize", update);
+  // Enter / Done submits; then the keyboard closes so the confirmation and the tab bar are in view
+  document.addEventListener("submit", function () { setTimeout(function () { var a = document.activeElement; if (typeable(a)) a.blur(); }, 0); }, true);
 })();
