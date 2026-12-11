@@ -26,6 +26,7 @@ leaderboard shows guests and teams only.
   Sticker scans at the tablet stations light the tree and give the team a point.
 - **The star.** The host runs a lucky draw: one ticket for everyone, plus one per bauble earned.
   The TV spins through names and lands on who puts the star on the tree.
+- **TV slides.** Between questions the TV rotates through the tree, the spark family (First Spark, Candle, Lantern, Bonfire, Star: who lit whom, nicknames only), a celebration the first time a new generation is reached, and the longest chain and biggest family. A question or the star draw always comes first. Each phone's Tree tab has a *Your spark* card: your generation, who lit you, who you lit and how many phones your spark has reached.
 - **Keep our tree.** The Tree tab saves a picture of the tree with every bauble and nickname, your own ringed in gold, and an optional family name that stays on the phone. Hosts can save a whole-room copy from the TV.
 - **Easy to find your place.** A bottom tab bar (Now, Tree, Sing, Play, More). *Now* shows who is playing,
   their pieces and who is up next, with a one-tap strip of all seven players.
@@ -46,6 +47,7 @@ leaderboard shows guests and teams only.
 public/          the phone app (index.html, app.js, data.js, styles.css, sw.js, gate page, icons)
 public/screen.*  the TV page
 public/tree.js   the tree drawing shared by the TV and phones
+public/spark.*   the five spark objects (spark, candle, lantern, bonfire, star), the family layout and the TV slides
 public/live.js   link for the tablet games
 src/core.js      live logic (guests, nicknames, tree, cheers, requests, notes, games, star draw)
 src/room.js      one live room: storage, live updates (server-sent events)
