@@ -51,16 +51,16 @@
     var w = n.nick.split(" ");
     return mode === "one" || w.length < 2 ? [n.nick] : [w[0], w.slice(1).join(" ")];
   }
-  function tryFit(T, s, mode, W, H, x0) {
-    var F = 22 * s, rows = [], g, i;
+  function tryFit(T, s, F, mode, W, H, x0) {
+    var rows = [], g, i;
     for (g = 1; g <= T.maxG; g++) rows.push(T.order.filter(function (n) { return n.g === g; }));
-    var out = { s: s, mode: mode, F: F, rows: [], nodes: [] }, total = 0, gapH = 38 * s + 6;
+    var out = { s: s, mode: mode, F: F, rows: [], nodes: [] }, total = 0, gapH = 26 * Math.min(1, s + .15) + 12;
     for (g = 0; g < rows.length; g++) {
       var list = rows[g], gen = Math.min(5, g + 1), k = s * GROW[gen] * .8, iconH = ICON_H[gen] * k, iconW = ICON_HW[gen] * 2 * k;
       list.forEach(function (n) {
         n.lines = textLines(n, mode); n.F = F; n.k = k; n.iconH = iconH;
         var tw = Math.max.apply(null, n.lines.map(function (t) { return t.length; })) * F * .56;
-        n.w = Math.max(iconW, tw) + 14 * s + 4; n.nameH = n.lines.length * F * 1.14 + 2; n.h = iconH + 6 + 6 * s + n.nameH;
+        n.w = Math.max(iconW, tw) + 12; n.nameH = n.lines.length * F * 1.14 + 2; n.h = iconH + 6 + 6 * s + n.nameH;
         n.des = x0 + (n.u + .5) / T.leaves * W; n.conn = !!(n.p || n.kids.length); n.lane = 0;
       });
       var nodeH = iconH + 6 + 6 * s + (mode === "one" ? 1 : 2) * F * 1.14 + 2 + 4;
@@ -102,10 +102,9 @@
   }
   function layout(T, W, H, x0) {
     W = W || RIGHT - LEFT; H = H || BOT - TOP; x0 = x0 == null ? LEFT : x0;
-    var steps = [1.3, 1.2, 1.1, 1, .92, .85, .78, .72, .66, .6, .55, .5, .45, .4], res = null, si, mi;
+    var steps = [1.3, 1.2, 1.1, 1, .92, .85, .78, .72, .66, .6, .55, .5, .45, .4, .34], fs = [24, 22, 20, 18, 16.5, 15, 13.5, 12, 10.5, 9.2, 8], res = null, si, mi, fi;
     if (!T.order.length) return { nodes: [], edges: [], rows: [], s: 1, empty: true };
-    for (si = 0; si < steps.length && !res; si++) for (mi = 0; mi < 2 && !res; mi++) res = tryFit(T, steps[si], mi ? "two" : "one", W, H, x0);
-    if (!res) res = tryFit(T, .36, "two", W, H, x0) || tryFit(T, .3, "two", W * 1.1, H, x0);
+    for (fi = 0; fi < fs.length && !res; fi++) for (si = 0; si < steps.length && !res; si++) for (mi = 0; mi < 2 && !res; mi++) res = tryFit(T, steps[si], fs[fi], mi ? "two" : "one", W, H, x0);
     if (!res) return { nodes: T.order, edges: [], rows: [], s: .3, failed: true };
     // vertical placement, bottom row at the bottom; spare height becomes extra gap, capped, the block centred
     var extra = Math.max(0, H - res.total), rowsN = res.rows.length, add = rowsN > 1 ? Math.min(extra / (rowsN - 1), 70) : 0, used = res.total + add * (rowsN - 1), pad = Math.max(0, (H - used) / 2);
@@ -120,15 +119,16 @@
       });
       yb = r.top - res.gapH - add;
     });
-    var edges = [];
+    var edges = [], rowOf = {}; res.rows.forEach(function (r) { r.list.forEach(function (n) { rowOf[n.nick] = r; }); });
     res.rows.forEach(function (r) {
       r.list.forEach(function (c) {
         if (!c.p) return;
-        var p = c.p, bow = (c.i % 2 ? 1 : -1) * Math.min(26, 10 + Math.abs(p.x - c.x) * .08) * res.s, y0 = p.top, y1 = c.nameBottom + 5;
-        var gapMid = (y0 + y1) / 2, yg = Math.min(y0, c.rect.y + c.rect.h + res.gapH * .95);
-        var d = "M" + p.x.toFixed(1) + " " + y0.toFixed(1) + " L" + p.x.toFixed(1) + " " + yg.toFixed(1) +
-          " C" + (p.x + bow).toFixed(1) + " " + (yg - (yg - y1) * .5).toFixed(1) + " " + (c.x + bow).toFixed(1) + " " + (yg - (yg - y1) * .55).toFixed(1) + " " + c.x.toFixed(1) + " " + y1.toFixed(1);
-        edges.push({ from: p, to: c, d: d });
+        var p = c.p, pr = rowOf[p.nick], bow = (c.i % 2 ? 1 : -1) * Math.min(22, 11 + Math.abs(p.x - c.x) * .05) * Math.min(1, res.s + .2);
+        var y0 = p.top, y1 = c.nameBottom + 5, ys = pr.lanes > 1 ? pr.top - 2 : y0, dy = ys - y1;
+        // a straight stub clears the upper lanes of a crowded parent row; the arc itself lives in the gap between rows
+        var d = "M" + p.x.toFixed(1) + " " + y0.toFixed(1) + (ys < y0 ? " L" + p.x.toFixed(1) + " " + ys.toFixed(1) : "") +
+          " C" + (p.x + bow).toFixed(1) + " " + (ys - dy * .38).toFixed(1) + " " + (c.x + bow).toFixed(1) + " " + (ys - dy * .68).toFixed(1) + " " + c.x.toFixed(1) + " " + y1.toFixed(1);
+        edges.push({ from: p, to: c, d: d, bow: Math.abs(bow) });
       });
     });
     res.edges = edges; res.nodes = T.order; res.x0 = x0; res.W = W; res.H = H;
@@ -184,8 +184,8 @@
       el("path", { d: "M0 -50 C9 -38 7 -20 0 -5 C-7 -20 -9 -38 0 -50Z", fill: "#EE8A1F", opacity: .85 }, g); // the tail of the ember
       flameG = el("g", opts.ign ? { "class": "sp-ign" } : {}, g);
       var tw = el("g", { "class": "sp-twink", style: "animation-delay:-" + d.toFixed(2) + "s" }, flameG);
-      spark4(tw, 0, -48, 34, 7, "#FFD34D", "#E5911B");
-      spark4(tw, 0, -48, 20, 5.2, "#FFF3B0");
+      spark4(tw, 0, -48, 38, 10.5, "#FFD34D", "#E5911B");
+      spark4(tw, 0, -48, 24, 7.4, "#FFF3B0");
       el("circle", { cx: 0, cy: -48, r: 7.5, fill: u("ember") }, tw);
       spark4(g, -26, -72, 7, 2.2, "#FFE27A"); spark4(g, 25, -26, 6, 2, "#FFE27A"); spark4(g, 22, -74, 4.5, 1.6, "#FFF3B0");
     } else if (gen === 2) {
@@ -278,11 +278,11 @@
   }
   function T(p, x, y, s, size, fill, opt) { var a = { x: x, y: y, "font-size": size, fill: fill, "text-anchor": "middle", "font-family": "system-ui,-apple-system,'Segoe UI',Roboto,sans-serif", "font-weight": 700 }; for (var k in opt || {}) a[k] = opt[k]; return el("text", a, p, s); }
   var SERIF = "Georgia,'Iowan Old Style','Palatino Linotype',Palatino,serif", HALO = { "paint-order": "stroke", stroke: "#FFFAEE", "stroke-width": 7, "stroke-linejoin": "round" };
-  function head(svg, kicker, title) {
+  function head(svg, kicker, title, centre) {
     svg.setAttribute("viewBox", "0 0 " + CW + " " + CH); svg.setAttribute("preserveAspectRatio", "xMidYMid meet"); svg.textContent = "";
     var P = defs(svg);
-    T(svg, 44, 38, kicker.toUpperCase(), 22, "#7A5710", { "text-anchor": "start", "letter-spacing": 4 });
-    var t = T(svg, 44, 96, title, 54, "#7E1717", { "text-anchor": "start", "font-family": SERIF });
+    T(svg, centre ? CW / 2 : 44, 38, kicker.toUpperCase(), 22, "#7A5710", { "text-anchor": centre ? "middle" : "start", "letter-spacing": 4 });
+    var t = T(svg, centre ? CW / 2 : 44, centre ? 108 : 96, title, centre ? 76 : 54, "#7E1717", { "text-anchor": centre ? "middle" : "start", "font-family": SERIF });
     el("line", { x1: 44, y1: 122, x2: CW - 44, y2: 122, stroke: "#B8872B", "stroke-width": 3 }, svg);
     return { P: P, title: t };
   }
@@ -308,19 +308,20 @@
   /* ---------- slide 2: the family grows ---------- */
   function slideFamily(svg, fam) {
     var T0 = build(fam), c = ctx(), still = stillNow(), L = layout(T0), h = head(svg, "Pass the spark", "Our spark family"), P = h.P;
+    if (L.failed || L.empty) return { stop: c.stop, dur: 3000, failed: true };
     rowGuides(svg, L, P);
-    var lines = el("g", {}, svg), nodes = el("g", {}, svg), fxl = el("g", {}, svg);
+    var lines = el("g", {}, svg), nodes = el("g", {}, svg), fxl = el("g", {}, svg), bw = Math.max(2.8, Math.min(5.5, 5.5 * (L.s + .2)));
     var count = T(svg, CW - 44, 96, "", 40, "#1F4D36", { "text-anchor": "end", "font-family": SERIF }), n = T0.order.length;
     function setCount(i) { count.textContent = i + (i === 1 ? " spark" : " sparks"); }
     var edgeOf = {}; (L.edges || []).forEach(function (e) { edgeOf[e.to.nick] = e; });
-    if (still) { (L.edges || []).forEach(function (e) { branch(lines, e.d); }); T0.order.forEach(function (nd) { drawNode(nodes, nd, P); }); setCount(n); return { stop: c.stop, dur: 9000 }; }
+    if (still) { (L.edges || []).forEach(function (e) { branch(lines, e.d, { w: bw }); }); T0.order.forEach(function (nd) { drawNode(nodes, nd, P); }); setCount(n); return { stop: c.stop, dur: 9000 }; }
     var step = Math.max(150, Math.min(520, 13000 / Math.max(n, 1))), i = 0;
     function reveal(nd) { var o = drawNode(nodes, nd, P, { catchIn: true }); var cn = nodeCenter(nd); ring(fxl, cn.x, cn.y, nd.iconH * .45, "#F2B431"); setCount(++i); }
     T0.order.forEach(function (nd, k) {
       c.later(function () {
         var e = edgeOf[nd.nick];
         if (!e) return reveal(nd);
-        var b = branch(lines, e.d); b.line.setAttribute("stroke-dasharray", "0 9999"); b.under.setAttribute("stroke-dasharray", "0 9999");
+        var b = branch(lines, e.d, { w: bw }); b.line.setAttribute("stroke-dasharray", "0 9999"); b.under.setAttribute("stroke-dasharray", "0 9999");
         fly(c, fxl, b.line, b.under, 560, "#D9381E", function () { reveal(nd); });
       }, 500 + k * step);
     });
@@ -334,11 +335,12 @@
     var chain = [], q = S.deep; while (q) { chain.unshift(q); q = q.p; }
     var inChain = {}, inFam = {}; chain.forEach(function (n) { inChain[n.nick] = 1; });
     (function m(n) { inFam[n.nick] = 1; n.kids.forEach(m); })(S.big);
+    if (L.failed || L.empty) return { stop: c.stop, dur: 3000, failed: true };
     rowGuides(svg, L, P);
-    var lines = el("g", {}, svg), nodes = el("g", {}, svg), fxl = el("g", {}, svg), els = {};
+    var lines = el("g", {}, svg), nodes = el("g", {}, svg), fxl = el("g", {}, svg), els = {}, bw = Math.max(2.8, Math.min(5.5, 5.5 * (L.s + .2)));
     (L.edges || []).forEach(function (e) {
       var inC = inChain[e.to.nick] && inChain[e.from.nick], inF = inFam[e.to.nick] && inFam[e.from.nick];
-      var b = branch(lines, e.d, { color: inC ? "#B8331C" : inF ? "#D9A441" : "#DCCBA0", under: inC ? "#7E1717" : inF ? "#8a5a1a" : "#cdbb90", w: inC ? 8 : 5, op: inC || inF ? 1 : .55 });
+      var b = branch(lines, e.d, { color: inC ? "#B8331C" : inF ? "#D9A441" : "#DCCBA0", under: inC ? "#7E1717" : inF ? "#8a5a1a" : "#cdbb90", w: inC ? bw * 1.5 : bw, op: inC || inF ? 1 : .55 });
       b.line.setAttribute("opacity", 0); b.under.setAttribute("opacity", 0); els[e.to.nick] = { e: e, b: b, inC: inC, inF: inF };
     });
     T0.order.forEach(function (nd) { var o = drawNode(nodes, nd, P); o.g.setAttribute("class", "sp-lit " + (inChain[nd.nick] || inFam[nd.nick] ? "sp-dim" : "sp-dim")); els[nd.nick] = Object.assign(els[nd.nick] || {}, { node: o }); });
@@ -376,8 +378,8 @@
     function make(delay) {
       var kind = Math.random(), sh;
       var col = CONF[(Math.random() * CONF.length) | 0];
-      if (kind < .5) sh = el("rect", { x: -7, y: -4, width: 14, height: 8, rx: 1.5, fill: col }, layer);
-      else if (kind < .75) sh = el("circle", { r: 4.5, fill: col }, layer);
+      if (kind < .5) sh = el("rect", { x: -9, y: -5, width: 18, height: 10, rx: 1.8, fill: col }, layer);
+      else if (kind < .75) sh = el("circle", { r: 5.5, fill: col }, layer);
       else if (kind < .9) sh = el("rect", { x: -2, y: -12, width: 4, height: 24, rx: 2, fill: col }, layer);
       else sh = el("polygon", { points: starPath(0, 0, 7, 3), fill: col }, layer);
       sh.setAttribute("opacity", 0);
@@ -406,27 +408,27 @@
   }
   function slideCheer(svg, info) {
     // info: { gen, nick, chain: [{nick, g}...] (ancestors then the newcomer, at most 3) }
-    var c = ctx(), still = stillNow(), h = head(svg, "A new generation", ""), P = h.P, gn = genName(info.gen), art = /^[aeiou]/i.test(gn) ? "an" : "a";
+    var c = ctx(), still = stillNow(), h = head(svg, "A new generation", "", true), P = h.P, gn = genName(info.gen), art = /^[aeiou]/i.test(gn) ? "an" : "a";
     h.title.textContent = "Our first " + gn + "!";
-    var people = info.chain.slice(-3), m = people.length, xs = m === 3 ? [350, 800, 1250] : m === 2 ? [560, 1040] : [800], baseY = 560;
+    var people = info.chain.slice(-3), m = people.length, xs = m === 3 ? [330, 800, 1270] : m === 2 ? [540, 1060] : [800], baseY = 600;
     var fxl = null, conf = null, els = [], nodes;
     var links = [];
-    for (var i = 0; i < m - 1; i++) { var d = "M" + (xs[i] + 90) + " " + (baseY - 120) + " C" + (xs[i] + 220) + " " + (baseY - 220) + " " + (xs[i + 1] - 220) + " " + (baseY - 220) + " " + (xs[i + 1] - 90) + " " + (baseY - 120); links.push(branch(svg, d, { w: 7 })); }
+    for (var i = 0; i < m - 1; i++) { var d = "M" + (xs[i] + 110) + " " + (baseY - 170) + " C" + (xs[i] + 230) + " " + (baseY - 280) + " " + (xs[i + 1] - 230) + " " + (baseY - 280) + " " + (xs[i + 1] - 110) + " " + (baseY - 170); links.push(branch(svg, d, { w: 7 })); }
     nodes = el("g", {}, svg); fxl = el("g", {}, svg); conf = el("g", {}, svg);
     people.forEach(function (pp, k) {
-      var gnr = Math.min(5, pp.g), last = k === m - 1, kk = (last ? 2.5 : 1.8) * GROW[gnr];
+      var gnr = Math.min(5, pp.g), last = k === m - 1, kk = (last ? 3.1 : 2.2) * GROW[gnr];
       var g = el("g", { transform: "translate(" + xs[k] + " " + baseY + ")" }, nodes), inner = el("g", { transform: "scale(" + kk.toFixed(2) + ")" }, g), body = el("g", {}, inner);
       var ic = icon(body, pp.g, P, { ign: false, delay: k * .4 });
       var lab = el("g", {}, g);
-      T(lab, 0, 62, pp.nick, 42, "#2B2118", Object.assign({ "font-family": SERIF }, HALO));
-      T(lab, 0, 102, genName(pp.g), 28, "#7A5710", {});
+      T(lab, 0, 56, pp.nick, 46, "#2B2118", Object.assign({ "font-family": SERIF }, HALO));
+      T(lab, 0, 94, genName(pp.g), 30, "#7A5710", {});
       els.push({ g: g, body: body, lab: lab, k: k, kk: kk, ic: ic });
       if (!still) { body.setAttribute("class", "sp-lit sp-dim"); lab.setAttribute("opacity", .35); }
     });
-    var cap = T(svg, 800, 722, info.chain.length > 1 ? info.nick + "’s spark has travelled through " + info.chain.length + " phones." : info.nick + " is " + art + " " + gn + "!", 36, "#1F4D36", { "font-family": SERIF });
+    var cap = T(svg, 800, 738, info.chain.length > 1 ? info.nick + "’s spark has travelled through " + info.chain.length + " phones." : info.nick + " is " + art + " " + gn + "!", 36, "#1F4D36", { "font-family": SERIF });
     if (still) { return { stop: c.stop, dur: 9000 }; }
     h.title.setAttribute("opacity", 0); cap.setAttribute("opacity", 0); links.forEach(function (b) { b.line.setAttribute("opacity", 0); b.under.setAttribute("opacity", 0); });
-    function light(k) { var e = els[k]; e.lab.setAttribute("opacity", 1); var cen = { x: xs[k], y: baseY - 110 * e.kk }; ring(fxl, cen.x, cen.y, 60 * e.kk, "#F2B431"); if (k) ring(fxl, cen.x, cen.y, 40 * e.kk, "#D9381E");
+    function light(k) { var e = els[k]; e.lab.setAttribute("opacity", 1); var cen = { x: xs[k], y: baseY - 55 * e.kk }; ring(fxl, cen.x, cen.y, 60 * e.kk, "#F2B431"); if (k) ring(fxl, cen.x, cen.y, 40 * e.kk, "#D9381E");
       // re-draw the icon so its flame ignites and the object catches
       var P2 = P; e.body.textContent = ""; var inc = icon(e.body, people[k].g, P2, { ign: true, delay: k * .4 }); e.body.setAttribute("class", "sp-catch"); }
     var tt = 600, ok = 0;
@@ -440,7 +442,7 @@
     if (m === 1) c.later(finale, tt + 600);
     function finale() {
       h.title.setAttribute("opacity", 1); h.title.setAttribute("class", "sp-name"); cap.setAttribute("opacity", 1); cap.setAttribute("class", "sp-name");
-      confetti(c, conf, { count: 160, spawn: 5200 });
+      confetti(c, conf, { count: 200, spawn: 5600 });
     }
     return { stop: c.stop, dur: tt + (m - 1) * 1700 + 800 + 7600 };
   }

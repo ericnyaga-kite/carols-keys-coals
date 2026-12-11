@@ -173,17 +173,17 @@
     order.forEach(function (t, ti) {
       var x = t[0], y = t[1], w = t[2], b = t[3], K = 6, tier = TIERS.length - 1 - ti;
       // dark core so gaps between boughs read as depth, not as background
-      el("path", { d: "M" + x + " " + (y - 2) + " L" + (x + w * .8) + " " + (b - 8) + " Q" + x + " " + (b - 2) + " " + (x - w * .8) + " " + (b - 8) + "Z", fill: "#123222" }, g);
+      el("path", { d: "M" + x + " " + (y - 2) + " L" + (x + w * .8) + " " + (b - 8) + " Q" + x + " " + (b - 2) + " " + (x - w * .8) + " " + (b - 8) + "Z", fill: "#1d4f37" }, g);
       for (var k = K - 1; k >= 0; k--) {
         var f = (k + .5) / K, yk = y + (b - y) * (.14 + .8 * f);
         [-1, 1].forEach(function (s) {
           var sd = tier * 40 + k * 7 + (s < 0 ? 1 : 2), full = k === K - 1;
           var r = w * ((yk - y) / (b - y)) * (full ? 1.02 : .95 + rnd(sd) * .06), tipY = yk + 8 + 12 * f + rnd(sd + 3) * 7 + (full ? 1 : 0), th = 19 + 9 * f;
-          var lit = mix("#49a073", "w", .12 * (1 - f));
-          el("path", { d: bough(x - s * 6, yk + 3.5, x + s * r, tipY + 3.5, th, sd), fill: s < 0 ? "#235f40" : "#1a4a32" }, g);
-          el("path", { d: bough(x - s * 6, yk, x + s * r * .985, tipY, th * .8, sd + 1), fill: s < 0 ? lit : mix(lit, "k", .14) }, g);
+          var lit = mix("#4fa979", "w", .1 * (1 - f));
+          el("path", { d: bough(x - s * 6, yk + 3.5, x + s * r, tipY + 3.5, th, sd), fill: s < 0 ? "#2d7351" : "#25613f" }, g);
+          el("path", { d: bough(x - s * 6, yk, x + s * r * .985, tipY, th * .8, sd + 1), fill: s < 0 ? lit : mix(lit, "k", .1) }, g);
           // a lighter spine along the top of each bough
-          el("path", { d: "M" + (x - s * 4) + " " + (yk - 2) + " Q" + (x + s * r * .5) + " " + (yk - 7 - Math.abs(r) * .05) + " " + (x + s * r * .9) + " " + (tipY - 2), stroke: s < 0 ? "#6cbb8a" : "#4f9b6c", "stroke-width": 1.1, "stroke-linecap": "round", fill: "none", opacity: .9 }, g);
+          el("path", { d: "M" + (x - s * 4) + " " + (yk - 2) + " Q" + (x + s * r * .5) + " " + (yk - 7 - Math.abs(r) * .05) + " " + (x + s * r * .9) + " " + (tipY - 2), stroke: s < 0 ? "#8fd2a8" : "#74bd90", "stroke-width": 1.2, "stroke-linecap": "round", fill: "none", opacity: .9 }, g);
         });
       }
       // a few short needle tufts and a bright rim on the left to read as light from the upper left
@@ -223,7 +223,7 @@
     }
     function starOff(g) { el("polygon", { points: starPts(200, 52, 30, 13), fill: "none", stroke: "#c9962e", "stroke-width": 2.5, "stroke-dasharray": "5 4", "stroke-linejoin": "round" }, g); }
     var starNow = null;
-    tree.setStar = function (lit) {
+    tree.setStar = function (lit, instant) {
       lit = !!lit;
       if (starNow === lit) return;
       var was = starNow; starNow = lit;
@@ -231,7 +231,7 @@
       tree.star.removeAttribute("transform"); tree.star.style.opacity = "";
       if (!lit) { starOff(tree.star); tree.starFall = null; return; }
       var g = el("g", { "class": "starlit" }, tree.star); starShape(g);
-      if (was === false && !still) { tree.starFall = { g: tree.star, t0: performance.now(), done: false }; tree.star.setAttribute("transform", "translate(0 -170)"); tree.star.style.opacity = 0; }
+      if (was === false && !still && !instant) { tree.starFall = { g: tree.star, t0: performance.now(), done: false }; tree.star.setAttribute("transform", "translate(0 -170)"); tree.star.style.opacity = 0; }
     };
     tree.setStar(false);
 
@@ -292,7 +292,8 @@
     function relayout() {
       obst = []; var recs = Object.keys(tree.have).map(function (k) { return tree.have[k]; }).sort(function (a, b) { return a.n - b.n; }), over = [];
       tree.lead.textContent = "";
-      recs.forEach(function (r) { if (!r.tag) return; var pl = placeLabel(r); if (pl) setLabel(r, pl); else { setLabel(r, null); over.push(r); } });
+      var all = opts.callouts && recs.length > 9; // a busy tree reads best with every name in the margins, not a mix
+      recs.forEach(function (r) { if (!r.tag) return; var pl = all ? null : placeLabel(r); if (pl) setLabel(r, pl); else { setLabel(r, null); over.push(r); } });
       if (!over.length) return;
       if (!opts.callouts) return;
       // margins: left half to the left, right half to the right, ordered by height so leaders do not cross
