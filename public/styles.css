@@ -822,3 +822,27 @@ details.cantscan>summary::-webkit-details-marker{display:none}
 .singgo[hidden]{display:none}
 .singbtn .rq{display:block;font-family:var(--sans);font-size:.72rem;font-weight:700;color:var(--gold-text);margin-top:.15rem}
 .singbtn[aria-pressed="true"] .rq{color:#FFF3C4}
+
+/* Programme, full screen (ckc-v34): a player, then a piece, in the carol reader's shell */
+.rdbar .pvback{min-width:5.5rem;font-family:var(--sans);font-weight:700}
+.pvbody{font-size:1.05rem;line-height:1.5}
+.pvbody .pvnum{font-family:var(--sans);font-size:.85rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--gold-text);margin:0 0 .2rem}
+.pvbody .pvname{font-family:var(--serif);color:var(--red);font-size:2.3rem;line-height:1.1;margin:0 0 .5rem}
+.pvbody .pvname.piece{font-size:1.8rem}
+.pvbody .pvbadge{display:inline-block;margin:0 0 .8rem;padding:.2rem .7rem;border-radius:99px;font-family:var(--sans);font-size:.85rem;font-weight:800;border:1.5px solid var(--gold);color:var(--gold-text)}
+.pvbody .pvbadge.on{background:var(--green);border-color:var(--green);color:#FFF6DC}
+.pvpieces{list-style:none;margin:.3rem 0 1rem;padding:0;display:grid;gap:.5rem}
+.pvpiece{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:60px;margin:0;padding:.7rem 1rem;text-align:left;background:var(--card);color:var(--red);border:1px solid var(--line);border-radius:10px;box-shadow:none;font-family:var(--serif);font-size:1.25rem;font-weight:700;line-height:1.2}
+.pvpiece::after{content:"\203A";font-family:var(--sans);color:var(--green);font-size:1.7rem;line-height:1;margin-left:.6rem}
+.pvbody .story{white-space:normal;max-width:36rem;margin:0 0 1rem;font-size:1.1rem;line-height:1.55}
+.pvbody .words,.pvbody .btn{display:inline-block;margin-top:.3rem}
+.pvbody .nolyr{color:var(--muted);font-size:.95rem}
+/* Programme and Schedule: the compact masthead, so the list starts in the first third of a small phone */
+body[data-view="now"][data-nowseg="prog"] .masthead,body[data-view="now"][data-nowseg="day"] .masthead{padding:.55rem 0 .15rem}
+body[data-view="now"][data-nowseg="prog"] .masthead .garland,body[data-view="now"][data-nowseg="prog"] .masthead .sub,body[data-view="now"][data-nowseg="prog"] .masthead .orn,
+body[data-view="now"][data-nowseg="day"] .masthead .garland,body[data-view="now"][data-nowseg="day"] .masthead .sub,body[data-view="now"][data-nowseg="day"] .masthead .orn{display:none}
+body[data-view="now"][data-nowseg="prog"] .masthead h1,body[data-view="now"][data-nowseg="day"] .masthead h1{font-size:1.35rem;letter-spacing:.04em}
+.pvbody p{margin-left:0;margin-right:0}
+@media (max-height:700px){ /* the segment button already names it: keep the heading for screen readers only */
+  #view-now .minihead[data-in="prog"],#view-now .minihead[data-in="day"]{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:0;padding:0}
+}

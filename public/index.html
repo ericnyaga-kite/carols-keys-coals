@@ -468,6 +468,17 @@
   <a href="#more" data-tab="more"><span class="tic"><i class="glint" aria-hidden="true"></i><i class="fl" aria-hidden="true"></i><svg class="ti" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="3" y="8" width="26" height="18" rx="2.5" fill="#FFF8E6" stroke="#25583C" stroke-width="2"/><path d="M4 9.5l12 9 12-9" fill="none" stroke="#25583C" stroke-width="2" stroke-linejoin="round"/><path class="hrt" d="M16 25.5s-5-3-5-6.6a2.8 2.8 0 015-1.7 2.8 2.8 0 015 1.7c0 3.6-5 6.6-5 6.6z" fill="#A3242C"/></svg></span>More</a>
   <a href="#host" data-tab="host" hidden><span class="tic"><i class="glint" aria-hidden="true"></i><i class="fl" aria-hidden="true"></i><svg class="ti" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="7" y="5" width="18" height="23" rx="2.5" fill="#FFF8E6" stroke="#25583C" stroke-width="2"/><rect x="12" y="3" width="8" height="5" rx="1.5" fill="#D4A23A" stroke="#25583C" stroke-width="1.5"/><path d="M11 14l2.2 2.2L17 12.4M11 21.5h10" fill="none" stroke="#A3242C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Host</a>
 </nav>
+<div class="reader pviewer" id="pv" hidden role="dialog" aria-modal="true" aria-labelledby="pvTitle">
+  <div class="rdbar">
+    <button type="button" class="pvback" id="pvClose">&#x2039; Back</button>
+    <h2 id="pvTitle"></h2>
+  </div>
+  <div class="rdbody pvbody" id="pvBody"></div>
+  <div class="rdnav">
+    <button type="button" class="alt" id="pvPrev"></button>
+    <button type="button" class="alt" id="pvNext"></button>
+  </div>
+</div>
 <div class="reader" id="reader" hidden role="dialog" aria-modal="true" aria-labelledby="rdTitle">
   <div class="rdbar">
     <button type="button" class="rdx" id="rdClose" aria-label="Close the words">&#x2715;</button>

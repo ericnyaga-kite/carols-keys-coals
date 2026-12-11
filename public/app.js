@@ -73,7 +73,7 @@ function showSeg(view, seg) {
   if (btns.every(function (b) { return b.hidden; })) btns[0].hidden = false;
   var ok = btns.filter(function (b) { return !b.hidden && b.dataset.seg === seg; })[0];
   seg = ok ? seg : btns.filter(function (b) { return !b.hidden; })[0].dataset.seg;
-  segOf[view] = seg;
+  segOf[view] = seg; if (view === "now") document.body.dataset.nowseg = seg;
   btns.forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.seg === seg ? "true" : "false"); });
   [].forEach.call(document.querySelectorAll("#view-" + view + " [data-in]"), function (e) { e.classList.toggle("segoff", e.dataset.in !== seg); });
 }
@@ -107,7 +107,7 @@ function route() {
   if (/^host=|code=/.test(h)) return;
   if (h === "welcome") { showWelcome = true; history.replaceState(null, "", "#now"); h = "now"; }
   if (h === "shared") { history.replaceState(null, "", "#play"); show("play", null, "zones"); loadShareResult(); return; }
-  if (ANCHOR[h]) show(ANCHOR[h][0], h, ANCHOR[h][1]); else if (h.indexOf("carol-") === 0) { show("sing"); openCarol(h.slice(6)); } else show(h || "now");
+  if (ANCHOR[h]) show(ANCHOR[h][0], h, ANCHOR[h][1]); else if (h.indexOf("carol-") === 0) { show("sing"); openCarol(h.slice(6)); } else if (/^(player|piece)-\d/.test(h)) { if (current !== "now" || segOf.now !== "prog") show("now", null, "prog"); openPV(h); } else show(h || "now");
 }
 window.addEventListener("hashchange", route);
 
@@ -466,7 +466,7 @@ PERF.forEach(function (P, i) {
   var b = el("button", "pchip"); b.type = "button";
   b.appendChild(el("span", "n", P.n)); b.appendChild(el("span", null, P.name));
   b.setAttribute("aria-label", P.name + ", player " + P.n + " of " + N);
-  b.addEventListener("click", function () { picked = picked === i ? -1 : i; renderPick(); });
+  b.addEventListener("click", function () { pvPushed = true; location.hash = "#player-" + P.n; });
   $("strip").appendChild(b); chips.push(b);
 });
 var picked = -1;
@@ -484,6 +484,83 @@ function renderPick() {
   a.addEventListener("click", function () { setTimeout(function () { $("noteTo").value = String(picked); }, 0); });
   box.appendChild(a);
 }
+/* ---------- the programme, full screen: a player, then a piece (same shell as the carol words) ---------- */
+var pvKey = null, pvPushed = false, pvScroll = 0;
+function pvFind(h) {
+  var m = /^player-(\d+)$/.exec(h), q = /^piece-(\d+)-(\d+)$/.exec(h), n = m ? m[1] : q ? q[1] : null, i = -1;
+  PERF.forEach(function (P, k) { if (P.n === n) i = k; });
+  if (i < 0) return null;
+  var j = q ? (+q[2]) - 1 : -1; if (q && !PERF[i].p[j]) return null;
+  return { i: i, j: j };
+}
+function openPV(h) {
+  var f = pvFind(h); if (!f) { closePV(); return; }
+  if (!pvKey) pvScroll = window.scrollY;
+  pvKey = h; var P = PERF[f.i], ln = C.liveNow(S.now, sinceHost()), body = $("pvBody"); body.textContent = "";
+  if (f.j < 0) { // a player
+    $("pvTitle").textContent = "Programme";
+    body.appendChild(el("p", "pvnum", "Player " + P.n + " of " + N));
+    body.appendChild(el("h1", "pvname", P.name));
+    var tag = f.i === ln ? "Playing now" : ln >= 0 && f.i === ln + 1 ? "Up next" : ln >= 0 && f.i < ln ? "Played" : "";
+    if (tag) body.appendChild(el("p", "pvbadge" + (f.i === ln ? " on" : ""), tag));
+    var ul = el("ul", "pvpieces");
+    P.p.forEach(function (k, j) {
+      var li = el("li"), b = el("button", "pvpiece"); b.type = "button";
+      b.appendChild(el("span", "t", PIECE[k].t + ((P.v && P.v[k]) || "")));
+      b.addEventListener("click", function () { pvPushed = true; location.hash = "#piece-" + P.n + "-" + (j + 1); });
+      li.appendChild(b); ul.appendChild(li);
+    });
+    body.appendChild(ul);
+    if (P.note) body.appendChild(el("p", "story", P.note));
+    var a = el("a", "words", "Write " + P.name + " a kind note"); a.href = "#notes";
+    a.addEventListener("click", function () { var v = String(f.i); setTimeout(function () { $("noteTo").value = v; }, 0); });
+    body.appendChild(a);
+    var pv = PERF[f.i - 1], nx = PERF[f.i + 1];
+    $("pvPrev").hidden = !pv; $("pvNext").hidden = !nx;
+    if (pv) { $("pvPrev").textContent = "\u2039 " + pv.name; $("pvPrev").dataset.go = "player-" + pv.n; }
+    if (nx) { $("pvNext").textContent = nx.name + " \u203a"; $("pvNext").dataset.go = "player-" + nx.n; }
+  } else { // a piece
+    var k = P.p[f.j], d = PIECE[k];
+    $("pvTitle").textContent = P.name;
+    body.appendChild(el("p", "pvnum", P.name + " \u00b7 piece " + (f.j + 1) + " of " + P.p.length));
+    body.appendChild(el("h1", "pvname piece", d.t + ((P.v && P.v[k]) || "")));
+    if (f.i === ln) body.appendChild(el("p", "pvbadge on", "Playing now"));
+    body.appendChild(el("p", "story", d.s));
+    if (HAS[k]) { var w = el("a", "btn alt", "Read the words"); w.href = "#carol-" + k; body.appendChild(w); }
+    else body.appendChild(el("p", "nolyr", "Played only. Words not printed (copyright)."));
+    var pk = P.p[f.j - 1], nk = P.p[f.j + 1];
+    $("pvPrev").hidden = !pk; $("pvNext").hidden = !nk;
+    if (pk) { $("pvPrev").textContent = "\u2039 " + PIECE[pk].t; $("pvPrev").dataset.go = "piece-" + P.n + "-" + f.j; }
+    if (nk) { $("pvNext").textContent = PIECE[nk].t + " \u203a"; $("pvNext").dataset.go = "piece-" + P.n + "-" + (f.j + 2); }
+  }
+  $("pv").dataset.kind = f.j < 0 ? "player" : "piece"; $("pv").dataset.player = P.n;
+  $("pv").hidden = false; document.body.classList.add("reading"); body.scrollTop = 0;
+}
+function closePV() {
+  if (!pvKey) return;
+  pvKey = null; $("pv").hidden = true; document.body.classList.remove("reading");
+  var y = pvScroll; window.scrollTo(0, y); setTimeout(function () { window.scrollTo(0, y); }, 0); // back where they were in the list
+}
+function leavePV() { // Back: a piece goes back to its player, a player back to the programme
+  if (pvPushed && /^#(player|piece)-/.test(location.hash)) { history.back(); return; }
+  if ($("pv").dataset.kind === "piece") { history.replaceState(null, "", "#player-" + $("pv").dataset.player); openPV("player-" + $("pv").dataset.player); return; }
+  history.replaceState(null, "", "#programme"); closePV();
+}
+window.addEventListener("hashchange", function () { if (!/^#(player|piece)-/.test(location.hash)) { pvPushed = false; closePV(); } });
+$("pvClose").addEventListener("click", leavePV);
+document.addEventListener("keydown", function (e) { if (e.key === "Escape" && pvKey) leavePV(); });
+function stepPV(b) { if (b.hidden || !b.dataset.go) return; history.replaceState(null, "", "#" + b.dataset.go); openPV(b.dataset.go); }
+$("pvPrev").addEventListener("click", function () { stepPV($("pvPrev")); });
+$("pvNext").addEventListener("click", function () { stepPV($("pvNext")); });
+(function () { // swipe left or right to browse
+  var x0 = null, y0 = 0, pvb = $("pvBody");
+  pvb.addEventListener("touchstart", function (e) { var t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; }, { passive: true });
+  pvb.addEventListener("touchend", function (e) {
+    if (x0 == null) return; var t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) stepPV(dx < 0 ? $("pvNext") : $("pvPrev"));
+  }, { passive: true });
+})();
+
 /* Before the programme's day a host's Start is a practice on this phone only; the server refuses it for everyone else. */
 var practice = null;
 function beforeDay() { return (C.testClock || C.clock)().day < C.EVENT_DAY; }
