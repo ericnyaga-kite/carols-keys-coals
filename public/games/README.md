@@ -36,7 +36,7 @@ The bridge app opens `file:///android_asset/www/home.html` by default, but it al
 adb shell am start -S -n com.jastap.uhfbridge/.MainActivity --es pwa_url "https://<recital address>/games/index.html"
 ```
 
-The games live under `public/`, so the recital app's server (the Cloudflare Worker, or `node server.js` at home) serves them at `/games/`. On each tablet, type the family passcode once, then open the host link (`/#host=<HOST_KEY>`) once, so its game calls are accepted. Stickers are remembered per web address, so set them up from the address you will use on the night.
+The games live under `public/`, so the recital app's server (the Cloudflare Worker, or `node server.js` at home) serves them at `/games/`. Sign each tablet in once by opening the games page with the passcode and host key, for example `https://<recital address>/games/index.html#code=<PASSCODE>&host=<HOST_KEY>` (use that as the `pwa_url` above). The tablet lands straight on the games, is not counted as a guest, and its game calls are accepted from then on. Stickers are remembered per web address, so set them up from the address you will use on the night.
 
 Each page's script and styles are in its own `.js` and `.css` file (no inline code), because the recital app's Content-Security-Policy only allows files from the site itself.
 
