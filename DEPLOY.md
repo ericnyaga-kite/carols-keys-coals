@@ -21,3 +21,22 @@ Deploy main to Cloudflare Workers from this computer. Check with Eric before eac
 
 **Redeploying later:** `git pull` on main, then `npx wrangler deploy`. The secrets stay set. Keep the `name` change in `wrangler.toml` local (don't commit it), or the address will be in the repo.
 **On the day:** live data wipes at midnight Nairobi time. If something goes wrong, `node server.js` on a laptop on the home Wi-Fi is the fallback (see README).
+
+## Practice today, real keys tomorrow
+
+You can deploy today with a **temporary passcode and host key** to show the host how everything works, then switch to the real ones on the morning of the day. No code change is needed.
+
+- **Today:** in step 6, use a throwaway passcode (e.g. `practice`) and let `openssl` make the keys as usual. Give the host the practice links and try everything: join from the TV, pass the code on, cheer, hang baubles, a Name That Tune question, the star draw, and the sticker zones.
+- **Tonight:** everything is wiped automatically at midnight (Nairobi time).
+- **Tomorrow morning:** set the real values, then use the new links:
+  - `printf '%s' '<real passcode>' | npx wrangler secret put PASSCODE`
+  - `HOST_KEY=$(openssl rand -hex 12); printf '%s' "$HOST_KEY" | npx wrangler secret put HOST_KEY`
+  - `printf '%s' "$(openssl rand -hex 24)" | npx wrangler secret put SECRET`
+
+  Changing these signs everyone out, so practice phones, the TV and the tablets need the new links once. Their old practice codes stop working. Then press *Wipe everything* in Host controls for a clean start.
+
+## Updates reach phones and the TV on their own
+
+Every change bumps `VERSION` in `public/sw.js`. After a `wrangler deploy`:
+- **Phones** check for the new version every 5 minutes and whenever the app is reopened. They switch over quietly at a safe moment: while the app is in the background, or on the next tab change when nothing is half-typed, no question is waiting for an answer and no surprise card is showing. A small "Updated" note appears afterwards.
+- **The TV** checks every 3 minutes, and reloads only when no question or star draw is on screen.

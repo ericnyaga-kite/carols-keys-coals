@@ -73,6 +73,42 @@ function route() {
 }
 window.addEventListener("hashchange", route);
 
+/* ---------- festive tap feedback: a gentle haptic and a small gold sparkle ----------
+   Android: the Vibration API. iPhone (Safari 18+): tapping a hidden switch control gives the system haptic.
+   Nothing on reduced-motion phones except the haptic. */
+var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+var hx = null;
+function haptic(strong) {
+  if (navigator.vibrate) { try { navigator.vibrate(strong ? [10, 40, 14] : 7); } catch (e) {} return; }
+  if (!/iPhone|iPad|iPod/.test(navigator.userAgent) && !(navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) return;
+  if (!hx) {
+    hx = document.createElement("label"); hx.className = "hx"; hx.setAttribute("aria-hidden", "true");
+    var inp = document.createElement("input"); inp.type = "checkbox"; inp.setAttribute("switch", ""); inp.tabIndex = -1;
+    hx.appendChild(inp); document.body.appendChild(hx);
+  }
+  hx.click();
+}
+function sparkle(x, y, n) {
+  if (still) return;
+  for (var i = 0; i < n; i++) {
+    var sp = document.createElement("i"), a = (i / n) * Math.PI * 2 + Math.random() * .6, d = 18 + Math.random() * 16;
+    sp.className = "spk" + (i % 3 === 0 ? " red" : "");
+    sp.style.left = x + "px"; sp.style.top = y + "px";
+    sp.style.setProperty("--dx", (Math.cos(a) * d).toFixed(1) + "px"); sp.style.setProperty("--dy", (Math.sin(a) * d - 6).toFixed(1) + "px");
+    document.body.appendChild(sp);
+    setTimeout(sp.remove.bind(sp), 650);
+  }
+}
+document.addEventListener("click", function (e) {
+  var t = e.target.closest && e.target.closest("button, .btn, .tabs a, .opts button, .chips button");
+  if (!t || t.disabled || t.closest(".hx")) return;
+  var big = t.id === "cheerBtn" || t.id === "rvOk" || t.closest("#jiOpts");
+  haptic(big);
+  var x = e.clientX, y = e.clientY;
+  if (!x && !y) { var r = t.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top + r.height / 2; }
+  sparkle(x, y, big ? 7 : 4);
+}, true);
+
 /* ---------- live state ---------- */
 var S = { now: -1, cheers: 0, requests: [], messages: [], teams: null, moment: null, quest: null, tree: {}, spark: {}, chain: [], leaders: [], guests: 0 };
 var ME = null, live = false, everLive = false, showWelcome = false;
@@ -299,7 +335,6 @@ $("cheerBtn").addEventListener("click", function () {
   if (pendingCheers < 300) { pendingCheers++; saveCheers(); }
   shownCheers++; renderCheers(); myTree.twinkle();
   var b = $("cheerBtn"); b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop");
-  if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) {}
 });
 function flushCheers() {
   if (cheerSending || !live || pendingCheers <= 0) return;
@@ -739,7 +774,40 @@ $("bow").addEventListener("click", function () {
 function renderAll() { renderNow(); renderCheers(); renderWall(); renderNotes(); renderGames(); renderTree(); }
 route(); renderAll(); showHost(); renderInstall(); loadMe();
 if (location.protocol === "file:") setConn(false); else connect();
+/* ---------- quiet auto-update ----------
+   A new deploy ships a new sw.js. The phone checks every 5 minutes and when it comes back to the app.
+   The new version takes over in the background; the page reloads only at a safe moment
+   (app in the background, or the next tab change with nothing typed, no question open and no reveal showing). */
+var updateReady = false;
+function safeToReload() {
+  if (drag || hanging) return false;
+  if (!$("reveal").hidden) return false;
+  if (S.moment && S.moment.open && myAnswers[S.moment.id] == null) return false;
+  var f = document.querySelectorAll("textarea, input:not([type=checkbox])");
+  for (var i = 0; i < f.length; i++) if (f[i].value && f[i].id !== "familyName" && f[i].id !== "stickerN") return false;
+  return true;
+}
+function applyUpdate(force) {
+  if (!updateReady || (!force && !safeToReload())) return;
+  updateReady = false;
+  try { sessionStorage.setItem("ckc-updated", "1"); } catch (e) {}
+  location.reload();
+}
+window.addEventListener("hashchange", function () { applyUpdate(false); });
+document.addEventListener("visibilitychange", function () { if (document.hidden) applyUpdate(false); });
+try { if (sessionStorage.getItem("ckc-updated")) { sessionStorage.removeItem("ckc-updated"); setTimeout(function () { toast("✨ Updated to the latest version."); }, 600); } } catch (e) {}
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
-  window.addEventListener("load", function () { navigator.serviceWorker.register("/sw.js").catch(function () {}); });
+  var hadSW = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange", function () {
+    if (!hadSW) { hadSW = true; return; } // first install, not an update
+    updateReady = true;
+    if (document.hidden) applyUpdate(false);
+  });
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("/sw.js").then(function (reg) {
+      setInterval(function () { reg.update().catch(function () {}); }, 5 * 60 * 1000);
+      document.addEventListener("visibilitychange", function () { if (!document.hidden) reg.update().catch(function () {}); });
+    }).catch(function () {});
+  });
 }
 })();
