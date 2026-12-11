@@ -786,3 +786,22 @@ body[data-stage="play"] #install{display:none!important}
 .sharewon{background:#FFF6DC;border:1.5px solid var(--gold);border-radius:8px;padding:.6rem .8rem;margin:.2rem 0 .7rem;font-family:var(--sans);font-weight:700;color:var(--green);font-size:.95rem}
 #shareIn{text-transform:uppercase;letter-spacing:.2em;font-size:1.2rem}
 .nowphoto{gap:.5rem;flex-wrap:wrap}
+
+/* Share the cheer top-up animation (ckc-v28): a fixed layer, only transform/opacity change */
+.topup{position:fixed;inset:0;z-index:90;pointer-events:none;background:#FBF8F0;font-family:var(--sans);color:var(--green);text-align:center;will-change:opacity}
+.tu-cv{position:absolute;inset:0;width:100%;height:100%}
+.tu-head{position:absolute;left:1rem;right:1rem;top:12%;margin:0;font-size:1.3rem;font-weight:800;line-height:1.25}
+.tu-chip{position:absolute;left:50%;top:24%;transform:translateX(-50%);background:#fff;border:1.5px solid var(--gold);border-radius:99px;padding:.45rem 1.1rem .6rem;min-width:9rem;box-shadow:0 2px 10px rgba(184,134,11,.15)}
+.tu-who{display:block;font-size:.75rem;font-weight:600;color:var(--ink);opacity:.75}
+.tu-chip b{display:block;font-size:1.05rem}
+.tu-mini{display:block;height:8px;margin:.35rem auto 0;width:7rem;border-radius:99px;background:#EDE3CC;overflow:hidden}
+.tu-mini i,.tu-fill{display:block;height:100%;width:100%;transform-origin:left center;background:var(--green);border-radius:99px}
+.tu-me{position:absolute;left:1.4rem;right:1.4rem;top:56%}
+.tu-lab{margin:0 0 .5rem;font-weight:700;font-size:1.05rem;color:var(--ink)}
+.tu-bar{position:relative;height:26px;border-radius:99px;background:#EDE3CC;border:1px solid var(--line);overflow:hidden}
+.tu-fill{background:var(--green)}
+.tu-shine{position:absolute;top:0;left:0;width:28%;height:100%;opacity:0;background:rgba(255,244,205,.8);border-radius:99px}
+.tu-pct{margin:.6rem 0 0;font-size:1.6rem;font-weight:800;color:var(--green);font-variant-numeric:tabular-nums}
+details.cantscan{margin:.2rem 0 .3rem}
+details.cantscan>summary{display:inline-block;cursor:pointer;font-family:var(--sans);font-size:.9rem;color:var(--green);text-decoration:underline;padding:.5rem 0;list-style:none}
+details.cantscan>summary::-webkit-details-marker{display:none}

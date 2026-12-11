@@ -167,19 +167,22 @@
     </div>
     <div class="card sharecard" id="shareCard" data-in="zones" hidden>
       <h3>Share the cheer</h3>
-      <p class="fine">Find someone, show them your code and scan theirs with your phone camera, or type it. You both get a top-up of Christmas spirit and two cheers light the TV tree.</p>
+      <p class="fine">Show your code and let a friend scan it with their phone camera, or scan theirs. You both get a top-up of Christmas spirit and two cheers light the TV tree.</p>
       <div class="sharewon" id="shareWon" hidden role="status" aria-live="polite"></div>
-      <button type="button" id="shareShow">Show my code</button>
+      <button type="button" id="shareShow">Show my code to scan</button>
       <div class="sharebox" id="shareBox" hidden>
         <div class="qr" id="shareQr" aria-label="Your share code"></div>
-        <p class="sharecode">Or they type <b id="shareCode">····</b></p>
         <p class="fine">The code changes every few minutes, so a screenshot won’t work for long.</p>
       </div>
-      <label for="shareIn">Type a friend’s code</label>
-      <div class="keyrow">
-        <input id="shareIn" maxlength="5" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="AB23">
-        <button type="button" id="shareGo">Share</button>
-      </div>
+      <details class="cantscan" id="cantScan">
+        <summary>Can’t scan?</summary>
+        <p class="sharecode">Your code: <b id="shareCode">····</b></p>
+        <label for="shareIn">Type a friend’s code</label>
+        <div class="keyrow">
+          <input id="shareIn" maxlength="5" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="AB23">
+          <button type="button" id="shareGo">Share</button>
+        </div>
+      </details>
       <p class="formmsg" id="shareMsg" role="status" aria-live="polite"></p>
     </div>
     <div class="card zonescard" id="zonesCard" data-in="zones">
@@ -520,6 +523,7 @@
 <script src="/tree.js"></script>
 <script src="/spark.js"></script>
 <script src="/vendor/qrcode.js"></script>
+<script src="/topup.js"></script>
 <script src="/app.js"></script>
 <script src="/photos.js"></script>
 </body>

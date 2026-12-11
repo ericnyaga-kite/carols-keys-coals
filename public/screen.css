@@ -143,3 +143,5 @@ svg.sparkling .glow.on{animation:spk 1.1s ease-out infinite}
 .foot{font-size:3vh}
 .foot button{transition:opacity .4s}
 body:not(.awake) .foot button{opacity:.12}
+/* Share the cheer spark flying into the tree (ckc-v28) */
+.tvspark{position:fixed;left:0;top:0;border-radius:50%;pointer-events:none;z-index:50;width:16px;height:16px;margin:-8px 0 0 -8px;background:#FFF3C4;box-shadow:0 0 10px 5px #F5C542,0 0 26px 12px rgba(232,170,40,.45);will-change:transform,opacity}

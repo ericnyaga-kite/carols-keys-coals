@@ -184,7 +184,7 @@ function apply(type, d) {
   if (type === "messages") { applyNotes(d); renderNotes(); renderHostNotes(); }
   if (type === "share") {
     S.cheers = Math.max(S.cheers, d.cheers || 0); renderCheers(); myTree.twinkle();
-    if (ME && d.b === ME.nick) { var t = d.a + " scanned your code: you shared the cheer!" + (d.spirit ? " Your spirit is " + d.spirit.b + "%." : ""); toast(t); shareWon(t); loadMe(); }
+    if (ME && d.b === ME.nick) { var t = d.a + " scanned your code: you shared the cheer!" + (d.spirit ? " Your spirit is " + d.spirit.b + "%." : ""); toast(t); shareWon(t); var was0 = spiritOn() ? Math.round(spiritLevel()) : null; if (window.CKCTopUp) CKCTopUp.play({ role: "give", friend: d.a, was: d.spirit ? (was0 != null ? was0 : Math.max(0, d.spirit.b - 15)) : null, level: d.spirit ? d.spirit.b : null }); loadMe(); }
     return;
   }
   if (type === "zone") { applyGame(d); renderGames(); renderTree(); if (ME && (ME.sticker === d.n || (ME.cards || []).indexOf(d.n) >= 0)) { showReveal(d.zone, d.n, d.k, d.spirit); loadMeSoon(); } return; }
@@ -399,7 +399,7 @@ $("nowPhoto").addEventListener("click", function () { show("more", null, "photos
 
 /* ---------- Share the cheer: show my code (the same QR as Pass it on, plus a typed code), or type a friend's ---------- */
 var shareT = 0;
-function hideShareBox() { loadShareCode.shown = false; $("shareBox").hidden = true; $("shareShow").textContent = "Show my code"; clearTimeout(shareT); }
+function hideShareBox() { loadShareCode.shown = false; $("shareBox").hidden = true; $("shareShow").textContent = "Show my code to scan"; clearTimeout(shareT); }
 function loadShareCode() {
   clearTimeout(shareT);
   if ($("shareBox").hidden || current !== "play") { hideShareBox(); return; }
@@ -417,6 +417,8 @@ function shareWon(text) { var w = $("shareWon"); w.textContent = text; w.hidden 
 function shareResult(r) {
   if (r.me) { ME = r.me; if (r.me.srv) clockSkew = Date.now() - r.me.srv; renderSpirit(); }
   var sp = r.spirit && r.spirit.mine, t = "You shared the cheer with " + r.with + "!" + (sp ? (sp.was >= 99 ? " Your spirit is full: 100%." : " Your spirit: " + sp.was + "% → " + sp.level + "%.") : "") + " Two cheers lit the TV tree.";
+  var th = r.spirit && r.spirit.theirs;
+  if (window.CKCTopUp) CKCTopUp.play({ role: "take", friend: r.with, was: sp ? sp.was : null, level: sp ? sp.level : null, friendLevel: th ? th.level : null });
   shareWon(t); formMsg("shareMsg", r.left > 0 ? "You can share " + r.left + " more time" + (r.left === 1 ? "" : "s") + " today, with someone new each time." : "That was your last share today. Thank you!");
   if (navigator.vibrate) try { navigator.vibrate(40); } catch (e) {}
 }
@@ -435,6 +437,10 @@ function sendShare() {
   post("/api/share", { code: c }).then(function (r) { $("shareIn").value = ""; shareResult(r); }, function (e) { formMsg("shareMsg", e.status && e.message ? e.message : "Couldn’t reach the server. Try again.", true); });
 }
 $("shareGo").addEventListener("click", sendShare);
+$("cantScan").addEventListener("toggle", function () {
+  if (!$("cantScan").open || /\d/.test($("shareCode").textContent)) return;
+  post("/api/share/code", {}).then(function (r) { $("shareCode").textContent = r.code; }, function () {});
+});
 $("shareIn").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); sendShare(); } });
 $("nowShare").addEventListener("click", function () { show("play", null, "zones"); $("shareCard").scrollIntoView({ block: "start" }); if ($("shareBox").hidden) $("shareShow").click(); });
 

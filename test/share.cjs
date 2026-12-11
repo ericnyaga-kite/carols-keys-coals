@@ -66,7 +66,13 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   const typed = (await a.textContent("#shareCode")).trim();
   const cheers0 = (await (await tv.evaluate(() => fetch("/api/state").then((r) => r.json())))).cheers;
   await b.goto(BASE + "/#play"); await b.waitForTimeout(300);
+  check(await b.isVisible("#shareShow") && !(await b.isVisible("#shareIn")) && await b.isVisible("#cantScan summary"), "scanning is the main path: typing sits behind Can't scan?");
+  await b.click("#cantScan summary"); await b.waitForFunction(() => /\d/.test(document.getElementById("shareCode").textContent), null, { timeout: 8000 }).then(() => check(true, "Can't scan? shows my own typed code too"), () => check(false, "own code under Can't scan"));
   await b.fill("#shareIn", typed.toLowerCase()); await b.click("#shareGo");
+  await b.waitForSelector(".topup", { timeout: 4000 }).then(() => check(true, "the scanner sees the spirit top-up animation"), () => check(false, "scanner animation"));
+  await a.waitForSelector(".topup", { timeout: 4000 }).then(() => check(true, "the friend sees their meter give"), () => check(false, "giver animation"));
+  await tv.waitForSelector(".tvspark", { timeout: 4000 }).then(() => check(true, "a spark of light flies to the TV tree"), () => check(false, "TV spark"));
+  await b.waitForSelector(".topup", { state: "detached", timeout: 4000 }).then(() => check(true, "the animation clears itself in under 3 s"), () => check(false, "animation clears"));
   await b.waitForFunction(() => /You shared the cheer with/.test(document.getElementById("shareWon").textContent), null, { timeout: 8000 }).then(() => check(true, "B types the code: B sees who they shared with"), () => check(false, "B result"));
   await shot(b, "share-scanner");
   await a.waitForFunction(() => /scanned your code/.test(document.getElementById("shareWon").textContent), null, { timeout: 8000 }).then(() => check(true, "A sees who scanned their code, live"), () => check(false, "A told"));

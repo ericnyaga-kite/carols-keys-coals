@@ -250,12 +250,28 @@
   checkVersion(); setInterval(checkVersion, 3 * 60 * 1000);
 
   /* ---------- live ---------- */
+  // each Share the cheer sends a spark of light up into the tree (transform/opacity only)
+  var calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function shareSpark() {
+    var host = $("tvTree"); if (!host) return;
+    if (calm || !document.body.animate) { tree.twinkle(); return; }
+    var r = host.getBoundingClientRect(), sp = document.createElement("i"); sp.className = "tvspark"; document.body.appendChild(sp);
+    var x0 = r.left + r.width * (0.2 + Math.random() * 0.6), y0 = innerHeight + 20, x1 = r.left + r.width / 2 + (Math.random() - 0.5) * r.width * 0.3, y1 = r.top + r.height * 0.45;
+    var a = sp.animate([
+      { transform: "translate(" + x0 + "px," + y0 + "px) scale(.6)", opacity: 0 },
+      { transform: "translate(" + ((x0 + x1) / 2 + 40) + "px," + ((y0 + y1) / 2) + "px) scale(1)", opacity: 1, offset: 0.45 },
+      { transform: "translate(" + x1 + "px," + y1 + "px) scale(1.6)", opacity: 1, offset: 0.85 },
+      { transform: "translate(" + x1 + "px," + y1 + "px) scale(3)", opacity: 0 }
+    ], { duration: 1500, easing: "cubic-bezier(.3,.6,.4,1)" });
+    setTimeout(function () { tree.twinkle(); }, 1250);
+    a.onfinish = function () { sp.remove(); };
+  }
   function applyGame(d) { ["teams", "moment", "quest", "tree", "spark", "chain", "leaders", "guests", "star", "family", "notice", "shares"].forEach(function (k) { if (d[k] !== undefined) S[k] = d[k]; }); renderNotice(); }
   function all() { renderNow(); checkStar(); renderTree(); renderBoards(); renderMoment(); checkGen(); slidesGate(); }
   function apply(type, d) {
     if (type === "state" || type === "reset") { S.now = d.now; S.cheers = d.cheers || 0; applyGame(d); if (type === "reset") { first = true; tree.setTree({}, true); starAt = null; celebrated = 1; } all(); return; }
     if (type === "now") { S.now = d.now; renderNow(); }
-    if (type === "share") { S.shares = d.shares || S.shares; if (d.cheers > S.cheers) { S.cheers = d.cheers; renderCheers(); tree.twinkle(); renderTree(); } renderBoards(); }
+    if (type === "share") { S.shares = d.shares || S.shares; shareSpark(); if (d.cheers > S.cheers) { S.cheers = d.cheers; renderCheers(); renderTree(); } renderBoards(); }
     if (type === "cheers") { var up = d.cheers > S.cheers; S.cheers = d.cheers; renderCheers(); if (up) tree.twinkle(); renderTree(); }
     if (type === "game" || type === "hang" || type === "zone") { applyGame(d); checkStar(); renderTree(); renderBoards(); renderMoment(); checkGen(); }
   }
