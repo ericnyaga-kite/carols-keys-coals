@@ -257,15 +257,15 @@
   function easeIO(k) { return k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; }
   /* the travelling spark: flies the branch (which grows behind it), a comet trail following the same arc */
   function fly(c, layer, line, under, ms, color, done) {
-    var L = line.getTotalLength(), N = 16, head = el("g", {}, layer), dots = [], i;
+    var L = line.getTotalLength(), N = 22, head = el("g", {}, layer), dots = [], i;
     for (i = N - 1; i >= 0; i--) dots[i] = el("circle", { r: 0, fill: i < 3 ? "#FFE27A" : "#F2B431", opacity: 0 }, head);
-    var halo = el("circle", { r: 13, fill: "#FFE27A", opacity: .5 }, head), core = el("circle", { r: 7, fill: "#FFFBE0", stroke: color || "#D9381E", "stroke-width": 2.4 }, head);
+    var halo = el("circle", { r: 13, fill: "#FFE27A", opacity: .5 }, head), core = el("circle", { r: 7, fill: "#FFE27A", stroke: color || "#D9381E", "stroke-width": 2.4 }, head);
     function at(k) { return line.getPointAtLength(L * Math.max(0, Math.min(1, k))); }
     c.tween(ms, function (k) {
       var e = easeIO(k), p = at(e);
       core.setAttribute("cx", p.x); core.setAttribute("cy", p.y); halo.setAttribute("cx", p.x); halo.setAttribute("cy", p.y);
       halo.setAttribute("r", 11 + 3 * Math.sin(k * 20));
-      for (var j = 0; j < N; j++) { var q = at(e - (j + 1) * .028), f = 1 - j / N; dots[j].setAttribute("cx", q.x); dots[j].setAttribute("cy", q.y); dots[j].setAttribute("r", (6.4 * f).toFixed(2)); dots[j].setAttribute("opacity", e - (j + 1) * .028 <= 0 ? 0 : (.8 * f * f).toFixed(2)); }
+      for (var j = 0; j < N; j++) { var q = at(e - (j + 1) * .02), f = 1 - j / N; dots[j].setAttribute("cx", q.x); dots[j].setAttribute("cy", q.y); dots[j].setAttribute("r", (8.4 * f).toFixed(2)); dots[j].setAttribute("opacity", e - (j + 1) * .02 <= 0 ? 0 : (.8 * f * f).toFixed(2)); }
       var dash = (L * e).toFixed(1) + " " + (L + 20);
       line.setAttribute("stroke-dasharray", dash); if (under) under.setAttribute("stroke-dasharray", dash);
     }, function () { head.remove(); line.removeAttribute("stroke-dasharray"); if (under) under.removeAttribute("stroke-dasharray"); if (done) done(); });
@@ -282,8 +282,8 @@
     svg.setAttribute("viewBox", "0 0 " + CW + " " + CH); svg.setAttribute("preserveAspectRatio", "xMidYMid meet"); svg.textContent = "";
     var P = defs(svg);
     T(svg, centre ? CW / 2 : 44, 38, kicker.toUpperCase(), 22, "#7A5710", { "text-anchor": centre ? "middle" : "start", "letter-spacing": 4 });
-    var t = T(svg, centre ? CW / 2 : 44, centre ? 108 : 96, title, centre ? 76 : 54, "#7E1717", { "text-anchor": centre ? "middle" : "start", "font-family": SERIF });
-    el("line", { x1: 44, y1: 122, x2: CW - 44, y2: 122, stroke: "#B8872B", "stroke-width": 3 }, svg);
+    var t = T(svg, centre ? CW / 2 : 44, centre ? 100 : 96, title, centre ? 68 : 54, "#7E1717", { "text-anchor": centre ? "middle" : "start", "font-family": SERIF });
+    el("line", { x1: 44, y1: centre ? 134 : 122, x2: CW - 44, y2: centre ? 134 : 122, stroke: "#B8872B", "stroke-width": 3 }, svg);
     return { P: P, title: t };
   }
   function rowGuides(svg, L, P) {
@@ -378,9 +378,9 @@
     function make(delay) {
       var kind = Math.random(), sh;
       var col = CONF[(Math.random() * CONF.length) | 0];
-      if (kind < .5) sh = el("rect", { x: -9, y: -5, width: 18, height: 10, rx: 1.8, fill: col }, layer);
-      else if (kind < .75) sh = el("circle", { r: 5.5, fill: col }, layer);
-      else if (kind < .9) sh = el("rect", { x: -2, y: -12, width: 4, height: 24, rx: 2, fill: col }, layer);
+      if (kind < .5) sh = el("rect", { x: -9, y: -5, width: 26, height: 14, rx: 2.2, fill: col }, layer);
+      else if (kind < .75) sh = el("circle", { r: 7.5, fill: col }, layer);
+      else if (kind < .9) sh = el("rect", { x: -2, y: -12, width: 5.5, height: 32, rx: 2.7, fill: col }, layer);
       else sh = el("polygon", { points: starPath(0, 0, 7, 3), fill: col }, layer);
       sh.setAttribute("opacity", 0);
       return { sh: sh, x: Math.random() * CW, y: -30 - Math.random() * 120, vx: (Math.random() - .5) * 90, vy: 40 + Math.random() * 110, rot: Math.random() * 6.28, vr: (Math.random() - .5) * 9, flip: Math.random() * 6.28, vf: 2.5 + Math.random() * 5, sw: 8 + Math.random() * 26, sf: .8 + Math.random() * 1.6, ph: Math.random() * 6.28, born: delay, age: 0, vt: 150 + Math.random() * 90 };
