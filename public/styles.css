@@ -321,6 +321,6 @@ svg.cheer .bulb.on{animation-duration:.45s}
 @keyframes rvin{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
 .rvicon{font-size:3.2rem;line-height:1}
 .rvcard h2{font-size:1.7rem;margin:.4rem 0}
-.rvcard p{margin:.4rem 0}
+.rvcard p{margin:.4rem 0;white-space:pre-line}
 .rvsecret{font-family:var(--sans);font-weight:700;color:var(--green);background:#E3F0E6;border-radius:8px;padding:.6rem}
 .rvcard button{width:100%;margin-top:.8rem}
