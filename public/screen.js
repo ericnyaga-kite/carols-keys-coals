@@ -50,8 +50,27 @@
     var d = S.sound || { vol: 50, mute: false, music: true }; CKCSound.set(d);
     $("tvVol").textContent = d.vol; $("tvMute").textContent = d.mute ? "Unmute" : "Mute"; $("tvMute").setAttribute("aria-pressed", String(d.mute));
     $("tvMusic").textContent = d.music ? "Music on" : "Music off"; $("tvMusic").setAttribute("aria-pressed", String(d.music));
+    earsSync();
   }
-  function soundPost(b) { fetch("/api/host/sound", { method: "POST", headers: { "Content-Type": "application/json", "X-Host-Key": KEY }, body: JSON.stringify(b), credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (j) { if (j && j.sound) { S.sound = j.sound; renderSound(); } }).catch(function () {}); }
+  /* ---------- reindeer and Santa's sleigh ---------- */
+  var lastSleigh = -Infinity, sleighLog = [];
+  function liveKind() { var F = C.follow(S.now, S.nowAt ? Date.now() - skew - S.nowAt : Infinity); return C.stage(F.now, { around: F.clock }).kind; }
+  function sleigh(big, why, force) {
+    var k = liveKind(), t = performance.now();
+    if (!force && (k === "play" || k === "sing")) { sleighLog.push({ why: why, flew: false, reason: "performance" }); return false; } // never over the music
+    if (!force && t - lastSleigh < 60000) { sleighLog.push({ why: why, flew: false, reason: "rate" }); return false; } // at most one a minute
+    var top = document.querySelector(".tv .top"), minTop = top ? top.getBoundingClientRect().bottom : 0;
+    if (!CKCSleigh.fly({ big: big, minTop: minTop })) { sleighLog.push({ why: why, flew: false, reason: "busy" }); return false; }
+    lastSleigh = t; CKCSound.play("sleigh"); sleighLog.push({ why: why, flew: true, big: big }); return true;
+  }
+  /* "Listen for a cheer": loudness only, on this TV, when a host turns it on */
+  var earsOn = false;
+  function earsSync() {
+    var want = !!(S.sound && S.sound.listen && KEY);
+    if (want && !earsOn) { earsOn = true; CKCEars.start({ onCheer: function () { sleigh(false, "loud room"); }, onStatus: function (m) { if (!S.sound || S.sound.mic !== m) soundPost({ mic: m }); if (m !== "ok") earsOn = false; } }); }
+    else if (!want && earsOn) { earsOn = false; CKCEars.stop(); }
+  }
+  function soundPost(b) { fetch("/api/host/sound", { method: "POST", headers: { "Content-Type": "application/json", "X-Host-Key": KEY }, body: JSON.stringify(b), credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (j) { if (j && j.sound && (!S.sound || (j.sound.at || 0) >= (S.sound.at || 0))) { S.sound = j.sound; renderSound(); } }).catch(function () {}); }
   $("tvVolDown").addEventListener("click", function () { soundPost({ vol: Math.max(0, (S.sound ? S.sound.vol : 50) - 10) }); });
   $("tvVolUp").addEventListener("click", function () { soundPost({ vol: Math.min(100, (S.sound ? S.sound.vol : 50) + 10) }); });
   $("tvMute").addEventListener("click", function () { soundPost({ mute: !(S.sound && S.sound.mute) }); });
@@ -308,7 +327,11 @@
     a.onfinish = function () { sp.remove(); };
   }
   function applyGame(d) {
-    if (d.guests != null && S.guests != null && d.guests > S.guests && !first) { CKCSound.play(Math.floor(d.guests / 10) > Math.floor(S.guests / 10) ? "milestone" : "join"); }
+    if (d.guests != null && S.guests != null && d.guests > S.guests && !first) {
+      var tenth = Math.floor(d.guests / 10) > Math.floor(S.guests / 10);
+      CKCSound.play(tenth ? "milestone" : "join"); if (tenth) sleigh(false, d.guests + " phones");
+    }
+    if (d.teams && S.teams && !first) d.teams.score.forEach(function (v, i) { if (v >= 100 && (S.teams.score[i] || 0) < 100) sleigh(true, d.teams.names[i] + " passed 100"); });
     if (d.sound) { S.sound = d.sound; renderSound(); }
     ["teams", "moment", "quest", "tree", "spark", "chain", "leaders", "guests", "star", "family", "notice", "shares"].forEach(function (k) { if (d[k] !== undefined) S[k] = d[k]; }); renderNotice(); }
   function all() { renderNow(); checkStar(); renderTree(); renderBoards(); renderMoment(); checkGen(); slidesGate(); }
@@ -316,22 +339,26 @@
     if (type === "state" || type === "reset") { S.now = d.now; S.nowAt = d.nowAt || 0; if (d.srv) skew = Date.now() - d.srv; S.sing = d.sing || null; S.cheers = d.cheers || 0; applyGame(d); if (type === "reset") { first = true; tree.setTree({}, true); starAt = null; celebrated = 1; } all(); return; }
     if (type === "now") { if (S.now < 0 && d.now >= 0) CKCSound.play("fanfare"); S.now = d.now; S.nowAt = d.nowAt || 0; if (d.srv) skew = Date.now() - d.srv; renderNow(); }
     if (type === "sing") { if (d.sing && d.sing !== S.sing) CKCSound.play("fanfare"); S.sing = d.sing || null; renderNow(); }
-    if (type === "share") { S.shares = d.shares || S.shares; shareSpark(); CKCSound.play("share"); if (d.cheers > S.cheers) { S.cheers = d.cheers; renderCheers(); renderTree(); } renderBoards(); }
-    if (type === "cheers") { var up = d.cheers > S.cheers; S.cheers = d.cheers; renderCheers(); if (up) { tree.twinkle(); CKCSound.play("cheer"); } renderTree(); }
+    if (type === "share") { var firstShare = !(S.shares && S.shares.length); S.shares = d.shares || S.shares; shareSpark(); CKCSound.play("share"); var wasC = S.cheers; if (d.cheers > S.cheers) { S.cheers = d.cheers; renderCheers(); renderTree(); } if (firstShare) sleigh(false, "first Share the cheer"); else if (Math.floor(S.cheers / 25) > Math.floor(wasC / 25)) sleigh(Math.floor(S.cheers / 100) > Math.floor(wasC / 100), S.cheers + " cheers"); renderBoards(); }
+    if (type === "cheers") {
+      var up = d.cheers > S.cheers, was = S.cheers; S.cheers = d.cheers; renderCheers(); if (up) { tree.twinkle(); CKCSound.play("cheer"); } renderTree();
+      if (up && Math.floor(d.cheers / 25) > Math.floor(was / 25)) sleigh(Math.floor(d.cheers / 100) > Math.floor(was / 100), d.cheers + " cheers");
+    }
+    if (type === "sleigh") sleigh(d.big !== false, "host", true); // the host's button: now, whatever
     if (type === "game" || type === "hang" || type === "zone") { applyGame(d); checkStar(); renderTree(); renderBoards(); renderMoment(); checkGen(); }
   }
   var es = null, poll = null;
   function connect() {
     if (!window.EventSource) return startPoll();
     es = new EventSource("/api/events");
-    ["state", "reset", "now", "sing", "cheers", "game", "hang", "zone", "share"].forEach(function (t) { es.addEventListener(t, function (e) { try { apply(t, JSON.parse(e.data)); } catch (x) {} }); });
+    ["state", "reset", "now", "sing", "cheers", "game", "hang", "zone", "share", "sleigh"].forEach(function (t) { es.addEventListener(t, function (e) { try { apply(t, JSON.parse(e.data)); } catch (x) {} }); });
     es.onopen = function () { $("tvConn").hidden = true; stopPoll(); };
     es.onerror = function () { $("tvConn").hidden = false; startPoll(); };
   }
   function load() { return fetch("/api/state", { credentials: "same-origin" }).then(function (r) { if (r.status === 401) { location.reload(); throw 0; } return r.json(); }).then(function (d) { apply("state", d); }); }
   function startPoll() { if (!poll) poll = setInterval(function () { load().catch(function () {}); }, 4000); }
   function stopPoll() { clearInterval(poll); poll = null; }
-  window.CKCTV = { tree: tree, setSlide: function (n, p) { if (p) slide.pending = p; setSlide(n, true); }, S: S, renderNow: function () { renderNow(); } }; // for the checks
+  window.CKCTV = { tree: tree, setSlide: function (n, p) { if (p) slide.pending = p; setSlide(n, true); }, S: S, renderNow: function () { renderNow(); }, sleigh: sleigh, sleighLog: sleighLog, sleighRest: function () { lastSleigh = -Infinity; } }; // for the checks
   renderNow();
   setSlide("tree");
   load().catch(function () {}).then(connect);

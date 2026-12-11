@@ -847,3 +847,4 @@ body[data-view="now"][data-nowseg="prog"] .masthead h1,body[data-view="now"][dat
   #view-now .minihead[data-in="prog"],#view-now .minihead[data-in="day"]{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:0;padding:0}
 }
 #hsVol{width:100%;accent-color:var(--green);min-height:44px}
+.sleighbtn{width:100%;min-height:52px;margin:.8rem 0 .2rem;background:var(--red);color:#FFF6DC;border-color:var(--red);font-size:1.1rem}

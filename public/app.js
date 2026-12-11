@@ -490,12 +490,24 @@ function renderSoundCtl() {
   var d = S.sound || { vol: 50, mute: false, music: true };
   if (document.activeElement !== $("hsVol")) $("hsVol").value = d.vol;
   $("hsVolN").textContent = d.mute ? d.vol + " (muted)" : d.vol; $("hsMute").checked = d.mute; $("hsMusic").checked = d.music;
+  $("hsListen").checked = !!d.listen;
+  // the TV said it has no microphone, or it was refused: hide the switch quietly and say so
+  var noMic = d.mic === "none" || d.mic === "denied"; $("hsListenRow").hidden = noMic && !d.listen;
+  $("soundNote").textContent = noMic ? (d.mic === "none" ? "The TV has no microphone, so Listen for a cheer is off." : "The TV was not allowed to use its microphone, so Listen for a cheer is off.") : $("soundNote").textContent;
   $("soundSum").textContent = "TV sound: " + (d.mute ? "muted" : d.vol + (d.music ? ", music on" : ", music off"));
 }
 function soundSend(b) {
-  post("/api/host/sound", b, true).then(function (j) { if (j && j.sound) { S.sound = j.sound; renderSoundCtl(); } formMsg("soundNote", "The TV follows straight away."); },
+  post("/api/host/sound", b, true).then(function (j) { if (j && j.sound && (!S.sound || (j.sound.at || 0) >= (S.sound.at || 0))) { S.sound = j.sound; renderSoundCtl(); } if (!/microphone/.test($("soundNote").textContent)) formMsg("soundNote", "The TV follows straight away."); },
     function (e) { formMsg("soundNote", e.status === 403 ? "Host key not accepted." : "Couldn’t reach the server. Try again.", true); renderSoundCtl(); });
 }
+$("hsListen").addEventListener("change", function () { soundSend({ listen: this.checked }); });
+var sleighArm = 0;
+$("hsSleigh").addEventListener("click", function () {
+  var k = C.stage(following().now).kind, t = performance.now();
+  if (k === "play" && !(sleighArm && t - sleighArm < 4000)) { sleighArm = t; this.textContent = "Someone is playing. Tap again to fly it now"; var b = this; setTimeout(function () { b.textContent = "Santa’s sleigh!"; }, 4100); return; }
+  sleighArm = 0; this.textContent = "Santa’s sleigh!";
+  post("/api/host/sleigh", { big: true }, true).then(function () { formMsg("soundNote", "The sleigh is flying across the TV."); }, function (e) { formMsg("soundNote", e.status === 403 ? "Host key not accepted." : "Couldn’t reach the server. Try again.", true); });
+});
 $("hsVol").addEventListener("input", function () { $("hsVolN").textContent = this.value; });
 $("hsVol").addEventListener("change", function () { soundSend({ vol: +this.value }); });
 $("hsMute").addEventListener("change", function () { soundSend({ mute: this.checked }); });

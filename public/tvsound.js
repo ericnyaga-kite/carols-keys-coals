@@ -16,7 +16,7 @@
 (function () {
   var AC = window.AudioContext || window.webkitAudioContext;
   var ac = null, master = null, limiter = null, fxBus = null, musicBus = null;
-  var cfg = { vol: 50, mute: false, music: true }, kind = "before", log = [], last = {};
+  var cfg = { vol: 50, mute: false, music: true }, kind = "before", log = [], last = {}, lastHeard = 0;
   var MAX_MASTER = 0.5; // volume 100 = 0.5 before the limiter: quiet by design
   function now() { return ac ? ac.currentTime : 0; }
   function ensure() {
@@ -86,6 +86,7 @@
     var heard = running() && !cfg.mute && chimesOn() && cfg.vol > 0;
     log.push({ name: name, heard: heard, at: Date.now() }); if (log.length > 60) log.shift();
     if (!heard) return false;
+    lastHeard = performance.now() + (name === "sleigh" ? 2000 : name === "share" || name === "fanfare" ? 900 : 300);
     try { SOUNDS[name](t + 0.02); } catch (e) {}
     return true;
   }
@@ -149,6 +150,7 @@
     return { read: function () { return peak; }, stop: function () { clearInterval(id); limiter.disconnect(an); } };
   }
   window.CKCSound = {
+    sounding: function () { return performance.now() < lastHeard + 1500; }, // the TV's own chimes: the ears ignore them
     play: play, screen: screen, set: set, mode: mode, unlock: unlock, attachPill: attachPill, peakProbe: peakProbe,
     state: function () { return { running: running(), music: musicOn(), musicPlaying: mus.on && !mus.stopAt, carol: mus.carol, chimes: chimesOn(), kind: kind, vol: cfg.vol, mute: cfg.mute, musicOn: cfg.music, master: master ? master.gain.value : 0, log: log.slice() }; }
   };

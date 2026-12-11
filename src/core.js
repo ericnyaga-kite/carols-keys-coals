@@ -150,7 +150,7 @@ function publicMoment(s) {
   return out;
 }
 /* TV sound, set by the hosts: master volume 0-100, mute, and the quiet background carols */
-export function soundOf(s) { const d = s.sound || {}; return { vol: d.vol == null ? 50 : d.vol, mute: !!d.mute, music: d.music !== false }; }
+export function soundOf(s) { const d = s.sound || {}; return { vol: d.vol == null ? 50 : d.vol, mute: !!d.mute, music: d.music !== false, listen: !!d.listen, mic: d.mic || "", at: d.at || 0 }; }
 export function gameState(s) {
   return {
     teams: s.teams, moment: publicMoment(s), quest: s.quest, tree: s.tree, spark: s.spark, chain: s.chain.slice(0, 8), shares: (s.shares || []).slice(0, 8),
@@ -496,9 +496,14 @@ export function handle(s, method, path, body, ctx) {
       if (body.vol != null) d.vol = Math.max(0, Math.min(100, Math.round(+body.vol || 0)));
       if (typeof body.mute === "boolean") d.mute = body.mute;
       if (typeof body.music === "boolean") d.music = body.music;
+      if (typeof body.listen === "boolean") d.listen = body.listen; // "Listen for a cheer": the TV's microphone, loudness only
+      if (["ok", "denied", "none", ""].includes(body.mic)) d.mic = body.mic; // what the TV found when it asked
+      if (d.mic === "denied" || d.mic === "none") d.listen = false; // no microphone: the switch goes off for everyone
+      d.at = (d.at || 0) + 1; // newest wins on phones, whichever way it arrives
       s.sound = d;
       return game({ ok: true, sound: d });
     }
+    if (path === "/api/host/sleigh") return changed("sleigh", { big: body.big !== false, by: "host" }); // Santa's sleigh across the TV, now
     if (path === "/api/host/acts") { // switch activities on or off: {stickers|quest|tune|charades|cheer|zones: bool}
       const a = actsOf(s);
       ACTS.forEach((k) => { if (typeof body[k] === "boolean") a[k] = body[k]; });
