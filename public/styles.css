@@ -366,3 +366,15 @@ svg.sparkling .glow.on{animation:spk 1s ease-out infinite}
 .keeptree h3{font-size:1.35rem}
 .keeptree p{margin:0}
 .keeptree label{font-family:var(--sans);font-weight:700;font-size:.9rem;color:var(--green);margin-top:.3rem}
+
+/* tab icons: drawn, so they look the same on every phone */
+.tabs .ti{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabs a[aria-current="page"] .ti{fill:rgba(31,77,54,.14);stroke-width:2.1}
+
+/* tap feedback */
+.hx{position:fixed;left:-50px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden}
+.spk{position:fixed;z-index:70;width:8px;height:8px;margin:-4px 0 0 -4px;pointer-events:none;background:#E2B54A;
+  clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:spk .6s ease-out forwards}
+.spk.red{background:#B3262E}
+@keyframes spk{from{transform:translate(0,0) scale(.6);opacity:1}to{transform:translate(var(--dx),var(--dy)) scale(1.1) rotate(90deg);opacity:0}}
+button:active,.btn:active,.tabs a:active{transform:scale(.97)}

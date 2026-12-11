@@ -201,6 +201,17 @@
     } else if (g > celebrated) celebrated = g;
   }
 
+  /* ---------- quiet auto-update: reload when a new version is deployed, never mid-question or mid-draw ---------- */
+  var ver = null, verReady = false;
+  function checkVersion() {
+    fetch("/sw.js", { cache: "no-store", credentials: "same-origin" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {
+      var m = t.match(/VERSION = "([^"]+)"/); if (!m) return;
+      if (ver === null) ver = m[1]; else if (m[1] !== ver) verReady = true;
+      if (verReady && !drawing && $("moment").hidden) location.reload();
+    }).catch(function () {});
+  }
+  checkVersion(); setInterval(checkVersion, 3 * 60 * 1000);
+
   /* ---------- live ---------- */
   function applyGame(d) { ["teams", "moment", "quest", "tree", "spark", "chain", "leaders", "guests", "star", "family"].forEach(function (k) { if (d[k] !== undefined) S[k] = d[k]; }); }
   function all() { renderNow(); checkStar(); renderTree(); renderBoards(); renderMoment(); checkGen(); slidesGate(); }
