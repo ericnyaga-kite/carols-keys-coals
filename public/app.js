@@ -385,7 +385,10 @@ $("installBtn").addEventListener("click", function () {
   deferredPrompt.userChoice.then(function (c) { if (c.outcome === "accepted") store.set("ckc-install", "done"); deferredPrompt = null; renderInstall(); });
 });
 $("installX").addEventListener("click", function () { store.set("ckc-install", "later"); $("install").hidden = true; });
-$("installAgain").addEventListener("click", function () { store.del("ckc-install"); show("now"); renderInstall(true); if ($("install").hidden) toast(standalone ? "You’re already using the app." : "Open this page on your phone to add it."); });
+if ($("installAgain")) $("installAgain").addEventListener("click", function () { store.del("ckc-install"); show("now"); renderInstall(true); if ($("install").hidden) toast(standalone ? "You’re already using the app." : "Open this page on your phone to add it."); });
+
+/* the photo shortcut on Now opens the same camera as More > Photos */
+$("nowPhoto").addEventListener("click", function () { show("more", null, "photos"); $("phCam").click(); });
 
 /* ---------- now playing, one tap to any player ---------- */
 var HAS = {}; LYR.forEach(function (l) { HAS[l[0]] = 1; });
@@ -484,11 +487,12 @@ function flushCheers() {
 setInterval(flushCheers, 700);
 function renderCheers() {
   shownCheers = Math.max(shownCheers, S.cheers + pendingCheers);
+  $("cheerN").textContent = shownCheers ? shownCheers.toLocaleString() : "";
   $("cheerText").textContent = shownCheers ? "The room has cheered " + shownCheers.toLocaleString() + " times. Every cheer twinkles the TV tree." : "Every cheer twinkles the lights on the TV tree.";
 }
 
 // tab icons are drawn in index.html (coloured, festive)
-(function () { var b = $("cheerBtn"); b.textContent = ""; b.appendChild(ico("cheer", 26)); b.appendChild(document.createTextNode("Cheer")); })();
+(function () { var b = $("cheerBtn"); b.textContent = ""; b.appendChild(ico("cheer", 26)); b.appendChild(document.createTextNode("Cheer")); var n = el("span", "cn"); n.id = "cheerN"; b.appendChild(n); })();
 
 /* ---------- the tree on the phone: hang your baubles ---------- */
 var myTree = CKCTree.create($("pTree"), { id: "ph", names: false });

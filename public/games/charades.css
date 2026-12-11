@@ -1,7 +1,7 @@
 .tiers{display:grid;gap:.8rem;grid-template-columns:repeat(3,1fr);margin:1rem 0}
-.tier{padding:1rem;border-radius:var(--r);background:#ffffff12;color:var(--cream);border:3px solid transparent;display:flex;flex-direction:column;align-items:center;gap:.2rem}
+.tier{padding:1rem;border-radius:var(--r);background:#fff;box-shadow:inset 0 0 0 2px var(--line);color:var(--cream);border:3px solid transparent;display:flex;flex-direction:column;align-items:center;gap:.2rem}
 .tier .em{font-size:2.6rem}.tier .nm{font-weight:800;font-size:1.1rem}.tier small{color:var(--dim)}
-.tier.sel{border-color:var(--gold);background:#f2b63226}
+.tier.sel{border-color:var(--gold);background:#FFF4D6}
 #secret{text-align:center;padding:2rem 1rem}
 #secret .pic{font-size:clamp(5rem,20vw,11rem);line-height:1}
 #secret .word{font-size:clamp(1.8rem,6vw,3.4rem);font-weight:900;margin-top:.4rem}

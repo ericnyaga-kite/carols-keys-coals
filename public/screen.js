@@ -37,6 +37,10 @@
   var first = true;
 
   /* ---------- sound needs one tap on most TV browsers ---------- */
+  /* operator buttons fade in on a touch, a click or a mouse move, and out again after 12 s */
+  var wakeT = 0;
+  function wake() { document.body.classList.add("awake"); clearTimeout(wakeT); wakeT = setTimeout(function () { document.body.classList.remove("awake"); }, 12000); }
+  ["pointermove", "pointerdown", "keydown", "touchstart"].forEach(function (t) { window.addEventListener(t, wake, { passive: true }); });
   $("soundBtn").addEventListener("click", function () { tree.opts.sound = true; CKCTree.chime(); $("soundBtn").hidden = true; });
 
   /* ---------- playing now ---------- */

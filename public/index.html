@@ -65,9 +65,10 @@
     </article>
 
     <div class="cheer card" data-in="now">
-      <button type="button" class="cheerbtn" id="cheerBtn">Cheer</button>
+      <button type="button" class="cheerbtn" id="cheerBtn">Cheer<span class="cn" id="cheerN"></span></button>
       <p class="fine" id="cheerText">Every cheer twinkles the lights on the TV tree.</p>
     </div>
+    <p class="row center nowphoto" data-in="now"><button type="button" class="alt small" id="nowPhoto">Take a photo</button></p>
     <div class="card install" id="install" data-in="now" hidden>
       <div class="installhead"><b>Keep this on your Home Screen</b><button type="button" class="link" id="installX" aria-label="Hide install steps">Not now</button></div>
       <ol id="installSteps"></ol>
@@ -91,7 +92,7 @@
   <!-- ============ TREE ============ -->
   <section class="view" id="view-tree" data-view="tree" hidden>
     <h2 class="vh">Light the Spark</h2>
-    <nav class="segs" data-for="tree" aria-label="Sections"><button type="button" data-seg="tree" aria-pressed="true">Hang baubles</button><button type="button" data-seg="spark" aria-pressed="false">Invite someone</button><button type="button" data-seg="board" aria-pressed="false">Team scores</button><button type="button" data-seg="pic" aria-pressed="false">Save the tree</button></nav>
+    <nav class="segs" data-for="tree" aria-label="Sections"><button type="button" data-seg="tree" aria-pressed="true">Hang baubles</button><button type="button" data-seg="spark" aria-pressed="false">Invite someone</button><button type="button" data-seg="pic" aria-pressed="false">Save the tree</button></nav>
     <details class="explain" data-in="tree"><summary>How it works</summary><p class="intro" id="treeIntro">Every phone that joins, every cheer and every right answer lights the tree on the TV.</p></details>
     <div class="tray" id="tray" data-in="tree" hidden></div>
     <p class="formmsg" data-in="tree" id="hangMsg" role="status" aria-live="polite"></p>
@@ -125,9 +126,7 @@
     </div>
 
 
-    <div class="card board" data-in="board">
-      <h3>Team sparks</h3>
-      <ol class="scores" id="scores"></ol>
+    <div class="card board" data-in="spark">
       <h3>Spark spreaders</h3>
       <ol class="leaders" id="leaders"></ol>
       <p class="empty" id="leadersEmpty">No baubles yet. Pass your code on to be first.</p>
@@ -154,6 +153,10 @@
       <h3>Your team</h3>
       <p class="fine" id="myTeam"></p>
       <div class="chips" id="teamChips" role="group" aria-label="Choose your team"></div>
+    </div>
+    <div class="card board" data-in="team">
+      <h3>Team scores</h3>
+      <ol class="scores" id="scores"></ol>
     </div>
     <div class="card spiritcard" id="spiritCard" data-in="zones" hidden>
       <h3>Your Christmas spirit</h3>
@@ -265,7 +268,6 @@
       <img class="foot-art" src="/art/piano-grill-t.png" width="312" height="188" alt="">
       <p class="signoff">Merry Christmas from the Kyakas!</p>
     </section>
-    <p class="row center" data-in="thanks"><button type="button" class="alt small" id="installAgain">Add to Home Screen steps</button></p>
     <footer data-in="thanks">Carols, Keys &amp; Coals &middot; 12 December 2026<br>Facts checked against public hymn and music references. No tracking. No real names: everyone is a festive nickname, and everything shared here is cleared at the end of the day.</footer>
   </section>
   <!-- ============ HOST (host mode only) ============ -->
@@ -366,9 +368,9 @@
         </div>
       </details>
       <details class="hostmore tile" name="host">
-        <summary>Team points</summary>
-        <div class="sheet" role="dialog" aria-label="Team points">
-          <div class="sheethead"><b>Team points</b><button type="button" class="link sheetx">Close</button></div>
+        <summary>Team scores</summary>
+        <div class="sheet" role="dialog" aria-label="Team scores">
+          <div class="sheethead"><b>Team scores</b><button type="button" class="link sheetx">Close</button></div>
 
         <div class="hgteams" id="hgTeams"></div>
         </div>

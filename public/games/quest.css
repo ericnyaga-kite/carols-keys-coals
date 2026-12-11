@@ -1,15 +1,15 @@
 .stars{display:grid;gap:.8rem;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:1rem 0}
-.star{border-radius:var(--r);border:3px dashed #ffffff33;padding:1rem;text-align:center;background:#00000033;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.3rem;color:var(--cream)}
+.star{border-radius:var(--r);border:3px dashed #CFC4AA;padding:1rem;text-align:center;background:#fff;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.3rem;color:var(--cream)}
 .star .em{font-size:3rem;filter:grayscale(1) opacity(.45)}
 .star .n{font-size:.85rem;color:var(--dim)}
 .star .ln{font-size:1rem;font-style:italic;min-height:1.2em}
-.star.found{border:3px solid var(--gold);background:linear-gradient(160deg,#2c6b46,#153b27)}
+.star.found{border:3px solid var(--gold);background:#EEF6F1}
 .star.found .em{filter:none}
 .meter{display:flex;align-items:center;gap:1rem;padding:1rem 1.2rem}
 .meter .t{font-size:clamp(1.6rem,5vw,2.6rem);font-weight:800;flex:1}
-.bar{height:22px;border-radius:99px;background:#ffffff18;overflow:hidden;flex:2}
-.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4aa3ff,#f2b632,#ff4d2e);transition:width .4s}
-#win{position:fixed;inset:0;background:radial-gradient(circle,#2a6a46,#0b1a12);z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem;text-align:center;gap:1rem}
+.bar{height:22px;border-radius:99px;background:var(--soft);overflow:hidden;flex:2}
+.bar i{display:block;height:100%;width:0;background:#e8691f;transition:width .4s}
+#win{position:fixed;inset:0;background:var(--night);z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem;text-align:center;gap:1rem}
 #win .lyr{font-size:clamp(1.3rem,3.5vw,2.2rem);line-height:1.5;font-style:italic}
 .x1{margin-top:.8rem}
 .x2{justify-content:center;margin-top:1rem}
@@ -19,5 +19,5 @@
 .x6{flex:1}
 .x7{margin:1rem 0 .4rem}
 .x8{font-size:1.3rem}
-.x9{color:var(--gold)}
+.x9{color:var(--goldtxt)}
 .x10{font-size:1.2rem}

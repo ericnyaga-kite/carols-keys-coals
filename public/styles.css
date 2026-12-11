@@ -722,7 +722,7 @@ body.phopen{overflow:hidden}
 
 /* host sign in on its own screen, the host-mode banner, and Wipe on its own (v25) */
 .hostentry{text-align:right;margin:.1rem 0 -.2rem;font-family:var(--sans);font-size:.8rem}
-.hostentry a{color:var(--muted);text-underline-offset:3px;display:inline-block;min-height:32px;line-height:32px;padding:0 .2rem}
+.hostentry a{color:var(--muted);text-underline-offset:3px;display:inline-block;min-height:28px;line-height:28px;padding:0 .2rem}
 .hostsignin{max-width:30rem;margin:0 auto;padding:.4rem 0 1rem}
 .hostsignin h2{margin:.2rem 0 .3rem;color:var(--green)}
 .hostsignin p{font-family:var(--sans);font-size:.9rem;color:var(--muted)}
@@ -737,3 +737,43 @@ body.phopen{overflow:hidden}
 .tiles>details.tile.danger{grid-column:1/-1;margin-top:1rem;border:1.5px solid #9B1C1C}
 .tiles>details.tile.danger>summary{color:#9B1C1C}
 button.danger{background:#9B1C1C;border-color:#9B1C1C;color:#fff}
+
+/* ===== 5-inch phones (v25): 360x560 and 360x640 ===== */
+/* Now: a slim masthead on short screens, so "Let's go" and Cheer are on the first screen */
+@media (max-height:700px){
+  .masthead{padding:.55rem 0 .15rem}
+  .masthead .garland,.masthead .sub,.masthead .orn{display:none}
+  .masthead h1{font-size:1.35rem;letter-spacing:.04em}
+}
+/* Cheer pinned above the tab bar while the recital is live (Now tab only): one Cheer button, never two */
+.cheerbtn .cn{display:none}
+body[data-view="now"][data-stage="play"] .cheer.card{position:fixed;z-index:30;left:0;right:0;margin:0 auto;max-width:40rem;padding:.35rem max(.6rem,env(safe-area-inset-left,0px));
+  bottom:calc(var(--tabh) + env(safe-area-inset-bottom,0px) + 1.5rem);background:transparent;border:0;box-shadow:none}
+body[data-view="now"][data-stage="play"] .cheer.card .fine{display:none}
+body[data-view="now"][data-stage="play"] .cheerbtn{min-height:56px;height:56px;font-size:1.25rem;box-shadow:0 4px 14px rgba(43,33,24,.25);display:flex;align-items:center;justify-content:center;gap:.2rem}
+body[data-view="now"][data-stage="play"] .cheerbtn .cn{display:inline-block;margin-left:.6rem;padding:.05rem .55rem;border-radius:999px;background:#FFF6DC;color:var(--red);font-size:1rem;font-weight:700}
+body[data-view="now"][data-stage="play"] .cheerbtn .cn:empty{display:none}
+body[data-view="now"][data-stage="play"] #view-now{padding-bottom:calc(56px + 1.4rem)}
+body[data-view="now"][data-stage="play"] .toast{bottom:calc(var(--tabh) + env(safe-area-inset-bottom,0px) + 1.5rem + 64px)}
+body[data-stage="play"] #install{display:none!important}
+/* Thanks: title, names, button, art and sign-off on one 360x560 screen */
+.thanks h2{font-size:1.6rem;margin:.1rem 0 .2rem}
+.thanks p{font-size:.95rem;line-height:1.4;margin:.3rem auto}
+.names{display:flex;flex-wrap:wrap;justify-content:center;gap:.4rem;margin:.6rem 0}
+.names li{flex:0 0 calc(25% - .3rem);padding:.45rem .15rem;font-size:.95rem;overflow-wrap:anywhere}
+.names li:last-child:nth-child(odd){grid-column:auto}
+.thanks #bow{margin:.1rem auto 0;min-height:44px}
+/* the section is one screen tall (less the ribbon, the More buttons and the tab bar); the art takes what is left */
+.thanks{display:flex;flex-direction:column;align-items:center;height:calc(100svh - var(--tabh) - env(safe-area-inset-bottom,0px) - 10.6rem);min-height:18rem}
+.thanks>*{flex:none}
+.thanks .names{width:100%}
+.thanks .foot-art{flex:1 1 0;min-height:2.6rem;width:auto;max-width:min(70%,14rem);height:auto;object-fit:contain;margin:.35rem auto .1rem}
+@media (max-height:700px){.thanks>.label{display:none}.thanks p{font-size:.9rem}.names li{padding:.35rem .15rem}}
+.thanks .signoff{margin:.1rem 0 .2rem}
+.view[data-view="more"] .segs{margin-bottom:.4rem}
+/* My team: four team buttons as 2 x 2, or 4 across on wider phones */
+.teamboard .chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+.teamboard .chips>*{margin:0;width:100%}
+@media (min-width:420px){.teamboard .chips{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.nowphoto{margin:.2rem 0 .8rem}
+@media (max-height:600px){.thanks h2{font-size:1.4rem}.thanks p{margin:.15rem auto}.names{margin:.4rem 0;gap:.3rem}}
