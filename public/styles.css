@@ -848,3 +848,13 @@ body[data-view="now"][data-nowseg="prog"] .masthead h1,body[data-view="now"][dat
 }
 #hsVol{width:100%;accent-color:var(--green);min-height:44px}
 .sleighbtn{width:100%;min-height:52px;margin:.8rem 0 .2rem;background:var(--red);color:#FFF6DC;border-color:var(--red);font-size:1.1rem}
+/* short phones (560-640px tall): a compact editor bar so the photo keeps most of the screen */
+@media (max-height:640px){
+  .phctl{padding-top:.35rem}
+  .phctl .label{margin:0 0 .15rem;font-size:.7rem}
+  .phctl .chips{margin-bottom:.3rem}
+  .phctl .chips button{min-height:38px;padding:.2rem .75rem;font-size:.88rem}
+  .phctl .row{flex-wrap:nowrap;gap:.4rem}
+  .phctl .row button{flex:1 1 auto;min-width:0;min-height:44px;padding:.3rem .45rem;font-size:.82rem;white-space:nowrap}
+  .phctl .row #phSkip{flex:0 0 auto}
+}

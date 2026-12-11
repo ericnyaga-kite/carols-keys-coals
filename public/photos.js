@@ -29,7 +29,13 @@ var FILTERS = [
   { id: "candle", name: "Candlelight", sepia: 0.55, m: [1.06, 0, 0, 10, 0, 1, 0, 2, 0, 0, 0.92, 0] },
   { id: "frost", name: "Frosty", m: [0.92, 0, 0, 6, 0, 1, 0, 10, 0, 0, 1.08, 22], sat: 0.85 },
   { id: "festive", name: "Festive", sat: 1.4, con: 1.08 },
-  { id: "noir", name: "Silent night", gray: true, con: 1.15 }
+  { id: "noir", name: "Silent night", gray: true, con: 1.15 },
+  { id: "cocoa", name: "Cocoa", sepia: 0.4, m: [1.04, 0, 0, 6, 0, 0.97, 0, 0, 0, 0, 0.9, -6], con: 1.06 },
+  { id: "snowy", name: "Snowy day", m: [1.04, 0, 0, 20, 0, 1.06, 0, 24, 0, 0, 1.1, 34], sat: 0.78, con: 0.92 },
+  { id: "starlight", name: "Starlight", m: [0.84, 0, 0, -8, 0, 0.92, 0, -2, 0, 0, 1.12, 16], sat: 0.9, con: 1.12 },
+  { id: "bw", name: "Black and white", gray: true },
+  { id: "vintage", name: "Vintage card", sepia: 0.3, m: [0.9, 0, 0, 26, 0, 0.88, 0, 20, 0, 0, 0.8, 16], sat: 0.8, con: 0.9 },
+  { id: "golden", name: "Golden hour", m: [1.12, 0, 0, 14, 0, 1.04, 0, 6, 0, 0, 0.8, -12], sat: 1.15 }
 ];
 function applyFilter(ctx, w, h, f) {
   if (!f || f.id === "none") return;
@@ -93,6 +99,59 @@ var FRAMES = [
       }
     }
     wire(3 * u, 2.5 * u, false); wire(h - 3 * u, 2.5 * u, true);
+  } },
+  { id: "candy", name: "Candy cane", draw: function (c, w, h) {
+    var u = Math.min(w, h) / 100, b = 4.5 * u, step = 5 * u, k;
+    c.save(); c.beginPath(); c.rect(0, 0, w, h); c.rect(b, b, w - 2 * b, h - 2 * b); c.clip("evenodd");
+    c.fillStyle = "#FFFDF7"; c.fillRect(0, 0, w, h);
+    c.strokeStyle = RED; c.lineWidth = step * 0.5;
+    for (k = -h; k < w + h; k += step) { c.beginPath(); c.moveTo(k, 0); c.lineTo(k + h, h); c.stroke(); }
+    c.restore();
+    c.strokeStyle = "#7A1A20"; c.lineWidth = 0.5 * u; c.strokeRect(b, b, w - 2 * b, h - 2 * b);
+  } },
+  { id: "wreath", name: "Wreath corners", draw: function (c, w, h) {
+    var u = Math.min(w, h) / 100, R = 15 * u;
+    function leaf(x, y, a, s, col) { c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = col; c.beginPath(); c.ellipse(0, 0, 3.6 * s, 1.5 * s, 0, 0, 7); c.fill(); c.strokeStyle = "rgba(0,0,0,.25)"; c.lineWidth = 0.25 * s; c.beginPath(); c.moveTo(-3 * s, 0); c.lineTo(3 * s, 0); c.stroke(); c.restore(); }
+    function corner(cx, cy, a0) {
+      var r = rnd(7), i, t, a, x, y;
+      for (i = 0; i < 16; i++) { t = i / 15; a = a0 + t * Math.PI / 2; x = cx + Math.cos(a) * R; y = cy + Math.sin(a) * R; leaf(x, y, a + Math.PI / 2 + (r() - 0.5), u, i % 3 ? GREEN : "#3C7A4E"); leaf(x, y, a - 0.6 + (r() - 0.5), u * 0.85, "#2F6B45"); }
+      for (i = 0; i < 6; i++) { t = (i + 0.5) / 6; a = a0 + t * Math.PI / 2; x = cx + Math.cos(a) * (R + (r() - 0.5) * 3 * u); y = cy + Math.sin(a) * (R + (r() - 0.5) * 3 * u); c.fillStyle = RED; c.beginPath(); c.arc(x, y, 1.3 * u, 0, 7); c.fill(); c.fillStyle = "rgba(255,255,255,.7)"; c.beginPath(); c.arc(x - 0.4 * u, y - 0.4 * u, 0.4 * u, 0, 7); c.fill(); }
+      a = a0 + Math.PI / 4; x = cx + Math.cos(a) * R; y = cy + Math.sin(a) * R;
+      c.fillStyle = RED; c.beginPath(); c.moveTo(x, y); c.lineTo(x - 4 * u, y - 2.6 * u); c.lineTo(x - 4 * u, y + 2.6 * u); c.closePath(); c.fill();
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x + 4 * u, y - 2.6 * u); c.lineTo(x + 4 * u, y + 2.6 * u); c.closePath(); c.fill();
+      c.fillStyle = "#7A1A20"; c.beginPath(); c.arc(x, y, 1.1 * u, 0, 7); c.fill();
+    }
+    corner(0, 0, 0); corner(w, 0, Math.PI / 2); corner(w, h, Math.PI); corner(0, h, -Math.PI / 2);
+  } },
+  { id: "ornaments", name: "Ornament strip", draw: function (c, w, h) {
+    var u = Math.min(w, h) / 100, cols = [RED, GOLD, GREEN, "#4A7FD4", RED, "#B8B8C8"], n = Math.max(5, Math.round(w / (14 * u))), r = rnd(11), j;
+    c.fillStyle = GREEN; c.fillRect(0, 0, w, 2.2 * u); c.fillStyle = GOLD; c.fillRect(0, 2.2 * u, w, 0.6 * u);
+    for (j = 0; j < n; j++) {
+      var x = (j + 0.5) * w / n, len = (5 + r() * 9) * u, rad = (3.4 + r() * 1.6) * u, y = 2.8 * u + len + rad, col = cols[j % cols.length];
+      c.strokeStyle = "#5A4A32"; c.lineWidth = 0.3 * u; c.beginPath(); c.moveTo(x, 2.8 * u); c.lineTo(x, y - rad); c.stroke();
+      c.fillStyle = "#C9B27A"; c.fillRect(x - 1 * u, y - rad - 1.2 * u, 2 * u, 1.6 * u);
+      c.fillStyle = col; c.beginPath(); c.arc(x, y, rad, 0, 7); c.fill();
+      c.strokeStyle = "rgba(255,255,255,.5)"; c.lineWidth = 0.4 * u; c.beginPath(); c.ellipse(x, y, rad, rad * 0.32, 0, 0, 7); c.stroke();
+      c.fillStyle = "rgba(255,255,255,.75)"; c.beginPath(); c.arc(x - rad * 0.38, y - rad * 0.4, rad * 0.2, 0, 7); c.fill();
+    }
+  } },
+  { id: "polaroid", name: "Polaroid", draw: function (c, w, h) {
+    var u = Math.min(w, h) / 100, side = 5 * u, bottom = 17 * u;
+    c.save(); c.beginPath(); c.rect(0, 0, w, h); c.rect(side, side, w - 2 * side, h - side - bottom); c.clip("evenodd");
+    c.fillStyle = "#FCFAF4"; c.fillRect(0, 0, w, h); c.restore();
+    c.strokeStyle = "rgba(0,0,0,.18)"; c.lineWidth = 0.3 * u; c.strokeRect(side, side, w - 2 * side, h - side - bottom);
+    c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#2B2118";
+    c.font = "italic " + Math.round(5.4 * u) + "px Georgia, 'Times New Roman', serif";
+    c.fillText("Carols, Keys & Coals 2026", w / 2, h - bottom / 2, w - 4 * side);
+  } },
+  { id: "ribbon", name: "Gift ribbon", draw: function (c, w, h) {
+    var u = Math.min(w, h) / 100, x = w - 13 * u, y = 13 * u, rw = 5 * u;
+    c.fillStyle = RED; c.fillRect(x - rw / 2, 0, rw, h); c.fillRect(0, y - rw / 2, w, rw);
+    c.fillStyle = GOLD; c.fillRect(x - rw / 2, 0, 0.5 * u, h); c.fillRect(x + rw / 2 - 0.5 * u, 0, 0.5 * u, h); c.fillRect(0, y - rw / 2, w, 0.5 * u); c.fillRect(0, y + rw / 2 - 0.5 * u, w, 0.5 * u);
+    function loop(a) { c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = RED; c.beginPath(); c.ellipse(-6 * u, 0, 6.5 * u, 3.6 * u, 0, 0, 7); c.fill(); c.strokeStyle = "#7A1A20"; c.lineWidth = 0.5 * u; c.stroke(); c.restore(); }
+    function tail(a) { c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = "#8E1E25"; c.beginPath(); c.moveTo(0, -1.4 * u); c.lineTo(12 * u, -2.4 * u); c.lineTo(10 * u, 0); c.lineTo(12 * u, 2.4 * u); c.lineTo(0, 1.4 * u); c.closePath(); c.fill(); c.restore(); }
+    tail(2.1); tail(1.1); loop(-0.35); loop(Math.PI + 0.35);
+    c.fillStyle = "#7A1A20"; c.beginPath(); c.arc(x, y, 2.3 * u, 0, 7); c.fill();
   } }
 ];
 
@@ -116,7 +175,16 @@ function render(cv, img, maxSide, f, fr) {
   if (fr && fr.draw) fr.draw(c, w, h);
   return cv;
 }
-function draw() { if (cur && cur.img) render($("phCv"), cur.img, PREVIEW, look.f, look.fr); }
+/* the preview keeps the coloured picture, so changing frame (or moving a prop) never re-colours it */
+var base = { cv: null, img: null, f: null };
+function draw() {
+  if (!cur || !cur.img) return;
+  if (base.img !== cur.img || base.f !== look.f) { base.cv = render(base.cv || document.createElement("canvas"), cur.img, PREVIEW, look.f, null); base.img = cur.img; base.f = look.f; }
+  var cv = $("phCv"), w = base.cv.width, h = base.cv.height;
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  var c = cv.getContext("2d"); c.drawImage(base.cv, 0, 0);
+  if (look.fr && look.fr.draw) look.fr.draw(c, w, h);
+}
 function loadImg(file) {
   return new Promise(function (res, rej) {
     var u = URL.createObjectURL(file), im = new Image();
@@ -133,6 +201,7 @@ function openEditor(files) {
 }
 function closeEditor() {
   if (cur && cur.url) URL.revokeObjectURL(cur.url);
+  base.img = null; base.f = null;
   cur = null; queue = []; $("phEd").hidden = true; document.body.classList.remove("phopen");
   var v = $("phVid"); v.pause(); v.removeAttribute("src"); v.load();
   if (lastFocus && lastFocus.focus) lastFocus.focus();
