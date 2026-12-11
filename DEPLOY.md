@@ -5,9 +5,9 @@ Deploy main to Cloudflare Workers from this computer. Check with Eric before eac
 
 1. `git clone https://github.com/ericnyaga-kite/carols-keys-coals.git && cd carols-keys-coals` (or `git pull` on main if it's already here)
 2. `npm install`
-3. In `wrangler.toml`, change `name = "ckc-recital-change-me"` to `name = "ckc-7769a499"` (unguessable, so the address stays unlisted). Leave `EVENT_TZ = "Africa/Nairobi"`.
+3. In `wrangler.toml`, change `name = "ckc-recital-change-me"` to a fresh random name made on this computer, e.g. the output of `echo ckc-$(openssl rand -hex 4)`. This repo is public, so never commit that name: it is what keeps the address unlisted. Leave `EVENT_TZ = "Africa/Nairobi"`.
 4. `npx wrangler login` (Eric signs in to Cloudflare in the browser)
-5. `npx wrangler deploy`. It prints `https://ckc-7769a499.<subdomain>.workers.dev`.
+5. `npx wrangler deploy`. It prints `https://<name>.<subdomain>.workers.dev`.
 6. Straight away, set the secrets (the site is open until PASSCODE is set). Ask Eric for the family passcode, and don't print it in logs:
    - `printf '%s' 'THE PASSCODE' | npx wrangler secret put PASSCODE`
    - `HOST_KEY=$(openssl rand -hex 12); printf '%s' "$HOST_KEY" | npx wrangler secret put HOST_KEY`
