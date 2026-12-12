@@ -158,6 +158,8 @@
     if (!lines.length) ch.appendChild(el("li", null, "When someone joins from a friend’s phone, the spark shows here."));
     $("tvGuests").textContent = S.guests ? S.guests + (S.guests === 1 ? " phone has joined" : " phones have joined") : "Waiting for the first phone";
     renderCheers();
+    // once someone has a bauble, the how-to card makes way for the scores and names (phones carry the how-to)
+    var jp = document.querySelector(".side .join"); if (jp) jp.hidden = (S.leaders || []).length > 0;
     fitSide();
   }
   function renderCheers() { var b = $("tvCheers"); b.textContent = ""; if (!S.cheers) return; b.appendChild(ico("cheer", 24)); b.appendChild(document.createTextNode(S.cheers.toLocaleString() + " cheers")); }
@@ -312,9 +314,14 @@
   /* ---------- live ---------- */
   // each Share the cheer sends a spark of light up into the tree (transform/opacity only)
   var calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  /* A rush of shares (20 in a minute is fine) never stacks up: at most SPARK_MAX sparks fly at once, the rest just
+     twinkle the tree, and the share chime plays at most every SHARE_SND_MS. Nothing queues, so a Smart TV never lags. */
+  var SPARK_MAX = 4, sparksUp = 0, SHARE_SND_MS = 700, shareSndAt = 0;
+  function shareChime() { var t = Date.now(); if (t - shareSndAt >= SHARE_SND_MS) { shareSndAt = t; CKCSound.play("share"); } }
   function shareSpark() {
     var host = $("tvTree"); if (!host) return;
-    if (calm || !document.body.animate) { tree.twinkle(); return; }
+    if (calm || !document.body.animate || sparksUp >= SPARK_MAX || document.hidden) { tree.twinkle(); return; }
+    sparksUp++;
     var r = host.getBoundingClientRect(), sp = document.createElement("i"); sp.className = "tvspark"; document.body.appendChild(sp);
     var x0 = r.left + r.width * (0.2 + Math.random() * 0.6), y0 = innerHeight + 20, x1 = r.left + r.width / 2 + (Math.random() - 0.5) * r.width * 0.3, y1 = r.top + r.height * 0.45;
     var a = sp.animate([
@@ -324,7 +331,7 @@
       { transform: "translate(" + x1 + "px," + y1 + "px) scale(3)", opacity: 0 }
     ], { duration: 1500, easing: "cubic-bezier(.3,.6,.4,1)" });
     setTimeout(function () { tree.twinkle(); }, 1250);
-    a.onfinish = function () { sp.remove(); };
+    a.onfinish = a.oncancel = function () { sp.remove(); sparksUp = Math.max(0, sparksUp - 1); };
   }
   function applyGame(d) {
     if (d.guests != null && S.guests != null && d.guests > S.guests && !first) {
@@ -339,7 +346,7 @@
     if (type === "state" || type === "reset") { S.now = d.now; S.nowAt = d.nowAt || 0; if (d.srv) skew = Date.now() - d.srv; S.sing = d.sing || null; S.cheers = d.cheers || 0; applyGame(d); if (type === "reset") { first = true; tree.setTree({}, true); starAt = null; celebrated = 1; } all(); return; }
     if (type === "now") { if (S.now < 0 && d.now >= 0) CKCSound.play("fanfare"); S.now = d.now; S.nowAt = d.nowAt || 0; if (d.srv) skew = Date.now() - d.srv; renderNow(); }
     if (type === "sing") { if (d.sing && d.sing !== S.sing) CKCSound.play("fanfare"); S.sing = d.sing || null; renderNow(); }
-    if (type === "share") { var firstShare = !(S.shares && S.shares.length); S.shares = d.shares || S.shares; shareSpark(); CKCSound.play("share"); var wasC = S.cheers; if (d.cheers > S.cheers) { S.cheers = d.cheers; renderCheers(); renderTree(); } if (firstShare) sleigh(false, "first Share the cheer"); else if (Math.floor(S.cheers / 25) > Math.floor(wasC / 25)) sleigh(Math.floor(S.cheers / 100) > Math.floor(wasC / 100), S.cheers + " cheers"); renderBoards(); }
+    if (type === "share") { var firstShare = !(S.shares && S.shares.length); S.shares = d.shares || S.shares; shareSpark(); shareChime(); var wasC = S.cheers; if (d.cheers > S.cheers) { S.cheers = d.cheers; renderCheers(); renderTree(); } if (firstShare) sleigh(false, "first Share the cheer"); else if (Math.floor(S.cheers / 25) > Math.floor(wasC / 25)) sleigh(Math.floor(S.cheers / 100) > Math.floor(wasC / 100), S.cheers + " cheers"); renderBoards(); }
     if (type === "cheers") {
       var up = d.cheers > S.cheers, was = S.cheers; S.cheers = d.cheers; renderCheers(); if (up) { tree.twinkle(); CKCSound.play("cheer"); } renderTree();
       if (up && Math.floor(d.cheers / 25) > Math.floor(was / 25)) sleigh(Math.floor(d.cheers / 100) > Math.floor(was / 100), d.cheers + " cheers");
@@ -358,7 +365,7 @@
   function load() { return fetch("/api/state", { credentials: "same-origin" }).then(function (r) { if (r.status === 401) { location.reload(); throw 0; } return r.json(); }).then(function (d) { apply("state", d); }); }
   function startPoll() { if (!poll) poll = setInterval(function () { load().catch(function () {}); }, 4000); }
   function stopPoll() { clearInterval(poll); poll = null; }
-  window.CKCTV = { tree: tree, setSlide: function (n, p) { if (p) slide.pending = p; setSlide(n, true); }, S: S, renderNow: function () { renderNow(); }, sleigh: sleigh, sleighLog: sleighLog, sleighRest: function () { lastSleigh = -Infinity; } }; // for the checks
+  window.CKCTV = { tree: tree, setSlide: function (n, p) { if (p) slide.pending = p; setSlide(n, true); }, S: S, renderNow: function () { renderNow(); }, sleigh: sleigh, sleighLog: sleighLog, sleighRest: function () { lastSleigh = -Infinity; }, sparkCap: SPARK_MAX }; // for the checks
   renderNow();
   setSlide("tree");
   load().catch(function () {}).then(connect);

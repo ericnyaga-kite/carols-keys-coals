@@ -45,7 +45,7 @@ export function newId() {
 
 /* Host switches for the sticker and card activities. "stickers" is the master: off = no screen asks for a sticker,
  * and every activity runs on its on-screen buttons and typed numbers. All on by default, every new day. */
-export const ACTS = ["stickers", "quest", "tune", "charades", "cheer", "zones", "spirit", "share"];
+export const ACTS = ["stickers", "quest", "tune", "charades", "cheer", "zones", "spirit", "share", "jump"];
 export function allOn() { const a = {}; ACTS.forEach((k) => { a[k] = true; }); return a; }
 export function actsOf(s) { return Object.assign(allOn(), s.acts || {}); }
 
@@ -53,8 +53,8 @@ export function actsOf(s) { return Object.assign(allOn(), s.acts || {}); }
  * (sticker, card or typed code) fills it again. Only the phone sees its own level: no one is ranked by it.
  * A refill needs a different zone from the last one, or the same zone after SPIRIT_SAME_MS, so people move around. */
 export const SPIRIT_MS = 75 * 60 * 1000, SPIRIT_SAME_MS = 10 * 60 * 1000;
-/* Where a new phone's meter starts: 0 = "Starts empty. Fill it up as you join in." (100 = full, running down). */
-export const SPIRIT_START = 0;
+/* Where a new phone's meter starts: 40, so a new guest can give the cheer straight away (SHARE_MIN to give). */
+export const SPIRIT_START = 40;
 function spiritNow(g, now) { const sp = g.sp || { v: SPIRIT_START, t: g.at || now }; return Math.max(0, Math.min(100, sp.v - ((now - sp.t) / SPIRIT_MS) * 100)); }
 /* The spirit meter runs when it can be refilled: at the zones, or by sharing the cheer. */
 export function spiritLive(s) { const a = actsOf(s); return a.spirit && (a.zones || a.share); }
@@ -68,11 +68,32 @@ function refill(s, g, zone, now) {
 }
 
 /* Share the cheer: a guest shows their Pass it on code (QR or a 4-character typed code) and another guest scans or
- * types it. Both get a top-up of spirit (the scanner a bigger one) and the room gets two cheers. Not a zone visit.
- * Not farmable: no sharing with yourself, never the same partner twice in a row, a pair once per SHARE_PAIR_MS,
- * the scanner waits SHARE_COOL_MS between shares, and nobody takes part in more than SHARE_CAP shares a day. */
-export const SHARE_COOL_MS = 3 * 60 * 1000, SHARE_PAIR_MS = 30 * 60 * 1000, SHARE_CAP = 8, SHARE_CODE_MS = 3 * 60 * 1000;
-export const SHARE_GIVE = 15, SHARE_TAKE = 30;
+ * types it. Both get a partial top-up: giving is worth more than receiving (the one who shows SHARE_GIVE, the one who
+ * scans SHARE_TAKE), and the room gets two cheers. Not a zone visit. Only a phone with at least SHARE_MIN spirit can
+ * give (while the meter is on); a low phone can still receive. Not farmable: no sharing with yourself, the same two
+ * people only once a day, the scanner waits SHARE_COOL_MS between shares, and nobody takes part in more than
+ * SHARE_CAP shares a day. */
+export const SHARE_COOL_MS = 3 * 60 * 1000, SHARE_CAP = 8, SHARE_CODE_MS = 3 * 60 * 1000;
+export const SHARE_GIVE = 25, SHARE_TAKE = 20, SHARE_MIN = 15;
+const LOW_GIVE = "Your spirit is too low to give. Top it up at a zone or with a jump first.";
+/* Jump to refill: the phone counts JUMP_N jumps with its motion sensor and asks for JUMP_ADD. The server cannot see
+ * sensors, so it caps hard: one per JUMP_GAP_MS, JUMP_CAP a day, and after each jump the next one stays locked
+ * until this phone has shared the cheer with someone (either way round). */
+export const JUMP_N = 10, JUMP_ADD = 10, JUMP_GAP_MS = 10 * 60 * 1000, JUMP_CAP = 3;
+function jumpState(s, g, now) {
+  const j = g.jp || { n: 0, at: 0, lock: false }, live = actsOf(s).jump && spiritLive(s);
+  const wait = Math.max(0, JUMP_GAP_MS - (now - j.at));
+  return { on: !!live, n: j.n, left: Math.max(0, JUMP_CAP - j.n), lock: !!j.lock, wait, need: JUMP_N, add: JUMP_ADD };
+}
+function jump(s, g, now) {
+  const st = jumpState(s, g, now);
+  if (!st.on) return { status: 409, msg: "Jump to refill is switched off for now." };
+  if (st.left <= 0) return { status: 409, msg: "That’s all " + JUMP_CAP + " jump refills for today. Share the cheer or visit a zone." };
+  if (st.lock) return { status: 409, msg: "Share the cheer with someone to unlock another jump." };
+  if (st.wait > 0) return { status: 429, msg: "Catch your breath: you can jump again in " + Math.ceil(st.wait / 60000) + " min." };
+  g.jp = { n: st.n + 1, at: now, lock: true };
+  return { status: 200, spirit: topUp(s, g, JUMP_ADD, now) };
+}
 const CODE_A = "ABCDEFGHJKLMNPQRSTUVWXYZ", CODE_D = "23456789";
 function topUp(s, g, add, now) {
   if (!g || !actsOf(s).spirit) return null;
@@ -99,11 +120,13 @@ function share(s, gid, otherGid, now) {
   if (gid === otherGid) return { status: 409, msg: "That’s your own code! Scan a friend’s." };
   const sh = (g) => g.sh || (g.sh = { n: 0, last: "", at: 0, pairs: {} });
   const A = sh(me), B = sh(them), pair = [gid, otherGid].sort().join(":");
-  if (A.last === otherGid || B.last === gid) return { status: 409, msg: "You just shared with " + them.nick + ". Find someone new first." };
-  if (now - (A.pairs[pair] || 0) < SHARE_PAIR_MS) return { status: 409, msg: "You two shared not long ago. Find someone new." };
+  if (A.pairs[pair] || B.pairs[pair]) return { status: 409, msg: "You two have already shared. Try someone new." };
   if (now - A.at < SHARE_COOL_MS) return { status: 429, msg: "Catch your breath: you can share again in " + Math.ceil((SHARE_COOL_MS - (now - A.at)) / 60000) + " min." };
   if (A.n >= SHARE_CAP) return { status: 409, msg: "You’ve shared the cheer " + SHARE_CAP + " times today. That’s the most: thank you!" };
   if (B.n >= SHARE_CAP) return { status: 409, msg: them.nick + " has shared the cheer " + SHARE_CAP + " times today. Try someone else." };
+  if (spiritLive(s) && spiritNow(them, now) < SHARE_MIN) return { status: 409, msg: them.nick + "’s spirit is too low to give right now. Scan someone else, or show them your code." };
+  if (me.jp) me.jp.lock = false;
+  if (them.jp) them.jp.lock = false; // sharing either way round unlocks the next jump
   A.n++; B.n++; A.last = otherGid; B.last = gid; A.at = now; A.pairs[pair] = B.pairs[pair] = now;
   const spirit = spiritLive(s) ? { mine: topUp(s, me, SHARE_TAKE, now), theirs: topUp(s, them, SHARE_GIVE, now) } : null;
   s.cheers += 2;
@@ -178,7 +201,8 @@ export function me(s, gid) {
   if (s.visits["g:" + gid]) visits.me = s.visits["g:" + gid];
   return { nick: g.nick, team: g.team, baubles: g.baubles, unhung: g.baubles - g.hung, invites: g.invites, by: g.by,
     sticker: g.sticker || null, cards: g.cards || [], labels: g.labels || {}, visits,
-    spirit: g.sp ? { v: g.sp.v, t: g.sp.t, z: g.sp.z || "" } : { v: SPIRIT_START, t: g.at || Date.now(), z: "" }, spiritMs: SPIRIT_MS, srv: Date.now() };
+    spirit: g.sp ? { v: g.sp.v, t: g.sp.t, z: g.sp.z || "" } : { v: SPIRIT_START, t: g.at || Date.now(), z: "" }, spiritMs: SPIRIT_MS, srv: Date.now(),
+    jump: jumpState(s, g, Date.now()), giveMin: SHARE_MIN };
 }
 
 export function makeLimiter() {
@@ -385,12 +409,22 @@ export function handle(s, method, path, body, ctx) {
   if (path === "/api/share/code") { // this phone's typed code, shown under its QR
     if (!guest) return err(401, "join first");
     if (!actsOf(s).share) return err(409, "Share the cheer is switched off for now.");
+    if (spiritLive(s) && spiritNow(guest, Date.now()) < SHARE_MIN) return err(409, LOW_GIVE);
     return ok(Object.assign({ ok: true }, shareCode(s, ctx.gid, Date.now())));
+  }
+  if (path === "/api/jump") { // {count}: the phone counted JUMP_N jumps; a small, hard-capped top-up
+    if (!guest) return err(401, "join first");
+    if (!ctx.allow(ctx.ip, 1, 120, "jump")) return err(429, "Too many tries. Wait a minute.");
+    if ((body.count | 0) < JUMP_N) return err(400, "Do all " + JUMP_N + " jumps first.");
+    const r = jump(s, guest, Date.now());
+    if (r.status !== 200) return err(r.status, r.msg);
+    s.rev++;
+    return ok({ ok: true, spirit: r.spirit, me: me(s, ctx.gid) });
   }
   if (path === "/api/share") { // {code} typed on the phone, or {ref} from a scanned QR (the edge checked its token)
     if (!guest) return err(401, "join first");
     if (!actsOf(s).share) return err(409, "Share the cheer is switched off for now.");
-    if (!ctx.allow(ctx.ip, 1, 30, "share")) return err(429, "Too many tries. Wait a minute.");
+    if (!ctx.allow(ctx.ip, 1, 240, "share")) return err(429, "Too many tries. Wait a minute."); // per IP: the whole party on the venue wifi is one IP
     let other = "";
     if (body.ref && ctx.internal) other = String(body.ref);
     else {
@@ -404,7 +438,7 @@ export function handle(s, method, path, body, ctx) {
     guest.shr = { ok: true, with: r.with, spirit: r.spirit, left: r.left, at: Date.now() };
     s.rev++;
     return ok({ ok: true, with: r.with, spirit: r.spirit, left: r.left, me: me(s, ctx.gid) },
-      { event: ["share", { rev: s.rev, a: guest.nick, b: r.with, cheers: s.cheers, shares: s.shares.slice(0, 8), spirit: r.spirit && r.spirit.theirs ? { b: r.spirit.theirs.level } : null }] });
+      { event: ["share", { rev: s.rev, a: guest.nick, b: r.with, cheers: s.cheers, shares: s.shares.slice(0, 8), spirit: r.spirit && r.spirit.theirs ? { b: r.spirit.theirs.level, bw: r.spirit.theirs.was } : null }] });
   }
   if (method === "POST" && path === "/api/share/last") { // what happened to this phone's last scan (after a QR scan lands on /#shared)
     if (!guest) return err(401, "join first");

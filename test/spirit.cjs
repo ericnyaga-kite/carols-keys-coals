@@ -21,9 +21,13 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   const openZones = async () => { await g.click('#tabs a[data-tab="play"]'); await g.waitForTimeout(400); await g.click('.segs[data-for="play"] button[data-seg="zones"]'); await g.waitForTimeout(300); };
   await openZones();
   check(await g.isVisible("#spiritCard"), "spirit meter shows on the Zones section");
-  check(/Starts empty\. Fill it up as you join in\./.test(await g.textContent("#spiritTxt")) && (await g.textContent("#spiritPct")) === "0%" && (await g.textContent("#spiritState")) === "Empty", "a new phone starts empty, and says so kindly: " + await g.textContent("#spiritTxt"));
-  check(!/Go and refill/.test(await g.textContent("#spiritCard")), "no 'Empty! Go and refill' before anything was done");
+  check(/^(39|40)%$/.test(await g.textContent("#spiritPct")) && (await g.textContent("#spiritState")) === "Good", "a new phone starts at 40% (enough to give): " + await g.textContent("#spiritPct"));
+  check(!/Go and refill/.test(await g.textContent("#spiritCard")), "no 'Empty! Go and refill' for a new phone");
+  await g.evaluate(() => window.__ckcSpirit(0));
+  check((await g.textContent("#spiritPct")) === "0%" && /Empty! Go and refill/.test(await g.textContent("#spiritTxt")) && /need 15% to give/.test(await g.textContent("#spiritTxt")), "at 0% it says what empty means: " + await g.textContent("#spiritTxt"));
   check((await g.$$eval("#spiritBar .tk", (t) => t.length)) === 3 && (await g.$eval("#spiritBar", (e) => getComputedStyle(e).borderTopWidth)) !== "0px", "0% still looks like a meter: an outlined track with ticks at 25, 50, 75");
+  await shot(g, "spirit-zero");
+  await g.reload(); await g.waitForTimeout(900); await openZones();
   check(await g.isVisible("#spShare") && await g.isVisible("#spZones") && /zone tablet/.test(await g.textContent("#spZones")), "the meter card holds the ways to fill it: Share the cheer button and the zone line");
   check(!(await g.isVisible("#toast")), "no toast at load");
   await shot(g, "spirit-empty");

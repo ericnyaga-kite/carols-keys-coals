@@ -2,7 +2,7 @@
    A stream of golden light and stars flows from the giver's meter into the receiver's meter,
    which fills with a shimmer and ends in a soft burst. About 2 s; canvas plus transform/opacity
    only, so nothing on the page moves or re-lays out. Reduced motion: a short fade to the end state.
-   CKCTopUp.play({ role: "take"|"give", friend, was, level, friendLevel, done }) */
+   CKCTopUp.play({ role: "take"|"give", friend, was, level, friendLevel, head, who, done }) */
 (function () {
   var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   var busy = null, sprites = null;
@@ -29,13 +29,13 @@
     var cv = el("canvas", "tu-cv"); root.appendChild(cv);
     var hasMeter = o.level != null;
     var from = el("div", "tu-chip"), fb = el("b", null, o.role === "take" ? o.friend : o.friend);
-    from.appendChild(el("span", "tu-who", o.role === "take" ? "From" : "To")); from.appendChild(fb);
+    from.appendChild(el("span", "tu-who", o.who || (o.role === "take" ? "From" : "To"))); from.appendChild(fb);
     var mini = el("span", "tu-mini"), mf = el("i"); mini.appendChild(mf); if (o.friendLevel != null) from.appendChild(mini);
     var me = el("div", "tu-me"); me.appendChild(el("p", "tu-lab", hasMeter ? "Your Christmas spirit" : "Two cheers for the TV tree"));
     var bar = el("div", "tu-bar"), fill = el("i", "tu-fill"), shine = el("i", "tu-shine"); bar.appendChild(fill); bar.appendChild(shine);
     if (hasMeter) me.appendChild(bar);
     var pct = el("p", "tu-pct", ""); me.appendChild(pct);
-    var head = el("p", "tu-head", o.role === "take" ? "You shared the cheer with " + o.friend : o.friend + " scanned your code");
+    var head = el("p", "tu-head", o.head ? o.head : o.role === "take" ? "You shared the cheer with " + o.friend : o.friend + " scanned your code");
     root.appendChild(head); root.appendChild(from); root.appendChild(me);
     document.body.appendChild(root);
     return { root: root, cv: cv, from: from, mini: mini, mf: mf, me: me, bar: bar, fill: fill, shine: shine, pct: pct, hasMeter: hasMeter };
@@ -46,7 +46,7 @@
     var was = clamp(o.was), level = clamp(o.level), fl = o.friendLevel == null ? null : clamp(o.friendLevel);
     var giving = o.role === "give";
     // giving never takes anything away: the giver's meter holds, then rises a little as thanks
-    var v = build({ role: o.role, friend: o.friend, level: o.level == null ? null : level, friendLevel: fl });
+    var v = build({ role: o.role, friend: o.friend, head: o.head, who: o.who, level: o.level == null ? null : level, friendLevel: fl });
     var pctText = o.level == null ? "+2 cheers" : (giving ? was + "% → " + level + "%" : (was >= 99 ? "Full: 100%" : was + "% → " + level + "%"));
     setFill(v.fill, was); if (fl != null) setFill(v.mf, giving ? fl : Math.min(100, fl + 6));
     var ended = false;

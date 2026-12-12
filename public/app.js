@@ -189,7 +189,15 @@ function apply(type, d) {
   if (type === "messages") { applyNotes(d); renderNotes(); renderHostNotes(); }
   if (type === "share") {
     S.cheers = Math.max(S.cheers, d.cheers || 0); renderCheers(); myTree.twinkle();
-    if (ME && d.b === ME.nick) { var t = d.a + " scanned your code: you shared the cheer!" + (d.spirit ? " Your spirit is " + d.spirit.b + "%." : ""); toast(t); shareWon(t); var was0 = spiritOn() ? Math.round(spiritLevel()) : null; if (window.CKCTopUp) CKCTopUp.play({ role: "give", friend: d.a, was: d.spirit ? (was0 != null ? was0 : Math.max(0, d.spirit.b - 15)) : null, level: d.spirit ? d.spirit.b : null }); loadMe(); }
+    if (ME && d.b === ME.nick) {
+      // the one who showed the code: giving is worth more than receiving
+      var gw = d.spirit ? (d.spirit.bw != null ? d.spirit.bw : Math.max(0, d.spirit.b - 25)) : null, gain = d.spirit ? Math.max(0, d.spirit.b - gw) : 0;
+      var gh = d.spirit ? "You gave the cheer: +" + gain : "You gave the cheer to " + d.a;
+      var t = gh + (d.spirit ? (d.spirit.b >= 100 ? ". Your spirit is full: 100%." : ". Your spirit is " + d.spirit.b + "%.") : "!") + " " + d.a + " scanned your code.";
+      toast(t); shareWon(t);
+      if (window.CKCTopUp) CKCTopUp.play({ role: "give", friend: d.a, head: gh, was: gw, level: d.spirit ? d.spirit.b : null });
+      loadMe();
+    }
     return;
   }
   if (type === "zone") { applyGame(d); renderGames(); renderTree(); if (ME && (ME.sticker === d.n || (ME.cards || []).indexOf(d.n) >= 0)) { showReveal(d.zone, d.n, d.k, d.spirit); loadMeSoon(); } return; }
@@ -305,13 +313,13 @@ var clockSkew = 0;
 function spiritWord(v) { return v >= 90 ? "Full" : v >= 25 ? "Good" : v > 0 ? "Running low" : "Empty"; }
 function renderSpirit() {
   var on = spiritOn(); $("spiritCard").hidden = !on;
-  if (!on) { spiritBanner(false); return; }
+  if (!on) { spiritBanner(false); if (ME) { $("shareLow").hidden = true; $("shareShow").hidden = false; } renderJump(); return; }
   var A = acts(), v = Math.round(spiritLevel()), fresh = !(ME.spirit.v > 0); // fresh: never filled yet
   var cls = v >= 90 ? "full" : v >= 25 ? (v < 60 ? "mid" : "") : v > 0 ? "low" : "empty";
   $("spiritFill").style.width = v + "%"; $("spiritBar").setAttribute("aria-valuenow", String(v)); $("spiritBar").setAttribute("aria-valuetext", v + "%, " + spiritWord(v));
   $("spiritBar").className = "spbar " + cls; $("spiritCard").className = "card spiritcard " + cls;
   $("spiritPct").textContent = v + "%"; $("spiritState").textContent = spiritWord(v);
-  $("spiritTxt").textContent = v >= 90 ? "Full of Christmas spirit!" : v >= 25 ? "It runs down slowly. Top it up now and then." : v > 0 ? "Running low. Time for a top-up." : fresh ? "Starts empty. Fill it up as you join in." : "Empty. Time for a top-up.";
+  $("spiritTxt").textContent = v >= 90 ? "Full of Christmas spirit!" : v >= 25 ? "It runs down slowly. Top it up now and then." : v > 0 ? "Running low. Time for a top-up." : "Empty! Go and refill. (It only nudges: nothing is blocked, but you need 15% to give the cheer.)";
   // the ways to fill it, only the ones that are really on this screen
   $("spShare").hidden = !A.share;
   var last = ME.spirit.z;
@@ -319,7 +327,15 @@ function renderSpirit() {
   $("spZonesL").textContent = A.share ? (A.stickers ? "Or tap your card on a zone tablet:" : "Or type the zone code at a sign:") : (A.stickers ? "Tap your card on a zone tablet:" : "Type the zone code at a sign:");
   [].forEach.call(document.querySelectorAll("#spZones .zchip"), function (b) { var l = b.dataset.z === last; b.classList.toggle("last", l); b.setAttribute("aria-label", b.textContent + (l ? ", your last zone: try another" : "")); });
   renderAlertBtn();
+  renderGive(v);
+  renderJump();
   spiritWatch(v);
+}
+/* A phone below ME.giveMin can't show its code (it can still type a friend's). */
+function renderGive(v) {
+  var low = spiritOn() && v < ((ME && ME.giveMin) || 15);
+  $("shareLow").hidden = !low; $("shareShow").hidden = low;
+  if (low && !$("shareBox").hidden) hideShareBox();
 }
 setInterval(function () { if (ME) renderSpirit(); }, 30000);
 $("spShare").addEventListener("click", function () { show("play", null, "zones"); $("shareCard").hidden = false; if ($("shareBox").hidden) $("shareShow").click(); setTimeout(function () { $("shareCard").scrollIntoView({ block: "start", behavior: "smooth" }); }, 30); });
@@ -486,6 +502,92 @@ $("shareShow").addEventListener("click", function () {
   if (!$("shareBox").hidden) { hideShareBox(); return; }
   $("shareBox").hidden = false; $("shareShow").textContent = "Hide my code"; loadShareCode();
 });
+/* ---------- Jump to refill: count jumps with the motion sensor, then one small capped top-up from the server ----------
+ * Only while this page is open and visible; it stops cleanly when the screen goes off. Shaking counts too: the
+ * server caps it (JUMP_GAP, 3 a day, the next one locked until you share the cheer). */
+var JMP = { on: false, n: 0, armed: true, last: 0, got: false, t0: 0, idle: 0, ac: null }, JMP_HI = 17, JMP_LO = 12, JMP_GAP = 330;
+function jumpInfo() { return ME && ME.jump; }
+function renderJump() {
+  if (!JMP) return; // not set up yet
+  var j = jumpInfo(), show = !!(ME && acts().jump && spiritOn() && j && j.on);
+  $("jumpCard").hidden = !show;
+  if (!show) { if (JMP.on) jumpStop(""); return; }
+  if (JMP.on) return;
+  var b = $("jumpGo"), wait = j.wait - (Date.now() - (ME.srv + clockSkew));
+  $("jumpOf").textContent = String(j.need); $("jumpIntro").textContent = "Hold your phone and jump " + j.need + " times for +" + j.add + "% Christmas spirit. Up to " + (j.n + j.left) + " times a day.";
+  if (j.left <= 0) { b.disabled = true; b.textContent = "No more jumps today"; }
+  else if (j.lock) { b.disabled = true; b.textContent = "Share the cheer with someone to unlock another jump"; }
+  else if (wait > 0) { b.disabled = true; b.textContent = "Jump again in " + Math.ceil(wait / 60000) + " min"; }
+  else { b.disabled = false; b.textContent = "Jump to refill"; }
+}
+function jumpTick() {
+  try {
+    var C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+    var ac = JMP.ac || (JMP.ac = new C()), o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+    o.type = "triangle"; o.frequency.setValueAtTime(880 + JMP.n * 40, t); g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.18, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.1);
+  } catch (e) {}
+}
+function onMotion(e) {
+  var a = e.accelerationIncludingGravity; if (!a || a.x == null && a.y == null && a.z == null) return;
+  JMP.got = true;
+  var m = Math.sqrt((a.x || 0) * (a.x || 0) + (a.y || 0) * (a.y || 0) + (a.z || 0) * (a.z || 0)), now = Date.now();
+  if (m < JMP_LO) JMP.armed = true;
+  if (m > JMP_HI && JMP.armed && now - JMP.last >= JMP_GAP) {
+    JMP.armed = false; JMP.last = now; JMP.idle = now; JMP.n++;
+    var nb = $("jumpN"); nb.textContent = String(JMP.n); nb.classList.remove("hop"); void nb.offsetWidth; nb.classList.add("hop");
+    jumpTick(); if (navigator.vibrate) { try { navigator.vibrate(25); } catch (x) {} }
+    if (JMP.n >= ((jumpInfo() && jumpInfo().need) || 10)) jumpDone();
+  }
+}
+function jumpWatch() {
+  if (!JMP.on) return;
+  var now = Date.now();
+  if (!JMP.got && now - JMP.t0 > 2500) { jumpStop("This phone isn’t sending motion, so jumps can’t be counted here. Share the cheer or visit a zone instead.", true); return; }
+  if (now - JMP.idle > 60000) { jumpStop("Stopped: no jumps for a minute. Tap to start again."); return; }
+  JMP.w = setTimeout(jumpWatch, 500);
+}
+function jumpStart() {
+  JMP.on = true; JMP.n = 0; JMP.armed = true; JMP.last = 0; JMP.got = false; JMP.t0 = JMP.idle = Date.now();
+  $("jumpN").textContent = "0"; $("jumpCount").hidden = false; $("jumpGo").hidden = true; $("jumpStop").hidden = false;
+  formMsg("jumpMsg", "Jump! Keep the screen on.");
+  window.addEventListener("devicemotion", onMotion);
+  jumpWatch();
+}
+function jumpStop(msg, err) {
+  JMP.on = false; clearTimeout(JMP.w); window.removeEventListener("devicemotion", onMotion);
+  $("jumpCount").hidden = true; $("jumpGo").hidden = false; $("jumpStop").hidden = true;
+  if (msg != null) formMsg("jumpMsg", msg, !!err);
+  renderJump();
+}
+function jumpDone() {
+  var n = JMP.n; jumpStop(null); formMsg("jumpMsg", "Ten jumps! Topping up…");
+  var was = Math.round(spiritLevel());
+  post("/api/jump", { count: n }).then(function (r) {
+    if (r.me) ME = r.me;
+    var sp = r.spirit;
+    formMsg("jumpMsg", sp ? "You jumped " + n + " times: +" + Math.max(0, sp.level - sp.was) + "%. Your spirit is " + sp.level + "%." : "You jumped " + n + " times!");
+    if (window.CKCTopUp && sp) CKCTopUp.play({ role: "take", friend: n + " jumps", who: "From", head: "You jumped " + n + " times!", was: sp.was != null ? sp.was : was, level: sp.level });
+    renderSpirit();
+  }, function (e) { formMsg("jumpMsg", e.status && e.message ? e.message : "Couldn’t reach the server. Try again.", true); loadMe(); });
+}
+$("jumpGo").addEventListener("click", function () {
+  var DM = window.DeviceMotionEvent;
+  if (!DM) { formMsg("jumpMsg", "This phone can’t count jumps. Share the cheer or visit a zone instead.", true); return; }
+  if (typeof DM.requestPermission === "function") { // iPhone and iPad (and newer Chrome): asked only from this tap
+    DM.requestPermission().then(function (p) {
+      if (p === "granted") jumpStart(); else formMsg("jumpMsg", "Motion access was turned down, so jumps can’t be counted. iPhone: close this page fully, open it again and tap Allow. Android: allow Motion sensors for this site in Chrome’s site settings.", true);
+    }, function () { formMsg("jumpMsg", "This phone didn’t allow motion access. Share the cheer or visit a zone instead.", true); });
+    return;
+  }
+  jumpStart();
+});
+window.__ckcSpirit = function (v) { if (ME) { ME.spirit = { v: v, t: Date.now() - clockSkew, z: ME.spirit ? ME.spirit.z : "" }; renderSpirit(); } }; // test hook: show a level without waiting
+$("jumpStop").addEventListener("click", function () { jumpStop("Stopped. Tap to start again."); });
+document.addEventListener("visibilitychange", function () { if (document.hidden && JMP.on) jumpStop("Stopped because the screen went off or you left the page. Tap to start again."); });
+setInterval(function () { if (ME && !JMP.on && !$("jumpCard").hidden) renderJump(); }, 30000);
+
 function shareWon(text) { var w = $("shareWon"); w.textContent = text; w.hidden = false; clearTimeout(w.t); w.t = setTimeout(function () { w.hidden = true; }, 20000); }
 function shareResult(r) {
   if (r.me) { ME = r.me; if (r.me.srv) clockSkew = Date.now() - r.me.srv; renderSpirit(); }
@@ -908,8 +1010,8 @@ function renderGames() {
   renderActs(); renderMoment(); renderQuest(); teamChips(); renderHostGames(); renderMe0();
 }
 /* ---------- host switches: activities on or off, and whether stickers and cards are used ---------- */
-var ACT_NAMES = { stickers: "Stickers and cards", quest: "Garden Carol Quest", tune: "Name That Tune", charades: "Christmas Charades", cheer: "Room Cheer", zones: "Sticker zones", spirit: "Christmas spirit refills", share: "Share the cheer" };
-function acts() { return Object.assign({ stickers: true, quest: true, tune: true, charades: true, cheer: true, zones: true, spirit: true }, S.acts || {}); }
+var ACT_NAMES = { stickers: "Stickers and cards", quest: "Garden Carol Quest", tune: "Name That Tune", charades: "Christmas Charades", cheer: "Room Cheer", zones: "Sticker zones", spirit: "Christmas spirit refills", share: "Share the cheer", jump: "Jump to refill" };
+function acts() { return Object.assign({ stickers: true, quest: true, tune: true, charades: true, cheer: true, zones: true, spirit: true, share: true, jump: true }, S.acts || {}); }
 function renderActs() {
   var A = acts(), fid = A.stickers;
   $("zonesCard").hidden = !ME || !A.zones;

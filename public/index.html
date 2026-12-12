@@ -180,10 +180,20 @@
       <button type="button" class="alt spalert" id="spAlert">Alert me when my spirit runs low</button>
       <p class="fine" id="spAlertNote" role="status" aria-live="polite"></p>
     </div>
+    <div class="card jumpcard" id="jumpCard" data-in="zones" hidden>
+      <h3>Jump to refill</h3>
+      <p class="fine" id="jumpIntro">Hold your phone and jump 10 times for a little top-up of Christmas spirit.</p>
+      <p class="jumpcount" id="jumpCount" hidden aria-live="polite"><b id="jumpN">0</b> of <span id="jumpOf">10</span></p>
+      <button type="button" class="jumpgo" id="jumpGo">Jump to refill</button>
+      <button type="button" class="alt" id="jumpStop" hidden>Stop</button>
+      <p class="formmsg" id="jumpMsg" role="status" aria-live="polite"></p>
+      <p class="fine" id="jumpNote">Works only with this page open and the screen on: it stops if your phone locks. Shaking counts too, so it stays small and is capped. Walking isn’t counted (a web page can’t count steps); the Coals zone by the food covers that. iPhones ask for motion access first and can’t vibrate.</p>
+    </div>
     <div class="card sharecard" id="shareCard" data-in="zones" hidden>
       <h3>Share the cheer</h3>
-      <p class="fine">Show your code and let a friend scan it with their phone camera, or scan theirs. You both get a top-up of Christmas spirit and two cheers light the TV tree.</p>
+      <p class="fine">Show your code and let a friend scan it with their phone camera, or scan theirs. Giving earns the most: +25% spirit for the one who shows, +20% for the one who scans, and two cheers light the TV tree. Once with each friend.</p>
       <div class="sharewon" id="shareWon" hidden role="status" aria-live="polite"></div>
+      <p class="sharelow" id="shareLow" hidden>Your spirit is too low to give. Top it up at a zone or with a jump first.</p>
       <button type="button" id="shareShow">Show my code</button>
       <div class="sharebox" id="shareBox" hidden>
         <div class="qr" id="shareQr" aria-label="Your share code"></div>
@@ -389,7 +399,8 @@
           <label class="act"><input type="checkbox" role="switch" data-act="cheer"><span><b>Room Cheer</b><small>The tablet cheer meter. The Cheer button on phones always works.</small></span></label>
           <label class="act"><input type="checkbox" role="switch" data-act="zones"><span><b>Sticker zones</b></span></label>
           <label class="act"><input type="checkbox" role="switch" data-act="spirit"><span><b>Christmas spirit refills</b><small>Each phone’s spirit meter runs down; a zone visit fills it, sharing the cheer tops it up. Needs the zones or Share the cheer on.</small></span></label>
-          <label class="act"><input type="checkbox" role="switch" data-act="share"><span><b>Share the cheer</b><small>Guests scan or type each other’s code: a spirit top-up for both and two cheers on the TV tree. Works with stickers off.</small></span></label>
+          <label class="act"><input type="checkbox" role="switch" data-act="share"><span><b>Share the cheer</b><small>Guests scan or type each other’s code: +25 spirit for the one who shows, +20 for the one who scans, and two cheers on the TV tree. Each pair once a day. Works with stickers off.</small></span></label>
+          <label class="act"><input type="checkbox" role="switch" data-act="jump"><span><b>Jump to refill</b><small>Guests jump 10 times with the phone in hand for +10 spirit. Once per 10 minutes, 3 a day, and the next jump unlocks only after sharing the cheer. Off: the card disappears from every phone.</small></span></label>
         </div>
         <p class="fine" id="actNote" role="status" aria-live="polite"></p>
         </div>

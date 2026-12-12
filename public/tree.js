@@ -19,7 +19,7 @@
   "use strict";
   var NS = "http://www.w3.org/2000/svg";
   var TEAM = ["#c8283d", "#1f8a4c", "#2563eb", "#d97706"]; // Bells, Trees, Snowmen, Reindeer
-  var R = 13, DROP = 26;
+  var R = 13, DROP = 26, MARGIN_MAX = 12; // names in each margin of a busy tree
   var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function el(tag, attrs, parent) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
@@ -307,15 +307,19 @@
       if (!over.length) return;
       if (!opts.callouts) return;
       // margins: left half to the left, right half to the right, ordered by height so leaders do not cross
+      var named = {};
       [-1, 1].forEach(function (side) {
-        var list = over.filter(function (r) { return (SPOTS[r.spot][0] < 200) === (side < 0); }).sort(function (a, b) { return SPOTS[a.spot][1] - SPOTS[b.spot][1]; });
+        var list = over.filter(function (r) { return (SPOTS[r.spot][0] < 200) === (side < 0); });
         if (!list.length) return;
-        var slots = Math.floor(440 / 12.5), pitch = Math.min(15, 440 / Math.max(list.length, 1));
+        // a full tree: the newest MARGIN_MAX names per side at a size a room can read; the rest keep their bauble only
+        list = list.sort(function (a, b) { return b.n - a.n; }).filter(function (r) { if (named[r.nick]) return false; named[r.nick] = 1; return true; }).slice(0, MARGIN_MAX); // each name once, newest first
+        list.sort(function (a, b) { return SPOTS[a.spot][1] - SPOTS[b.spot][1]; });
+        var FS = list.length > 16 ? 10 : list.length > 12 ? 13 : 15, pitch = Math.min(FS * 1.5, 440 / Math.max(list.length, 1));
         var y0 = 235 - (list.length - 1) * pitch / 2;
         list.forEach(function (r, i) {
           var ly = y0 + i * pitch, p = SPOTS[r.spot], t = r.tag, x = side < 0 ? -8 : 408;
-          t.removeAttribute("display"); t.textContent = ""; t.setAttribute("font-size", 10); t.setAttribute("text-anchor", side < 0 ? "end" : "start");
-          var s = el("tspan", { x: (x - r.x).toFixed(1), y: (ly + 3.5 - r.y).toFixed(1) }, t); s.textContent = r.nick;
+          t.removeAttribute("display"); t.textContent = ""; t.setAttribute("font-size", FS); t.setAttribute("text-anchor", side < 0 ? "end" : "start");
+          var s = el("tspan", { x: (x - r.x).toFixed(1), y: (ly + FS * .35 - r.y).toFixed(1) }, t); s.textContent = r.nick;
           var ex = side < 0 ? p[0] - R - 1 : p[0] + R + 1;
           el("path", { d: "M" + (x + (side < 0 ? 3 : -3)) + " " + ly.toFixed(1) + " L" + ex.toFixed(1) + " " + p[1], stroke: "#b8872b", "stroke-width": .6, opacity: .5, fill: "none" }, tree.lead);
           r.lab = { callout: true };

@@ -16,7 +16,7 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   const s = core.emptyState("2026-12-12");
   const ctx = (gid) => ({ gid, ip: gid, allow: () => true });
   const NICK = { a: "Jolly Otter", b: "Merry Fox", c: "Snowy Owl", d: "Cosy Elf", e: "Frosty Robin" };
-  const join = (gid) => { s.guests[gid] = { nick: NICK[gid[0]], team: 0, by: "", at: Date.now() - 60 * 60000, baubles: 0, hung: 0, invites: 0 }; };
+  const join = (gid) => { s.guests[gid] = { nick: NICK[gid[0]], team: 0, by: "", at: Date.now() - 60000, baubles: 0, hung: 0, invites: 0 }; };
   ["aaaaaaaaaa", "bbbbbbbbbb", "cccccccccc", "dddddddddd", "eeeeeeeeee"].forEach(join);
   const [A, B, C, D] = ["aaaaaaaaaa", "bbbbbbbbbb", "cccccccccc", "dddddddddd"];
   const code = (g) => core.handle(s, "POST", "/api/share/code", {}, ctx(g)).body.code;
@@ -24,25 +24,44 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   const ca = code(A);
   check(/^[A-Z]{2}[2-9]{2}$/.test(ca) && code(A) === ca, "a phone gets one short typed code (" + ca + "), the same while it is fresh");
   check(share(A, ca).status === 409, "you can't share with your own code");
-  const c0 = s.cheers, spB0 = Math.max(0, Math.round(core.SPIRIT_START - 60 / 75 * 100));
+  const c0 = s.cheers, spB0 = Math.round(core.SPIRIT_START - 1 / 75 * 100);
   let r = share(B, ca.toLowerCase());
   check(r.status === 200 && r.body.with === "Jolly Otter" && s.cheers === c0 + 2, "B types A's code (any case): shared, and two cheers for the room");
-  check(r.body.spirit && r.body.spirit.mine.level - r.body.spirit.mine.was === core.SHARE_TAKE && s.guests[A].sp.v > spB0, "B (the scanner) gets +" + core.SHARE_TAKE + "% spirit, A (who showed) gets +" + core.SHARE_GIVE + "%");
+  check(r.body.spirit && r.body.spirit.mine.level - r.body.spirit.mine.was === core.SHARE_TAKE && r.body.spirit.theirs.level - r.body.spirit.theirs.was === core.SHARE_GIVE, "B (the scanner) gets +" + core.SHARE_TAKE + "% spirit, A (who showed) gets +" + core.SHARE_GIVE + "%");
+  check(core.SHARE_GIVE >= core.SHARE_TAKE && core.SHARE_GIVE < 100 && core.SHARE_TAKE < 100, "giving is worth at least as much as receiving, and neither is a full refill");
+  check(core.SPIRIT_START >= core.SHARE_MIN && Math.abs(spB0 - 39) <= 1, "a new phone starts at " + core.SPIRIT_START + "%, enough to give straight away");
+  check(r.event[1].spirit && r.event[1].spirit.b - r.event[1].spirit.bw === core.SHARE_GIVE, "the giver's phone is told what it gained (+" + core.SHARE_GIVE + ")");
   check(!s.guests[B].sp.z, "a share is not a zone visit: the zone refill rule is untouched");
   check(r.event && r.event[0] === "share" && r.event[1].a === "Merry Fox" && r.event[1].b === "Jolly Otter" && !JSON.stringify(r.event).includes(A), "the room hears nicknames only, never ids");
-  check(share(B, code(A)).status === 409, "the same two can't share again straight away");
+  check(/already shared/.test(share(B, code(A)).body.error || ""), "the same two can't share again: 'You two have already shared'");
   r = share(B, code(C));
   check(r.status === 429 && /again in/.test(r.body.error), "the scanner waits a few minutes between shares");
   s.guests[B].sh.at -= core.SHARE_COOL_MS;
   check(share(B, code(C)).status === 200, "after the cool-down, B shares with someone new");
   s.guests[B].sh.at -= core.SHARE_COOL_MS;
-  check(share(B, code(A)).status === 409, "A and B paired within half an hour: refused even with C in between");
+  s.guests[B].sh.at -= 10 * 3600000; s.guests[B].sh.pairs[[A, B].sort().join(":")] -= 10 * 3600000;
+  check(/already shared/.test(share(B, code(A)).body.error || "") && /already shared/.test(share(A, code(B)).body.error || ""), "A and B shared once: still refused hours later, either way round");
+  /* only a phone with enough spirit can give; a low phone can still receive */
+  const E = "eeeeeeeeee", ec = code(E);
+  s.guests[D].sp = { v: core.SHARE_MIN - 5, t: Date.now(), z: "", zt: 0 };
+  let low = core.handle(s, "POST", "/api/share/code", {}, ctx(D));
+  check(low.status === 409 && /too low to give/.test(low.body.error), "a phone under " + core.SHARE_MIN + "% gets no code: 'Your spirit is too low to give…'");
+  r = share(D, ec);
+  check(r.status === 200 && r.body.spirit.mine.level === core.SHARE_MIN - 5 + core.SHARE_TAKE, "the low phone can still receive (+" + core.SHARE_TAKE + ")");
+  s.guests[E].sp = { v: 3, t: Date.now(), z: "", zt: 0 }; s.guests[C].sh.at = 0;
+  r = share(C, ec);
+  check(r.status === 409 && /too low to give/.test(r.body.error) && s.guests[C].sh.n === 1, "scanning a low phone's still-fresh code is refused and uses up nothing");
+  /* old data from before v40: a meter saved at 0 stays 0 (no surprise jump to 40) */
+  const O = "oooooooooo"; s.guests[O] = { nick: "Old Pudding", team: 0, by: "", at: Date.now() - 3600000, baubles: 0, hung: 0, invites: 0, sp: { v: 0, t: Date.now() - 3600000, z: "", zt: 0 }, sh: { n: 1, last: "", at: 0, pairs: {} } };
+  const om = core.me(s, O);
+  check(om.spirit.v === 0 && core.handle(s, "POST", "/api/share/code", {}, ctx(O)).status === 409 && om.giveMin === core.SHARE_MIN, "a guest saved at 0% before v40 stays at 0, can't give yet, and old share records still load");
   s.guests[D].sh = { n: core.SHARE_CAP, last: "", at: 0, pairs: {} };
   check(/most/.test(share(D, code(A)).body.error), "a daily cap of " + core.SHARE_CAP + " shares per person");
   check(share(C, "ZZ99").status === 404, "a wrong or stale code is refused kindly");
   s.acts = Object.assign(core.allOn(), { stickers: false, zones: false });
   s.guests[C].sh.at = 0;
-  check(share(C, code("eeeeeeeeee")).status === 200 && core.spiritLive(s), "with stickers and zones off, sharing still works and keeps the spirit meter going");
+  s.guests.ffffffffff = { nick: "Frosty Robin", team: 0, by: "", at: Date.now() - 60000, baubles: 0, hung: 0, invites: 0 };
+  check(share(C, code("ffffffffff")).status === 200 && core.spiritLive(s), "with stickers and zones off, sharing still works and keeps the spirit meter going");
   s.acts.share = false;
   check(core.handle(s, "POST", "/api/share/code", {}, ctx(A)).status === 409 && share(A, "AB23").status === 409, "Share the cheer switched off: no codes, no shares");
 
