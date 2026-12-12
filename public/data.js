@@ -37,6 +37,7 @@ window.CKC = {
     "ding-dong": { t: "Ding Dong Merrily on High", s: "George Ratcliffe Woodward wrote the words, printed in 1924. The tune is much older: a French dance tune printed in 1589.", key: "G", ch: "G, C, D, Em" },
     "emmanuel": { t: "O Come, O Come, Emmanuel", s: "Based on old Latin chants sung in the days before Christmas. John Mason Neale translated it in 1851, and Thomas Helmore printed the tune in 1856.", key: "E minor", ch: "Em, Am, D, G" },
     "go-tell": { t: "Go Tell It on the Mountain", s: "An African-American spiritual. John Wesley Work Jr. of Fisk University gathered and shaped it, and it was in print by 1909.", key: "C", ch: "C, F, G" },
+    "while-shepherds": { t: "While Shepherds Watched Their Flocks", s: "Nahum Tate wrote it, printed in 1700. For most of the 1700s it was the only Christmas hymn the Church of England allowed in church, where otherwise only psalms were sung.", key: "G", ch: "G, C, D, Em" },
     "o-tree": { t: "O Christmas Tree", s: "A German folk song, “O Tannenbaum”. Ernst Anschütz wrote the best-known German words in 1824. The English words are a traditional translation.", key: "C", ch: "C, F, G" },
     "midnight-clear": { t: "It Came Upon the Midnight Clear", s: "Edmund Sears, a minister in Massachusetts, wrote the words in 1849. In America it is sung to a tune by Richard Storrs Willis; in Britain, to one arranged by Arthur Sullivan.", key: "C", ch: "C, F, G, D" },
     "holly-ivy": { t: "The Holly and the Ivy", s: "A traditional English carol. The words were printed on broadsides in the early 1700s; Cecil Sharp collected the tune we sing in 1909.", key: "G", ch: "G, C, D, Em" },
@@ -44,10 +45,7 @@ window.CKC = {
     "housetop": { t: "Up on the Housetop", s: "Benjamin Hanby wrote it in about 1864. It is one of the first songs about Santa Claus and his sleigh on the roof.", key: "C", ch: "C, F, G" },
     "jolly-nick": { t: "Jolly Old Saint Nicholas", s: "The words come from a poem by Emily Huntington Miller, printed in 1865. The tune, probably by James R. Murray, was published in 1874.", key: "C", ch: "C, F, G, Am" },
     "three-ships": { t: "I Saw Three Ships", s: "A traditional English carol, printed by William Sandys in 1833. Its cheerful dancing rhythm makes it a favourite for singing in a round of friends.", key: "G", ch: "G, C, D" },
-    "wassail": { t: "Here We Come A-Wassailing", s: "A traditional English carol for going door to door at Christmas and New Year, in print by 1868. “Wassail” comes from an old greeting meaning “be well”.", key: "G", ch: "G, C, D, Em" },
-    "santa-coming": { t: "Santa Claus Is Comin’ to Town", s: "By Haven Gillespie and J. Fred Coots, 1934. Still under copyright, so only the title is in the app.", mem: 1 },
-    "rudolph": { t: "Rudolph the Red-Nosed Reindeer", s: "By Johnny Marks, 1949. Still under copyright, so only the title is in the app.", mem: 1 },
-    "jingle-rock": { t: "Jingle Bell Rock", s: "By Joseph Carleton Beal and James Ross Boothe, 1957. Still under copyright, so only the title is in the app.", mem: 1 }
+    "wassail": { t: "Here We Come A-Wassailing", s: "A traditional English carol for going door to door at Christmas and New Year, in print by 1868. “Wassail” comes from an old greeting meaning “be well”.", key: "G", ch: "G, C, D, Em" }
   },
   /* Name That Tune answers for the host phone (same public-domain list as the tablet game). */
   TUNES: ["Jingle Bells", "Silent Night", "Deck the Halls", "We Wish You a Merry Christmas", "Joy to the World", "O Christmas Tree",
@@ -202,6 +200,13 @@ window.CKC = {
       ["Go, tell it on the mountain,\nOver the hills and everywhere;\nGo, tell it on the mountain\nThat Jesus Christ is born.", 1],
       ["Down in a lowly manger\nThe humble Christ was born,\nAnd God sent us salvation\nThat blessed Christmas morn."],
       ["Go, tell it on the mountain,\nOver the hills and everywhere;\nGo, tell it on the mountain\nThat Jesus Christ is born.", 1]]],
+    ["while-shepherds", [
+      ["While shepherds watched their flocks by night,\nAll seated on the ground,\nThe angel of the Lord came down,\nAnd glory shone around."],
+      ["“Fear not,” said he (for mighty dread\nHad seized their troubled mind);\n“Glad tidings of great joy I bring\nTo you and all mankind."],
+      ["“To you, in David’s town, this day\nIs born of David’s line\nA Saviour, who is Christ the Lord;\nAnd this shall be the sign:"],
+      ["“The heavenly Babe you there shall find\nTo human view displayed,\nAll meanly wrapped in swathing bands,\nAnd in a manger laid.”"],
+      ["Thus spake the seraph; and forthwith\nAppeared a shining throng\nOf angels praising God, who thus\nAddressed their joyful song:"],
+      ["“All glory be to God on high,\nAnd to the earth be peace;\nGood will henceforth from heaven to men\nBegin and never cease.”"]]],
     ["o-tree", [
       ["O Christmas tree, O Christmas tree,\nHow lovely are thy branches!\nO Christmas tree, O Christmas tree,\nHow lovely are thy branches!\nNot only green when summer’s here,\nBut also when ’tis cold and drear.\nO Christmas tree, O Christmas tree,\nHow lovely are thy branches!"],
       ["O Christmas tree, O Christmas tree,\nOf all the trees most lovely;\nO Christmas tree, O Christmas tree,\nOf all the trees most lovely.\nEach year you bring to me delight,\nGleaming in the Christmas night.\nO Christmas tree, O Christmas tree,\nOf all the trees most lovely."],
@@ -258,13 +263,7 @@ window.CKC = {
       ["Good master and good mistress,\nAs you sit by the fire,\nPray think of us poor children\nWho wander in the mire."],
       ["Love and joy come to you,\nAnd to you your wassail too,\nAnd God bless you, and send you\nA happy New Year,\nAnd God send you a happy New Year.", 1],
       ["God bless the master of this house,\nLikewise the mistress too,\nAnd all the little children\nThat round the table go."],
-      ["Love and joy come to you,\nAnd to you your wassail too,\nAnd God bless you, and send you\nA happy New Year,\nAnd God send you a happy New Year.", 1]]],
-    ["santa-coming", [
-      ["Sing this one from memory. Its words are still under copyright, so they aren’t in the app: the host has them."]]],
-    ["rudolph", [
-      ["Sing this one from memory. Its words are still under copyright, so they aren’t in the app: the host has them."]]],
-    ["jingle-rock", [
-      ["Sing this one from memory. Its words are still under copyright, so they aren’t in the app: the host has them."]]]
+      ["Love and joy come to you,\nAnd to you your wassail too,\nAnd God bless you, and send you\nA happy New Year,\nAnd God send you a happy New Year.", 1]]]
   ]
 };
 

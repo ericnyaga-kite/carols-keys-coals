@@ -1,6 +1,6 @@
 /* Offline shell: the programme, words and photo link work with no signal.
    Live data (/api/*) is never cached. Bump VERSION when files change. */
-var VERSION = "ckc-v47";
+var VERSION = "ckc-v49";
 var SHELL = ["./", "index.html", "styles.css", "spark.css", "data.js", "app.js", "photos.js", "live.js", "tree.js", "spark.js", "topup.js", "globe.js", "globe.css", "tour.js", "tvsound.js", "sleigh.js", "ears.js", "vendor/qrcode.js",
   "art/garland-t.png", "art/orn-keys.png", "art/piano-grill-t.png", "icons/icon.svg", "icons/favicon-32.png", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png",
   /* the tablet games, so a tablet can reopen them with no Wi-Fi */

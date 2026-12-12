@@ -1354,10 +1354,9 @@ function lockScreen() { // keep the screen on while the words are up, where the 
   navigator.wakeLock.request("screen").then(function (w) { wake = w; w.addEventListener("release", function () { wake = null; }); }, function () {});
 }
 document.addEventListener("visibilitychange", function () { if (!document.hidden && rdKey) lockScreen(); });
-function carolHead(k, box) { // key and easy chords for players, or the from-memory note
+function carolHead(k, box) { // key and easy chords for players
   var d = PIECE[k]; if (!d) return;
   if (d.key && d.ch) box.appendChild(el("p", "chords", "Key of " + d.key + " · easy chords: " + d.ch));
-  if (d.mem) box.appendChild(el("p", "chords", "From memory: no words in the app"));
 }
 function openCarol(k) {
   var L = LYR.filter(function (x) { return x[0] === k; })[0]; if (!L) return;
