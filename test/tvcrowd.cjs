@@ -80,7 +80,7 @@ async function shares(phones, n, off) { // n shares, all different pairs, as fas
       check(m.off.length === 0 && m.sideOver <= 1, `${tag}: nothing runs off the screen or out of the side panel${m.off.length ? " (" + m.off.join(", ") + ")" : ""}`);
       check(m.minFont >= (W >= 1920 ? 18 : 14), `${tag}: smallest text ${m.minFont}px${m.small.length ? " (" + m.small.join(", ") + ")" : ""}`);
       check(m.peak <= 4, `${tag}: at most a few share sparks in the air at once (peak ${m.peak} for ${got} shares in ${Math.round(secs)} s)`);
-      check(!m.names || m.nameH >= (W >= 1920 ? 14 : 10), `${tag}: ${m.names} bauble names on the tree, smallest ${m.nameH}px tall`);
+      check(!m.names || m.nameH >= (W >= 1920 ? 26 : 18), `${tag}: ${m.names} bauble names on the tree, smallest ${m.nameH}px tall`);
       check(errs.length === 0, `${tag}: no page errors${errs.length ? ": " + errs[0] : ""}`);
       await ctx.close();
     }

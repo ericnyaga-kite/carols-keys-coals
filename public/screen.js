@@ -35,7 +35,7 @@
   function ico(kind, px, team) { return CKCTree.icon(kind, px, team); }
   function setBtn(b, kind, text) { b.textContent = ""; b.appendChild(ico(kind, 18)); b.appendChild(document.createTextNode(text)); }
   setBtn($("soundBtn"), "bell", "Turn on the chimes"); setBtn($("starBtn"), "star", "Run the star draw");
-  var tree = CKCTree.create($("tvTree"), { id: "tv", names: true, callouts: true, sound: true }); // CKCSound decides what is heard
+  var tree = CKCTree.create($("tvTree"), { id: "tv", names: true, callouts: true, big: true, sound: true }); // CKCSound decides what is heard
   var first = true;
 
   /* ---------- sound needs one tap on most TV browsers ---------- */

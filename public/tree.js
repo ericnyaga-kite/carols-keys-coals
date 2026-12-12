@@ -197,7 +197,7 @@
   function create(svg, opts) {
     opts = opts || {};
     var id = opts.id || "t" + Math.random().toString(36).slice(2, 7);
-    var OX = opts.callouts ? 120 : 0;
+    var OX = opts.callouts ? (opts.big ? 170 : 120) : 0; // big: the TV, names in wide margins at a size the room can read
     svg.setAttribute("viewBox", (-OX) + " 0 " + (400 + 2 * OX) + " 470");
     svg.textContent = "";
     defs(svg, id);
@@ -302,7 +302,7 @@
     function relayout() {
       obst = []; var recs = Object.keys(tree.have).map(function (k) { return tree.have[k]; }).sort(function (a, b) { return a.n - b.n; }), over = [];
       tree.lead.textContent = "";
-      var all = opts.callouts && recs.length > 9; // a busy tree reads best with every name in the margins, not a mix
+      var all = opts.callouts && (recs.length > 9 || opts.big); // a busy tree reads best with every name in the margins, not a mix
       recs.forEach(function (r) { if (!r.tag) return; var pl = all ? null : placeLabel(r); if (pl) setLabel(r, pl); else { setLabel(r, null); over.push(r); } });
       if (!over.length) return;
       if (!opts.callouts) return;
@@ -314,7 +314,7 @@
         // a full tree: the newest MARGIN_MAX names per side at a size a room can read; the rest keep their bauble only
         list = list.sort(function (a, b) { return b.n - a.n; }).filter(function (r) { if (named[r.nick]) return false; named[r.nick] = 1; return true; }).slice(0, MARGIN_MAX); // each name once, newest first
         list.sort(function (a, b) { return SPOTS[a.spot][1] - SPOTS[b.spot][1]; });
-        var FS = list.length > 16 ? 10 : list.length > 12 ? 13 : 15, pitch = Math.min(FS * 1.5, 440 / Math.max(list.length, 1));
+        var FS = opts.big ? 21 : list.length > 16 ? 10 : list.length > 12 ? 13 : 15, pitch = Math.min(FS * (opts.big ? 1.4 : 1.5), 440 / Math.max(list.length, 1));
         var y0 = 235 - (list.length - 1) * pitch / 2;
         list.forEach(function (r, i) {
           var ly = y0 + i * pitch, p = SPOTS[r.spot], t = r.tag, x = side < 0 ? -8 : 408;
