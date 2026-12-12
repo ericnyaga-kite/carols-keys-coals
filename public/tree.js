@@ -417,7 +417,9 @@
   function lights(s) {
     if (!s) return 0;
     var sp = s.spark || {};
-    return Math.min(BULBS.length, 4 + (sp.joins || 0) * 2 + (sp.stations || 0) * 2 + (sp.answers || 0) + Math.floor((s.cheers || 0) / 15));
+    var pts = 4 + (sp.joins || 0) * 2 + (sp.stations || 0) * 2 + (sp.answers || 0) + Math.floor((s.cheers || 0) / 15);
+    var need = Math.max(BULBS.length, 4 + (sp.joins || 0) * 6); // the goal grows with the party, so the bar still means something at 100 phones
+    return Math.min(BULBS.length, need === BULBS.length ? pts : Math.floor(pts / need * BULBS.length));
   }
   /* A keepsake picture of the tree: every bauble with its nickname, the lights, the star.
    * opts.mine = this phone's nickname (its baubles get a gold ring); opts.family = optional name typed on this phone only.

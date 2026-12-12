@@ -1,25 +1,31 @@
 /* Spirit meter: snow globe with tree lights (globe.js). Light only, flat colours, transform/opacity animations. */
 .globe{position:relative;width:min(100%,250px,36vh);margin:0 auto;transform-origin:50% 75%;container-type:inline-size}
-.gl-svg{display:block;width:100%;height:auto;overflow:visible}
+.gl-svg{display:block;position:relative;width:100%}
+.gl-l{display:block;width:100%;height:auto;overflow:visible}
+.gl-svg>.gl-l~.gl-l,.gl-svg>i{position:absolute;left:0;top:0}
+.gl-treel{will-change:transform;transform-origin:50% 76%;animation:gl-sway 6s ease-in-out infinite}
+.gl-lights .gl-treel{transform-origin:50% 100%}
 .globe .gl-plate{position:absolute;left:26.7%;width:46.6%;top:79.6%;height:16.8%;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;pointer-events:none}
-.globe .gl-plate b{font:800 22px/1 var(--sans,system-ui,sans-serif);font-size:10.5cqw;min-width:0;color:#25583C;font-variant-numeric:tabular-nums;display:inline-block;transform-origin:50% 60%}
+.globe .gl-plate b{font:800 22px/1 var(--sans,system-ui,sans-serif);font-size:9.4cqw;min-width:0;color:#25583C;font-variant-numeric:tabular-nums;display:inline-block;transform-origin:50% 60%}
 .globe .gl-plate span{font:700 12px/1.1 var(--sans,system-ui,sans-serif);font-size:max(10px,5.4cqw);color:#25583C;margin-top:2px;white-space:nowrap}
 .globe.gl-mid .gl-plate b,.globe.gl-mid .gl-plate span{color:#7A5710}
 .globe.gl-low .gl-plate b,.globe.gl-low .gl-plate span,.globe.gl-empty .gl-plate b,.globe.gl-empty .gl-plate span{color:#B3141A}
 /* bulbs: dim glass when off, glowing when on */
 .gl-halo{opacity:0;transition:opacity .25s}
-.gl-bulb.on .gl-halo{opacity:.32}
+.gl-bulb.on .gl-halo{opacity:.9}
+.gl-bulb.back{opacity:.82}
 .gl-glass{transition:fill .25s}
 .gl-bulb.flick{animation:gl-flick 1.1s infinite}
 .gl-bulb:nth-child(3n).flick{animation-delay:-.4s}
 @keyframes gl-flick{0%,100%{opacity:1}40%{opacity:.3}55%{opacity:.95}70%{opacity:.45}}
 /* star: glows when lit, outline only when empty, blazes when full */
-.gl-shalo{opacity:.35;transform-box:fill-box;transform-origin:center;transition:opacity .4s}
-.gl-good .gl-shalo,.gl-mid .gl-shalo{opacity:.45;animation:gl-glow 2.6s ease-in-out infinite}
-.gl-full .gl-shalo{opacity:.75;animation:gl-glow 1.8s ease-in-out infinite}
+.gl-shalo{opacity:.5;border-radius:50%;background:radial-gradient(closest-side,rgba(255,229,138,1),rgba(255,229,138,.45) 50%,rgba(255,229,138,0));will-change:transform,opacity;pointer-events:none;transition:opacity .4s}
+.gl-good .gl-shalo,.gl-mid .gl-shalo{opacity:.6;animation:gl-glow 2.6s ease-in-out infinite}
+.gl-full .gl-shalo{opacity:.95;animation:gl-glow 1.8s ease-in-out infinite}
 .gl-low .gl-shalo{opacity:.2}
 .gl-empty .gl-shalo{opacity:0}
-.gl-empty .gl-star{fill:none;stroke:#C09A45}
+.gl-empty .gl-star{fill:#E4E8E2;stroke:#B4A170}
+.gl-low .gl-star{opacity:.8}
 @keyframes gl-glow{50%{transform:scale(1.15)}}
 .gl-blast .gl-shalo{animation:gl-blast 1.2s cubic-bezier(.2,.8,.3,1) 2;opacity:.9}
 @keyframes gl-blast{0%{transform:scale(1)}35%{transform:scale(2.2)}100%{transform:scale(1)}}
@@ -27,20 +33,33 @@
 @keyframes gl-flash{50%{opacity:.95}}
 /* glass: warm inside when full, dusk when empty, a red rim pulse when low */
 .gl-glow{opacity:0;transition:opacity .6s}
-.gl-full .gl-glow{opacity:.38}
-.gl-good .gl-glow{opacity:.14}
+.gl-full .gl-glow{opacity:.75}
+.gl-good .gl-glow{opacity:.3}
 .gl-dusk{opacity:0;transition:opacity .6s;pointer-events:none}
 .gl-empty .gl-dusk{opacity:.1}
 .gl-low .gl-dusk{opacity:0}
-.gl-ring{fill:none;stroke:#C4161C;stroke-width:5;opacity:0}
+.gl-ring{box-sizing:border-box;border:solid #C4161C;border-width:min(5px,2.2cqw);border-radius:50%;opacity:0;will-change:opacity;pointer-events:none}
 .gl-low .gl-ring,.gl-empty .gl-ring{animation:gl-ring 1.6s ease-out infinite}
 @keyframes gl-ring{0%{opacity:.85}100%{opacity:0}}
 /* the tree sways a little; snow falls calmly, and swirls on a top-up */
-.gl-tree{transform-box:view-box;transform-origin:120px 190px;animation:gl-sway 6s ease-in-out infinite}
 @keyframes gl-sway{0%,100%{transform:rotate(-.8deg)}50%{transform:rotate(.8deg)}}
-.gl-fl{animation:gl-fall 7s linear infinite;animation-delay:var(--dl,0s)}
+.gl-fl{animation:gl-fall var(--fd,7s) linear infinite;animation-delay:var(--dl,0s)}
 @keyframes gl-fall{from{transform:translate(0,-60px)}to{transform:translate(var(--dx,6px),95px)}}
-.gl-swirl .gl-fl{animation-duration:1.3s}
+/* top-up: the snow swirls up and around, each flake at its own size and speed, then settles back into the calm fall */
+.gl-swirl .gl-fw{animation:gl-sw var(--sd,1.2s) cubic-bezier(.25,.7,.35,1)}
+@keyframes gl-sw{0%{transform:translate(0,0)}22%{transform:translate(var(--sx),var(--sy))}55%{transform:translate(calc(var(--sx) * -.6),calc(var(--sy) * .4))}80%{transform:translate(calc(var(--sx) * .2),calc(var(--sy) * -.1))}100%{transform:translate(0,0)}}
+/* a damped shake of the whole globe: three decaying swings */
+.gl-shake .gl-svg{animation:gl-shake .9s cubic-bezier(.3,.6,.4,1);transform-origin:50% 92%}
+@keyframes gl-shake{0%{transform:rotate(0)}14%{transform:rotate(3deg)}30%{transform:rotate(-2.1deg)}47%{transform:rotate(1.3deg)}64%{transform:rotate(-.6deg)}82%{transform:rotate(.2deg)}100%{transform:rotate(0)}}
+/* the star twinkles on every top-up; at Full a ring of sparkles blooms out from it */
+.gl-star{transform-box:fill-box;transform-origin:center}
+.gl-twinkle .gl-star{animation:gl-tw .7s ease-out}
+@keyframes gl-tw{0%{transform:scale(1) rotate(0)}30%{transform:scale(1.28) rotate(14deg)}60%{transform:scale(.94) rotate(-4deg)}100%{transform:scale(1) rotate(0)}}
+.gl-sp{opacity:0;transform-box:fill-box;transform-origin:center}
+.gl-blast .gl-sp{animation:gl-sp 1.15s cubic-bezier(.2,.7,.3,1) var(--sd,0s) 2 both}
+@keyframes gl-sp{0%{opacity:0;transform:translate(0,-12px) scale(.2)}25%{opacity:1;transform:translate(0,-20px) scale(1.15)}100%{opacity:0;transform:translate(0,-30px) scale(.5) rotate(45deg)}}
+/* the level line shimmers softly */
+.gl-line{opacity:.9}
 .gl-paused *{animation-play-state:paused!important}
 @media (prefers-reduced-motion:reduce){.globe *{animation:none!important;transition:none!important}}
 /* the "Fill it up" pop, as on the options page */
@@ -53,17 +72,20 @@
 .spk{position:absolute;left:50%;top:38%;width:10px;height:10px;margin:-5px;pointer-events:none;border-radius:2px;will-change:transform,opacity;animation:spk var(--d,.9s) cubic-bezier(.2,.7,.3,1) forwards;z-index:2}
 .spk.st{clip-path:polygon(50% 0,61% 38%,100% 50%,61% 62%,50% 100%,39% 62%,0 50%,39% 38%)}
 @keyframes spk{0%{transform:translate(0,0) scale(.4) rotate(0);opacity:1}70%{opacity:1}100%{transform:translate(var(--x),var(--y)) scale(1) rotate(var(--r));opacity:0}}
-.full-msg{position:absolute;left:0;right:0;top:30%;text-align:center;font:800 26px Georgia,serif;color:#25583C;pointer-events:none;animation:fm 1.6s ease-out forwards;text-shadow:0 0 4px #fff,0 0 10px #fff,0 0 2px #fff;z-index:3}
-@keyframes fm{0%{transform:scale(.3);opacity:0}25%{transform:scale(1.15);opacity:1}70%{opacity:1}100%{transform:scale(1) translateY(-18px);opacity:0}}
-@media (prefers-reduced-motion:reduce){.pop1 .globe,.pop2 .globe,.pop1 .gl-plate b,.pop2 .gl-plate b,.spk,.full-msg{animation:none!important}}
+/* "Full of spirit!" takes the word's place on the plate, so it never covers the drawing */
+.gl-fm .gl-plate span:not(.full-msg){display:none}
+.globe .gl-plate .full-msg{font:800 13px/1.1 Georgia,serif;font-size:max(11px,6.2cqw);color:#8A6A12;margin-top:2px;white-space:nowrap;animation:fm 1.8s ease-out forwards}
+.globe.gl-lights .gl-plate .full-msg{font-size:max(12px,min(18px,9cqw))}
+@keyframes fm{0%{transform:scale(.4);opacity:0}22%{transform:scale(1.12);opacity:1}40%{transform:scale(1)}85%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.pop1 .globe,.pop2 .globe,.pop1 .gl-plate b,.pop2 .gl-plate b,.spk,.full-msg,.gl-svg{animation:none!important}}
 /* the second look: the lit tree on its own (no glass, no base); the reading sits under it */
-.globe.gl-lights{width:min(100%,185px,29vh)}
+.globe.gl-lights{width:min(100%,170px,26.5vh)}
 .gl-lights .gl-g,.gl-lights .gl-b,.gl-lights .gl-dusk,.gl-lights .gl-ring{display:none}
 .gl-lights .gl-glow{display:none}
 .globe.gl-lights .gl-plate{position:static;width:auto;height:auto;flex-direction:row;align-items:baseline;justify-content:center;gap:6px;margin-top:2px;flex-wrap:wrap}
 .globe.gl-lights .gl-plate b{font-size:min(36px,19cqw)}
 .globe.gl-lights .gl-plate span{font-size:max(10px,min(17px,8cqw))}
-.gl-lights.gl-low .gl-svg,.gl-lights.gl-empty .gl-svg{animation:gl-redglow 1.6s ease-in-out infinite}
-@keyframes gl-redglow{0%,100%{filter:drop-shadow(0 0 0 rgba(196,22,28,0))}50%{filter:drop-shadow(0 0 7px rgba(196,22,28,.85))}}
+.gl-lights.gl-low .gl-treel,.gl-lights.gl-empty .gl-treel{animation:gl-redglow 1.6s ease-in-out infinite}
+@keyframes gl-redglow{0%,100%{filter:drop-shadow(0 0 0 rgba(196,22,28,0));transform:rotate(-.8deg)}50%{filter:drop-shadow(0 0 7px rgba(196,22,28,.85));transform:rotate(.8deg)}}
 /* short phones: smaller, so Share the cheer stays in view even with the low-spirit banner */
-@media (max-height:700px){.globe{width:min(100%,250px,28vh)}.globe.gl-lights{width:min(100%,185px,22vh)}}
+@media (max-height:700px){.globe{width:min(100%,250px,28vh)}.globe.gl-lights{width:min(100%,170px,20vh)}}

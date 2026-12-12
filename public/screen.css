@@ -13,7 +13,7 @@ body{background:var(--paper);color:var(--ink);font-family:var(--serif);cursor:de
 /* thin double frame, green outside and gold inside, like the printed invite */
 body::after{content:"";position:fixed;inset:1.6vh 1.9vw;border:.2vh solid var(--green);pointer-events:none;z-index:1;
   box-shadow:inset 0 0 0 .5vh var(--paper),inset 0 0 0 .7vh var(--gold)}
-.tv{position:absolute;inset:4vh 4.5vw;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:2vh}
+.tv{position:absolute;z-index:1;inset:4vh 4.5vw;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:2vh}
 
 .top{display:flex;align-items:center;gap:3vw;padding-bottom:1.8vh;position:relative}
 .top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:.7vh;border-top:.2vh solid var(--green);
@@ -187,7 +187,7 @@ body:not(.awake) .foot button{opacity:.12}
 .tvsound button{min-width:4.5vh}
 @media (orientation:portrait) and (max-width:600px){.soundpill{display:none!important}}
 /* Reindeer and Santa's sleigh (ckc-v36): a fixed layer that moves by transform and opacity only */
-.sleighfly{position:fixed;left:0;z-index:55;pointer-events:none;will-change:transform,opacity}
+.sleighfly{position:fixed;left:0;z-index:0;pointer-events:none;will-change:transform,opacity} /* behind the panels: it never covers scores or names */
 .sleighbob,.sleighbob svg{display:block;width:100%;height:100%}
 .sleighfly.calm{top:auto!important;bottom:12vh}
 @media (orientation:portrait) and (max-width:600px){.sleighfly{display:none!important}}
