@@ -944,7 +944,7 @@ function renderSing(st) {
   var ns = $("nowSing"); ns.hidden = !k; $("nowCard").hidden = !!k; // the words take the place of the sing-along card
   if (k && ns.dataset.k !== k) {
     ns.dataset.k = k; $("nsTitle").textContent = PIECE[k].t; var w = $("nsWords"); w.textContent = "";
-    LYR.filter(function (x) { return x[0] === k; })[0][1].forEach(function (v) { w.appendChild(el("p", v[1] ? "ref" : "", v[0])); });
+    carolHead(k, w); LYR.filter(function (x) { return x[0] === k; })[0][1].forEach(function (v) { w.appendChild(el("p", v[1] ? "ref" : "", v[0])); });
   }
   // the Sing list marks it
   [].forEach.call(document.querySelectorAll(".carolbtn"), function (b) {
@@ -1354,11 +1354,16 @@ function lockScreen() { // keep the screen on while the words are up, where the 
   navigator.wakeLock.request("screen").then(function (w) { wake = w; w.addEventListener("release", function () { wake = null; }); }, function () {});
 }
 document.addEventListener("visibilitychange", function () { if (!document.hidden && rdKey) lockScreen(); });
+function carolHead(k, box) { // key and easy chords for players, or the from-memory note
+  var d = PIECE[k]; if (!d) return;
+  if (d.key && d.ch) box.appendChild(el("p", "chords", "Key of " + d.key + " · easy chords: " + d.ch));
+  if (d.mem) box.appendChild(el("p", "chords", "From memory: no words in the app"));
+}
 function openCarol(k) {
   var L = LYR.filter(function (x) { return x[0] === k; })[0]; if (!L) return;
   rdKey = k; $("rdTitle").textContent = PIECE[k].t;
   var body = $("rdBody"); body.textContent = "";
-  L[1].forEach(function (s) { body.appendChild(el("p", s[1] ? "ref" : "", s[0])); });
+  carolHead(k, body); L[1].forEach(function (s) { body.appendChild(el("p", s[1] ? "ref" : "", s[0])); });
   var i = KEYS.indexOf(k), pv = KEYS[i - 1], nx = KEYS[i + 1];
   $("rdPrev").hidden = !pv; $("rdNext").hidden = !nx;
   if (pv) $("rdPrev").textContent = "\u2039 " + PIECE[pv].t;

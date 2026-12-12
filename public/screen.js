@@ -90,7 +90,7 @@
       $("nowName").classList.remove("long");
       $("nowLbl").textContent = st.label; $("nowName").textContent = st.name;
       if (st.kind === "sing" && S.sing && PIECE[S.sing]) { $("nowLbl").textContent = "Now singing"; $("nowName").textContent = PIECE[S.sing].t; }
-      $("nowNext").textContent = st.preview ? C.scheduleLine() : st.kind === "sing" ? (S.sing && PIECE[S.sing] ? "The words are open on your phone" : "Words are on the Sing tab of your phone") : st.kind === "end" ? "Save your tree picture on your phone: Tree tab" : st.next;
+      $("nowNext").textContent = st.preview ? C.scheduleLine() : st.kind === "sing" ? (S.sing && PIECE[S.sing] ? (PIECE[S.sing].mem ? "Sing this one from memory" : "The words are open on your phone") : "Words are on the Sing tab of your phone") : st.kind === "end" ? "Save your tree picture on your phone: Tree tab" : st.next;
     }
   }
   setInterval(renderNow, 30000); // the clock leads before the start and after the day, so keep it current

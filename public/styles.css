@@ -644,6 +644,7 @@ body.hostmode .gate .form{padding-top:.6rem;padding-bottom:.6rem}
 .rdnav{flex:none;display:flex;gap:.5rem;padding:.5rem max(10px,env(safe-area-inset-left,0px)) calc(.5rem + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--card)}
 .rdnav button{flex:1 1 0;min-width:0;min-height:48px;margin:0;font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rdnav #rdNext{margin-left:auto}
+.rdnav button:not([hidden]){display:block;text-align:center} /* block so long carol names end in an ellipsis instead of being cut at both ends */
 body.reading{overflow:hidden}
 body.reading .tabs{display:none}
 /* bottom bar (v21): one gold line instead of two stripes, and the raised button sits in a small gap of its own */
@@ -940,3 +941,5 @@ body[data-view="now"][data-nowseg="prog"] .masthead h1,body[data-view="now"][dat
 .tourskip:focus-visible,.tourbtns button:focus-visible{outline:3px solid #C09A45;outline-offset:2px}
 html.touring .updpill{display:none}
 @media (prefers-reduced-motion:reduce){.tourring{transition:none}}
+/* key and easy chords above a carol's words, small so the words stay the star */
+.rdbody p.chords,#nsWords p.chords{font-size:.9rem;line-height:1.4;color:var(--muted);font-family:var(--sans);font-style:normal;margin-bottom:.9rem}
