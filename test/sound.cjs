@@ -18,6 +18,8 @@ const H = (p, b) => fetch(BASE + p, { method: "POST", headers: { "X-Host-Key": K
   await p0.goto(BASE + "/screen.html#code=" + encodeURIComponent(CODE)); await p0.waitForSelector("#tvGuests"); await p0.waitForTimeout(800);
   check(await p0.isVisible("#soundPill") && /Sound off, tap to turn on/.test(await p0.textContent("#soundPill")), "audio blocked: the pill says Sound off, tap to turn on");
   await p0.screenshot({ path: "/tmp/sound-pill.png" });
+  const pf = await p0.evaluate(() => { const cs = getComputedStyle(document.getElementById("soundPill")); return cs.animationName + " " + cs.animationDelay + " " + cs.opacity; });
+  check(/^pillfade 30s 1$/.test(pf), "the pill starts fully visible and is set to fade back after 30 s: " + pf);
   await p0.click("#soundPill"); await p0.waitForTimeout(600);
   check(!(await p0.isVisible("#soundPill")) && (await p0.evaluate(() => CKCSound.state().running)), "one tap: sound runs and the pill goes");
   await b0.close();
