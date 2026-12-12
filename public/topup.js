@@ -45,10 +45,9 @@
     if (busy) { busy.finish(); }
     var was = clamp(o.was), level = clamp(o.level), fl = o.friendLevel == null ? null : clamp(o.friendLevel);
     var giving = o.role === "give";
-    // the giver's meter visibly dips as it gives, then settles where the server says it is
-    var dipTo = giving ? Math.max(0, was - 8) : null;
+    // giving never takes anything away: the giver's meter holds, then rises a little as thanks
     var v = build({ role: o.role, friend: o.friend, level: o.level == null ? null : level, friendLevel: fl });
-    var pctText = o.level == null ? "+2 cheers" : (giving ? level + "%" : (was >= 99 ? "Full: 100%" : was + "% → " + level + "%"));
+    var pctText = o.level == null ? "+2 cheers" : (giving ? was + "% → " + level + "%" : (was >= 99 ? "Full: 100%" : was + "% → " + level + "%"));
     setFill(v.fill, was); if (fl != null) setFill(v.mf, giving ? fl : Math.min(100, fl + 6));
     var ended = false;
     function finish() {
@@ -82,7 +81,7 @@
       // meter values
       var fillV, giverV;
       if (giving) { // own meter gives into the stream, then settles
-        fillV = t < STREAM ? was + (dipTo - was) * ease(t / STREAM) : dipTo + (level - dipTo) * ease((t - STREAM - 250) / 500);
+        fillV = t < STREAM ? was : was + (level - was) * ease((t - STREAM - 150) / 600);
         if (fl != null) setFill(v.mf, Math.min(100, fl + 0) * (t < 300 ? 0.9 + 0.1 * (t / 300) : 1));
       } else {
         fillV = was + (level - was) * ease((t - FLY * 0.8) / (BURST - FLY * 0.8));
