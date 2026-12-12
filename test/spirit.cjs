@@ -21,21 +21,12 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   const openZones = async () => { await g.click('#tabs a[data-tab="play"]'); await g.waitForTimeout(400); await g.click('.segs[data-for="play"] button[data-seg="zones"]'); await g.waitForTimeout(300); };
   await openZones();
   check(await g.isVisible("#spiritCard"), "spirit meter shows on the Zones section");
-  check(/Full of Christmas spirit/.test(await g.textContent("#spiritTxt")), "a new phone starts full: " + await g.textContent("#spiritTxt"));
-  check(/piano or the garden or the coals/.test(await g.textContent("#spiritHow")) && /sticker or card/.test(await g.textContent("#spiritHow")), "says where and how to refill");
-  await shot(g, "spirit-full");
-
-  /* it runs down: pretend an hour has passed on this phone */
-  await g.evaluate(() => { window.__realNow = Date.now; const real = Date.now; const off = 61 * 60 * 1000; Date.now = () => real() + off; });
-  await g.evaluate(() => window.dispatchEvent(new Event("focus")));
-  await g.waitForTimeout(100);
-  await g.evaluate(() => { document.querySelector('.segs[data-for="play"] button[data-seg="req"]').click(); document.querySelector('.segs[data-for="play"] button[data-seg="zones"]').click(); });
-  await g.waitForTimeout(31000);
-  const low = await g.getAttribute("#spiritBar", "aria-valuenow");
-  check(+low < 25 && /Running low/.test(await g.textContent("#spiritTxt")), "after an hour the meter is low: " + low + "% " + await g.textContent("#spiritTxt"));
-  check(await g.isVisible("#toast") && /running low/i.test(await g.textContent("#toast")), "the phone is nudged once when it runs low");
-  await shot(g, "spirit-low");
-  await g.evaluate(() => { Date.now = window.__realNow; });
+  check(/Starts empty\. Fill it up as you join in\./.test(await g.textContent("#spiritTxt")) && (await g.textContent("#spiritPct")) === "0%" && (await g.textContent("#spiritState")) === "Empty", "a new phone starts empty, and says so kindly: " + await g.textContent("#spiritTxt"));
+  check(!/Go and refill/.test(await g.textContent("#spiritCard")), "no 'Empty! Go and refill' before anything was done");
+  check((await g.$$eval("#spiritBar .tk", (t) => t.length)) === 3 && (await g.$eval("#spiritBar", (e) => getComputedStyle(e).borderTopWidth)) !== "0px", "0% still looks like a meter: an outlined track with ticks at 25, 50, 75");
+  check(await g.isVisible("#spShare") && await g.isVisible("#spZones") && /zone tablet/.test(await g.textContent("#spZones")), "the meter card holds the ways to fill it: Share the cheer button and the zone line");
+  check(!(await g.isVisible("#toast")), "no toast at load");
+  await shot(g, "spirit-empty");
 
   /* refill by typed code */
   await g.fill("#zoneCode", "PIANO"); await g.click('#codeForm button[type="submit"]');
@@ -43,9 +34,27 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   check(/refilled to 100%/.test(await g.textContent("#rvSpirit")), "typed code at the piano refills: " + await g.textContent("#rvSpirit"));
   await shot(g, "spirit-refilled");
   await g.click("#rvOk");
-  check((await g.getAttribute("#spiritBar", "aria-valuenow")) === "100", "meter back to 100%");
-  check(!/the piano/.test(await g.textContent("#spiritHow")) && /different zone/.test(await g.textContent("#spiritHow")), "next refill points to a different zone");
-  /* same zone again straight away */
+  check((await g.getAttribute("#spiritBar", "aria-valuenow")) === "100" && (await g.textContent("#spiritState")) === "Full", "meter back to 100%, Full");
+  check(await g.$eval('#spZones .zchip[data-z="piano"]', (b) => b.classList.contains("last")), "the zone just used is marked, so the next refill goes elsewhere");
+  await shot(g, "spirit-full");
+
+  /* it runs down: pretend an hour has passed on this phone; the banner (not a toast) appears */
+  await g.evaluate(() => { window.__realNow = Date.now; const real = Date.now; const off = 61 * 60 * 1000; Date.now = () => real() + off; });
+  await g.waitForTimeout(31000);
+  const low = await g.getAttribute("#spiritBar", "aria-valuenow");
+  check(+low < 25 && /Running low\. Time for a top-up\./.test(await g.textContent("#spiritTxt")), "after an hour the meter is low: " + low + "% " + await g.textContent("#spiritTxt"));
+  check(await g.isVisible("#spBanner") && /running low/i.test(await g.textContent("#spBanner")) && !(await g.isVisible("#toast")), "a banner stays at the top when it runs low (not a toast)");
+  await g.click('#tabs a[data-tab="now"]'); await g.waitForTimeout(300);
+  check(await g.isVisible("#spBanner"), "the banner is on every tab");
+  await shot(g, "spirit-banner");
+  await g.click("#spBannerGo"); await g.waitForTimeout(500);
+  check(await g.isVisible("#spiritCard") && !(await g.isVisible("#spBanner")), "Top up takes them to the meter card");
+  await shot(g, "spirit-low");
+  await g.evaluate(() => { Date.now = window.__realNow; });
+  await g.fill("#zoneCode", "STAR"); await g.click('#codeForm button[type="submit"]');
+  await g.waitForSelector("#reveal:not([hidden])", { timeout: 8000 }); await g.click("#rvOk");
+  await g.fill("#zoneCode", "PIANO"); await g.click('#codeForm button[type="submit"]');
+  await g.waitForSelector("#reveal:not([hidden])", { timeout: 8000 }); await g.click("#rvOk");
   await g.fill("#zoneCode", "PIANO"); await g.click('#codeForm button[type="submit"]');
   await g.waitForSelector("#reveal:not([hidden])", { timeout: 8000 });
   check(/different zone/.test(await g.textContent("#rvSpirit")), "same zone twice in a row does not refill");
@@ -83,7 +92,7 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   await H("/api/host/acts", { zones: true }); await g.waitForTimeout(800);
   /* stickers off: refill text mentions only the typed code */
   await H("/api/host/acts", { stickers: false }); await g.waitForTimeout(800); await openZones();
-  check(!/sticker/i.test(await g.textContent("#spiritHow")), "stickers off: refill text asks only for the typed code");
+  check(/zone code/.test(await g.textContent("#spZones")) && !/card/i.test(await g.textContent("#spZones")), "stickers off: the zone line asks for the zone code only");
   await H("/api/host/acts", { stickers: true });
 
   check(!errs.length, "no page errors" + (errs.length ? ": " + errs.join(" | ") : ""));

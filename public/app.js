@@ -219,7 +219,7 @@ function loadMeSoon() { clearTimeout(meT); meT = setTimeout(loadMe, 250); }
 function loadMe() {
   getJSON("/api/me").then(function (m) {
     var had = ME && ME.unhung;
-    ME = m; if (m.srv) clockSkew = Date.now() - m.srv; renderMe(); checkVisits(); renderSpark(); renderSpirit();
+    ME = m; if (m.srv) clockSkew = Date.now() - m.srv; renderMe(); checkVisits(); renderSpark(); renderActs(); // renderActs: the Share the cheer card needs ME, then the meter
     if (m.fresh) toast("The day started afresh. You’re " + m.nick + " now.");
     if (m.unhung > 0 && !had && current !== "tree") { $("treeDot").hidden = false; toast("You earned a bauble! Hang it on the Tree tab."); }
   }, function () { ME = null; renderMe(); });
@@ -293,8 +293,8 @@ LABELS.forEach(function (L) {
 function paintLabels() { [].forEach.call($("famLabels").querySelectorAll("button"), function (b) { b.setAttribute("aria-pressed", b.dataset.label === famLabel ? "true" : "false"); }); }
 function labelName(k) { for (var i = 0; i < LABELS.length; i++) if (LABELS[i][0] === k) return LABELS[i][1]; return ""; }
 function famNumbers() { var l = (ME.sticker ? [ME.sticker] : []); (ME.cards || []).forEach(function (n) { if (l.indexOf(n) < 0) l.push(n); }); return l; }
-/* ---------- Christmas spirit: this phone's own meter, refilled at the zones ---------- */
-var ZONE_WORDS = { piano: "the piano", garden: "the garden", coals: "the coals" }, lowWarned = false;
+/* ---------- Christmas spirit: this phone's own meter. It only nudges: an empty meter blocks nothing. ---------- */
+var ZONE_WORDS = { piano: "the piano", garden: "the garden", coals: "the coals" };
 function spiritOn() { var A = acts(); return !!(A.spirit && (A.zones || A.share) && ME && ME.spirit); }
 function spiritLevel() {
   if (!spiritOn()) return 100;
@@ -302,20 +302,88 @@ function spiritLevel() {
   return Math.max(0, Math.min(100, sp.v - (Date.now() - (sp.t + clockSkew)) / ms * 100));
 }
 var clockSkew = 0;
+function spiritWord(v) { return v >= 90 ? "Full" : v >= 25 ? "Good" : v > 0 ? "Running low" : "Empty"; }
 function renderSpirit() {
   var on = spiritOn(); $("spiritCard").hidden = !on;
-  if (!on) return;
-  var v = Math.round(spiritLevel()), fid = acts().stickers;
-  $("spiritFill").style.width = v + "%"; $("spiritBar").setAttribute("aria-valuenow", String(v));
-  $("spiritBar").className = "spbar" + (v < 25 ? " low" : v < 60 ? " mid" : "");
-  $("spiritTxt").textContent = v >= 90 ? "Full of Christmas spirit! " + v + "%" : v >= 25 ? v + "%. It runs down slowly, so top it up now and then." : v > 0 ? "Running low: " + v + "%. Time for a refill!" : "Empty! Go and refill your Christmas spirit.";
-  var last = ME.spirit.z, where = ["piano", "garden", "coals"].filter(function (z) { return z !== last; }).map(function (z) { return ZONE_WORDS[z]; });
-  if (!acts().zones) { $("spiritHow").textContent = "Top it up by sharing the cheer with someone: see below."; return; }
-  $("spiritHow").textContent = (acts().share ? "Share the cheer below for a top-up, or fill it right up at " : "Refill at ") + where.join(" or ") + (last ? " (a different zone from your last one)" : "") + ": " + (fid ? "tap your sticker or card on the tablet, or type the code on the sign below." : "type the code on the sign below.");
-  if (v < 25 && !lowWarned) { lowWarned = true; toast("Your Christmas spirit is running low. Refill it at a zone on the Play tab."); }
-  if (v >= 25) lowWarned = false;
+  if (!on) { spiritBanner(false); return; }
+  var A = acts(), v = Math.round(spiritLevel()), fresh = !(ME.spirit.v > 0); // fresh: never filled yet
+  var cls = v >= 90 ? "full" : v >= 25 ? (v < 60 ? "mid" : "") : v > 0 ? "low" : "empty";
+  $("spiritFill").style.width = v + "%"; $("spiritBar").setAttribute("aria-valuenow", String(v)); $("spiritBar").setAttribute("aria-valuetext", v + "%, " + spiritWord(v));
+  $("spiritBar").className = "spbar " + cls; $("spiritCard").className = "card spiritcard " + cls;
+  $("spiritPct").textContent = v + "%"; $("spiritState").textContent = spiritWord(v);
+  $("spiritTxt").textContent = v >= 90 ? "Full of Christmas spirit!" : v >= 25 ? "It runs down slowly. Top it up now and then." : v > 0 ? "Running low. Time for a top-up." : fresh ? "Starts empty. Fill it up as you join in." : "Empty. Time for a top-up.";
+  // the ways to fill it, only the ones that are really on this screen
+  $("spShare").hidden = !A.share;
+  var last = ME.spirit.z;
+  $("spZones").hidden = !A.zones;
+  $("spZonesL").textContent = A.share ? (A.stickers ? "Or tap your card on a zone tablet:" : "Or type the zone code at a sign:") : (A.stickers ? "Tap your card on a zone tablet:" : "Type the zone code at a sign:");
+  [].forEach.call(document.querySelectorAll("#spZones .zchip"), function (b) { var l = b.dataset.z === last; b.classList.toggle("last", l); b.setAttribute("aria-label", b.textContent + (l ? ", your last zone: try another" : "")); });
+  renderAlertBtn();
+  spiritWatch(v);
 }
 setInterval(function () { if (ME) renderSpirit(); }, 30000);
+$("spShare").addEventListener("click", function () { show("play", null, "zones"); $("shareCard").hidden = false; if ($("shareBox").hidden) $("shareShow").click(); setTimeout(function () { $("shareCard").scrollIntoView({ block: "start", behavior: "smooth" }); }, 30); });
+[].forEach.call(document.querySelectorAll("#spZones .zchip"), function (b) { b.addEventListener("click", function () { $("zonesCard").scrollIntoView({ block: "start", behavior: "smooth" }); }); });
+
+/* ---------- low-spirit alert: a phone notification if allowed, otherwise a banner at the top of every tab ----------
+ * No server push: a notification can only come while this page is open or was open a short while ago. */
+var spPrev = null, spAlertAt = 0, spTouched = false, SP_GAP = 10 * 60 * 1000;
+["pointerdown", "keydown"].forEach(function (t) { document.addEventListener(t, function () { spTouched = true; }, { once: true, capture: true }); });
+function notifyOK() { return "Notification" in window && "serviceWorker" in navigator; }
+var iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+function alertWanted() { return store.get("ckc-spalert") === "1"; }
+function renderAlertBtn() {
+  var b = $("spAlert"), n = $("spAlertNote"), on = alertWanted(), perm = notifyOK() ? Notification.permission : "none";
+  b.textContent = on ? "Low-spirit alerts are on (tap to turn off)" : "Alert me when my spirit runs low";
+  b.setAttribute("aria-pressed", String(on));
+  if (!on) { n.textContent = ""; return; }
+  n.textContent = perm === "granted" ? "You’ll get a phone notification when it runs low, while this page is open or was open a little while ago. Nothing is sent once you close it."
+    : iOS && !standalone ? "On iPhone, notifications only work when this page is added to your Home Screen. Until then you’ll see a banner here when it runs low."
+    : perm === "denied" ? "Notifications are blocked for this page in your phone’s settings, so you’ll see a banner here instead."
+    : "You’ll see a banner at the top of the page when it runs low.";
+}
+$("spAlert").addEventListener("click", function () {
+  if (alertWanted()) { store.del("ckc-spalert"); renderAlertBtn(); return; }
+  store.set("ckc-spalert", "1");
+  if (notifyOK() && Notification.permission === "default" && !(iOS && !standalone)) {
+    try { Notification.requestPermission().then(renderAlertBtn, renderAlertBtn); } catch (e) { renderAlertBtn(); }
+  }
+  renderAlertBtn();
+});
+function quietNow() { var k = C.stage(following().now).kind; return k === "play" || k === "sing"; } // never over a performance or the sing-along
+function spiritWatch(v) {
+  var p = spPrev; spPrev = v;
+  if (v >= 25) { spiritBanner(false); return; }
+  if (p == null) return; // only when it runs down while we watch, never at load, never for a meter that starts empty
+  var crossed = (p >= 25 && v < 25) ? "low" : (p > 0 && v === 0) ? "empty" : "";
+  if (!crossed || quietNow() || Date.now() - spAlertAt < SP_GAP && crossed === "low") return;
+  spAlertAt = Date.now();
+  var text = crossed === "empty" ? "Your Christmas spirit is empty. Time for a top-up." : "Running low. Time for a top-up.";
+  if (alertWanted() && notifyOK() && Notification.permission === "granted") {
+    navigator.serviceWorker.ready.then(function (reg) {
+      return reg.showNotification("Christmas spirit: " + v + "%", { body: text + " Share the cheer or visit a zone.", tag: "ckc-spirit", renotify: true, requireInteraction: false, silent: false, vibrate: [120, 60, 120], icon: "/icons/icon-192.png", badge: "/icons/icon-192.png", data: { url: "/#play" } });
+    }).catch(function () { spiritBanner(text, true); });
+    if (document.visibilityState === "visible") spiritBanner(text, false);
+    return;
+  }
+  spiritBanner(text, true);
+}
+var spBanShown = false;
+function spiritBanner(text, loud) {
+  var b = $("spBanner");
+  if (!text) { b.hidden = true; spBanShown = false; return; }
+  $("spBannerT").textContent = text; b.hidden = false; spBanShown = true;
+  var r = $("ribbon"); b.style.top = (r ? r.offsetHeight : 0) + "px";
+  if (!loud || !spTouched) return; // a chime only after this person has touched the page
+  try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch (e) {}
+  try {
+    var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    var ac = spiritBanner.ac || (spiritBanner.ac = new AC()); if (ac.state === "suspended") ac.resume();
+    [784, 659].forEach(function (f, i) { var o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * 0.18; o.type = "sine"; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.55); });
+  } catch (e) {}
+}
+$("spBannerX").addEventListener("click", function () { spiritBanner(false); });
+$("spBannerGo").addEventListener("click", function () { spiritBanner(false); show("play", null, "zones"); setTimeout(function () { $("spiritCard").scrollIntoView({ block: "start", behavior: "smooth" }); }, 30); });
 function spiritLine(sp) {
   var p = $("rvSpirit");
   if (!sp || !acts().spirit) { p.hidden = true; return; }
@@ -404,7 +472,7 @@ $("nowPhoto").addEventListener("click", function () { show("more", null, "photos
 
 /* ---------- Share the cheer: show my code (the same QR as Pass it on, plus a typed code), or type a friend's ---------- */
 var shareT = 0;
-function hideShareBox() { loadShareCode.shown = false; $("shareBox").hidden = true; $("shareShow").textContent = "Show my code to scan"; clearTimeout(shareT); }
+function hideShareBox() { loadShareCode.shown = false; $("shareBox").hidden = true; $("shareShow").textContent = "Show my code"; clearTimeout(shareT); }
 function loadShareCode() {
   clearTimeout(shareT);
   if ($("shareBox").hidden || current !== "play") { hideShareBox(); return; }
@@ -442,10 +510,6 @@ function sendShare() {
   post("/api/share", { code: c }).then(function (r) { $("shareIn").value = ""; shareResult(r); }, function (e) { formMsg("shareMsg", e.status && e.message ? e.message : "Couldn’t reach the server. Try again.", true); });
 }
 $("shareGo").addEventListener("click", sendShare);
-$("cantScan").addEventListener("toggle", function () {
-  if (!$("cantScan").open || /\d/.test($("shareCode").textContent)) return;
-  post("/api/share/code", {}).then(function (r) { $("shareCode").textContent = r.code; }, function () {});
-});
 $("shareIn").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); sendShare(); } });
 $("nowShare").addEventListener("click", function () { show("play", null, "zones"); $("shareCard").scrollIntoView({ block: "start" }); if ($("shareBox").hidden) $("shareShow").click(); });
 
@@ -851,10 +915,10 @@ function renderActs() {
   $("zonesCard").hidden = !ME || !A.zones;
   $("shareCard").hidden = !ME || !A.share; $("nowShare").hidden = !A.share; $("qrShare").hidden = !A.share;
   if (!A.share) hideShareBox();
-  $("zonesH").textContent = fid ? "Sticker zones" : "Zones";
-  var zb = document.querySelector('.segs[data-for="play"] button[data-seg="zones"]'); if (zb) zb.textContent = !A.zones ? "Share the cheer" : fid ? "Sticker zones" : "Zones";
+  $("zonesH").textContent = fid ? "Your cards and stickers" : "Zone codes";
+  var zb = document.querySelector('.segs[data-for="play"] button[data-seg="zones"]'); if (zb) zb.textContent = !A.zones ? "Share the cheer" : fid ? "My cards" : "Zones";
   $("zonesFid").hidden = !fid; $("famForm").hidden = !fid; $("famList").hidden = !fid; $("zonesNoFid").hidden = fid;
-  $("zoneCodeL").textContent = fid ? "No tablet? Type the code on the sign" : "Type the code on the zone sign";
+  $("zoneCodeL").textContent = fid ? "No tablet? Type the zone code from the sign" : "Type the zone code from the sign";
   $("hgTile").hidden = !A.tune;
   renderSpirit();
   var off = Object.keys(ACT_NAMES).filter(function (k) { return !A[k]; });
@@ -1399,6 +1463,7 @@ document.addEventListener("visibilitychange", function () { if (document.hidden)
 try { if (sessionStorage.getItem("ckc-updated")) { sessionStorage.removeItem("ckc-updated"); setTimeout(function () { toast("Updated to the latest version."); }, 600); } } catch (e) {}
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
   var hadSW = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("message", function (e) { if (e.data && e.data.open === "play") { show("play", null, "zones"); setTimeout(function () { $("spiritCard").scrollIntoView({ block: "start" }); }, 30); } });
   navigator.serviceWorker.addEventListener("controllerchange", function () {
     if (!hadSW) { hadSW = true; return; } // first install, not an update
     updateReady = true;

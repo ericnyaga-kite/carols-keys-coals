@@ -24,7 +24,7 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   const ca = code(A);
   check(/^[A-Z]{2}[2-9]{2}$/.test(ca) && code(A) === ca, "a phone gets one short typed code (" + ca + "), the same while it is fresh");
   check(share(A, ca).status === 409, "you can't share with your own code");
-  const c0 = s.cheers, spB0 = Math.round(100 - 60 / 75 * 100);
+  const c0 = s.cheers, spB0 = Math.max(0, Math.round(core.SPIRIT_START - 60 / 75 * 100));
   let r = share(B, ca.toLowerCase());
   check(r.status === 200 && r.body.with === "Jolly Otter" && s.cheers === c0 + 2, "B types A's code (any case): shared, and two cheers for the room");
   check(r.body.spirit && r.body.spirit.mine.level - r.body.spirit.mine.was === core.SHARE_TAKE && s.guests[A].sp.v > spB0, "B (the scanner) gets +" + core.SHARE_TAKE + "% spirit, A (who showed) gets +" + core.SHARE_GIVE + "%");
@@ -66,8 +66,11 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   const typed = (await a.textContent("#shareCode")).trim();
   const cheers0 = (await (await tv.evaluate(() => fetch("/api/state").then((r) => r.json())))).cheers;
   await b.goto(BASE + "/#play"); await b.waitForTimeout(300);
-  check(await b.isVisible("#shareShow") && !(await b.isVisible("#shareIn")) && await b.isVisible("#cantScan summary"), "scanning is the main path: typing sits behind Can't scan?");
-  await b.click("#cantScan summary"); await b.waitForFunction(() => /\d/.test(document.getElementById("shareCode").textContent), null, { timeout: 8000 }).then(() => check(true, "Can't scan? shows my own typed code too"), () => check(false, "own code under Can't scan"));
+  check(await b.isVisible("#shareShow") && await b.isVisible("#shareIn") && /Got a friend’s code\? Type it here/.test(await b.textContent("#shareType")), "Show my code first; a separate 'Got a friend's code? Type it here' block below");
+  await b.click("#shareShow"); await b.waitForFunction(() => /\d/.test(document.getElementById("shareCode").textContent), null, { timeout: 8000 }).then(() => check(true, "my code shows in big letters right under the QR, no fold"), () => check(false, "own code under the QR"));
+  const qb = await b.$eval("#shareQr", (e) => e.getBoundingClientRect().bottom), cb = await b.$eval("#shareCode", (e) => { const r = e.getBoundingClientRect(); return { t: r.top, fs: parseFloat(getComputedStyle(e).fontSize) }; });
+  check(cb.t >= qb && cb.t - qb < 80 && cb.fs >= 40 && /Can’t scan\? Tell your friend this code/.test(await b.textContent("#shareBox")) && /changes every few minutes/.test(await b.textContent("#shareBox")), "the code sits directly under the QR at " + cb.fs + "px, with the Can't scan line");
+  await shot(b, "share-code-open");
   await b.fill("#shareIn", typed.toLowerCase()); await b.click("#shareGo");
   await b.waitForSelector(".topup", { timeout: 4000 }).then(() => check(true, "the scanner sees the spirit top-up animation"), () => check(false, "scanner animation"));
   await a.waitForSelector(".topup", { timeout: 4000 }).then(() => check(true, "the friend sees their meter give"), () => check(false, "giver animation"));

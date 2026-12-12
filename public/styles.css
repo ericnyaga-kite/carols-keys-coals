@@ -712,11 +712,33 @@ body.phopen{overflow:hidden}
 /* Christmas spirit meter */
 .spiritcard{padding:1rem;margin-bottom:1rem}
 .spiritcard h3{margin:0 0 .5rem}
-.spbar{height:18px;border-radius:99px;background:#EDE3CC;border:1px solid var(--line);overflow:hidden}
-.spbar i{display:block;height:100%;width:100%;border-radius:99px;background:var(--green);transition:width .6s}
-.spbar.mid i{background:var(--gold)}
-.spbar.low i{background:var(--red)}
-.spiritcard .fine{margin:.5rem 0 0}
+/* the spirit meter: an outlined glass tube with ticks, a big number and a state word, readable at 0% too */
+.spread{display:flex;align-items:baseline;gap:.6rem;margin:0 0 .35rem}
+.sppct{font-family:var(--sans);font-size:2.2rem;line-height:1;font-weight:800;color:var(--green);font-variant-numeric:tabular-nums;min-width:4.2ch}
+.spstate{font-family:var(--sans);font-weight:700;font-size:1.05rem;color:var(--green)}
+.spiritcard.mid .sppct,.spiritcard.mid .spstate{color:#8A6514}
+.spiritcard.low .sppct,.spiritcard.low .spstate,.spiritcard.empty .sppct,.spiritcard.empty .spstate{color:var(--red)}
+.spbar{position:relative;height:26px;border-radius:99px;background:#FFFFFF;border:2px solid var(--green);overflow:hidden;box-shadow:inset 0 2px 0 rgba(0,0,0,.06)}
+.spbar i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:99px;background:var(--green);transition:width .6s}
+.spbar i::after{content:"";position:absolute;left:6px;right:6px;top:4px;height:5px;border-radius:99px;background:rgba(255,255,255,.55)} /* the glass shine */
+.spbar.mid{border-color:#B8862A}.spbar.mid i{background:var(--gold)}
+.spbar.low,.spbar.empty{border-color:var(--red)}.spbar.low i{background:var(--red)}
+.spbar .tk{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:rgba(43,33,24,.28)}
+.spbar .t1{left:25%}.spbar .t2{left:50%}.spbar .t3{left:75%}
+.spbar.full i{background:var(--green);box-shadow:0 0 0 2px rgba(255,255,255,.6) inset}
+.sptxt{margin:.5rem 0 .7rem;font-family:var(--sans);font-size:1rem;color:var(--ink)}
+.spshare{width:100%;min-height:52px;font-size:1.1rem;margin:0}
+.spzones{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;margin:.6rem 0 0;font-family:var(--sans);font-size:.92rem;color:var(--muted)}
+.spzones .zchip{min-height:36px;padding:.15rem .75rem;margin:0;font-size:.9rem;background:transparent;color:var(--green);border:1.5px solid var(--green);border-radius:99px}
+.spzones .zchip.last{opacity:.55}
+.spalert{width:100%;margin:.8rem 0 0;min-height:44px;font-size:.95rem}
+.spiritcard .fine{margin:.4rem 0 0}
+/* the low-spirit banner: stays at the top of every tab until dismissed or refilled */
+.spbanner{position:sticky;top:0;z-index:70;display:flex;align-items:center;gap:.5rem;margin:0 0 .6rem;padding:.6rem .7rem;background:#FFF1E8;border:2px solid var(--red);border-radius:10px;font-family:var(--sans);color:var(--ink)}
+.spbanner[hidden]{display:none}
+.spbanner p{flex:1;margin:0;font-weight:600;font-size:.95rem}
+.spbanner button{margin:0;min-height:40px;padding:.2rem .7rem;font-size:.9rem;flex:none}
+.spbanner .x{background:transparent;color:var(--ink);border:0;font-size:1.2rem;padding:.2rem .5rem}
 .rvspirit{font-weight:700;color:var(--green)}
 .runshow #hsLabel{display:block}
 
@@ -781,8 +803,11 @@ body[data-stage="play"] #install{display:none!important}
 .sharecard>button#shareShow{width:100%;margin:.3rem 0 .6rem}
 .sharebox{text-align:center;margin:.2rem 0 .6rem}
 .sharebox .qr{margin:0 auto;width:min(11.5rem,58vw)}
-.sharecode{font-family:var(--sans);font-size:1rem;color:var(--ink);margin:.5rem 0 .1rem}
-.sharecode b{font-size:1.9rem;letter-spacing:.22em;color:var(--green);margin-left:.3rem}
+.sharecode{font-family:var(--sans);font-size:1rem;color:var(--ink);margin:.6rem 0 .2rem;text-align:center}
+.sharecode b{display:block;font-size:3rem;line-height:1.1;letter-spacing:.24em;color:var(--green);margin:.2rem 0 .1rem;padding-left:.24em;font-variant-numeric:tabular-nums}
+.sharecode .fine{display:block;margin:0}
+.sharetype{margin:1rem 0 0;padding:.8rem 0 0;border-top:1.5px dashed var(--line)}
+.sharetype label{font-weight:700}
 .sharewon{background:#FFF6DC;border:1.5px solid var(--gold);border-radius:8px;padding:.6rem .8rem;margin:.2rem 0 .7rem;font-family:var(--sans);font-weight:700;color:var(--green);font-size:.95rem}
 #shareIn{text-transform:uppercase;letter-spacing:.2em;font-size:1.2rem}
 .nowphoto{gap:.5rem;flex-wrap:wrap}

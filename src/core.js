@@ -53,12 +53,14 @@ export function actsOf(s) { return Object.assign(allOn(), s.acts || {}); }
  * (sticker, card or typed code) fills it again. Only the phone sees its own level: no one is ranked by it.
  * A refill needs a different zone from the last one, or the same zone after SPIRIT_SAME_MS, so people move around. */
 export const SPIRIT_MS = 75 * 60 * 1000, SPIRIT_SAME_MS = 10 * 60 * 1000;
-function spiritNow(g, now) { const sp = g.sp || { v: 100, t: g.at || now }; return Math.max(0, Math.min(100, sp.v - ((now - sp.t) / SPIRIT_MS) * 100)); }
+/* Where a new phone's meter starts: 0 = "Starts empty. Fill it up as you join in." (100 = full, running down). */
+export const SPIRIT_START = 0;
+function spiritNow(g, now) { const sp = g.sp || { v: SPIRIT_START, t: g.at || now }; return Math.max(0, Math.min(100, sp.v - ((now - sp.t) / SPIRIT_MS) * 100)); }
 /* The spirit meter runs when it can be refilled: at the zones, or by sharing the cheer. */
 export function spiritLive(s) { const a = actsOf(s); return a.spirit && (a.zones || a.share); }
 function refill(s, g, zone, now) {
   if (!g || !actsOf(s).spirit || !actsOf(s).zones) return null;
-  const sp = g.sp || { v: 100, t: g.at || now, z: "", zt: 0 };
+  const sp = g.sp || { v: SPIRIT_START, t: g.at || now, z: "", zt: 0 };
   const before = spiritNow(g, now);
   if (sp.z === zone && now - (sp.zt || 0) < SPIRIT_SAME_MS) return { refilled: false, level: Math.round(before), same: true };
   g.sp = { v: 100, t: now, z: zone, zt: now };
@@ -74,7 +76,7 @@ export const SHARE_GIVE = 15, SHARE_TAKE = 30;
 const CODE_A = "ABCDEFGHJKLMNPQRSTUVWXYZ", CODE_D = "23456789";
 function topUp(s, g, add, now) {
   if (!g || !actsOf(s).spirit) return null;
-  const before = spiritNow(g, now), sp = g.sp || { v: 100, t: g.at || now, z: "", zt: 0 };
+  const before = spiritNow(g, now), sp = g.sp || { v: SPIRIT_START, t: g.at || now, z: "", zt: 0 };
   const v = Math.min(100, before + add);
   g.sp = { v, t: now, z: sp.z || "", zt: sp.zt || 0 }; // keeps the zone rule as it was: a share is not a zone visit
   return { was: Math.round(before), level: Math.round(v) };
@@ -176,7 +178,7 @@ export function me(s, gid) {
   if (s.visits["g:" + gid]) visits.me = s.visits["g:" + gid];
   return { nick: g.nick, team: g.team, baubles: g.baubles, unhung: g.baubles - g.hung, invites: g.invites, by: g.by,
     sticker: g.sticker || null, cards: g.cards || [], labels: g.labels || {}, visits,
-    spirit: g.sp ? { v: g.sp.v, t: g.sp.t, z: g.sp.z || "" } : { v: 100, t: g.at || Date.now(), z: "" }, spiritMs: SPIRIT_MS, srv: Date.now() };
+    spirit: g.sp ? { v: g.sp.v, t: g.sp.t, z: g.sp.z || "" } : { v: SPIRIT_START, t: g.at || Date.now(), z: "" }, spiritMs: SPIRIT_MS, srv: Date.now() };
 }
 
 export function makeLimiter() {

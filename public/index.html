@@ -37,6 +37,11 @@
     <p><span class="label">From the hosts</span><span id="noticeText"></span></p>
     <button type="button" class="link" id="noticeX" aria-label="Dismiss the announcement">&#x2715;</button>
   </div>
+  <div class="spbanner" id="spBanner" hidden role="alert">
+    <p id="spBannerT">Your Christmas spirit is running low.</p>
+    <button type="button" id="spBannerGo">Top up</button>
+    <button type="button" class="x" id="spBannerX" aria-label="Dismiss">&#x2715;</button>
+  </div>
 
   <!-- ============ NOW ============ -->
   <section class="view" id="view-now" data-view="now">
@@ -154,7 +159,7 @@
   <!-- ============ PLAY ============ -->
   <section class="view" id="view-play" data-view="play" hidden>
     <h2 class="vh">Play</h2>
-    <nav class="segs" data-for="play" aria-label="Sections"><button type="button" data-seg="zones" aria-pressed="true">Sticker zones</button><button type="button" data-seg="req" aria-pressed="false">Request a carol</button><button type="button" data-seg="team" aria-pressed="false">My team</button></nav>
+    <nav class="segs" data-for="play" aria-label="Sections"><button type="button" data-seg="zones" aria-pressed="true">My cards</button><button type="button" data-seg="req" aria-pressed="false">Request a carol</button><button type="button" data-seg="team" aria-pressed="false">My team</button></nav>
     <details class="explain" data-in="team"><summary>How games work</summary><p class="intro">Games pop up on your Now screen when the host starts them. Right answers earn you a bauble and help your team.</p></details>
     <div class="card teamboard" data-in="team">
       <h3>Your team</h3>
@@ -167,36 +172,39 @@
     </div>
     <div class="card spiritcard" id="spiritCard" data-in="zones" hidden>
       <h3>Your Christmas spirit</h3>
-      <div class="spbar" role="meter" aria-labelledby="spiritTxt" aria-valuemin="0" aria-valuemax="100" id="spiritBar"><i id="spiritFill"></i></div>
-      <p class="fine" id="spiritTxt"></p>
-      <p class="fine" id="spiritHow"></p>
+      <div class="spread"><b class="sppct" id="spiritPct">0%</b><span class="spstate" id="spiritState">Empty</span></div>
+      <div class="spbar" role="meter" aria-labelledby="spiritTxt" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="spiritBar"><i id="spiritFill"></i><span class="tk t1"></span><span class="tk t2"></span><span class="tk t3"></span></div>
+      <p class="sptxt" id="spiritTxt"></p>
+      <button type="button" class="spshare" id="spShare">Share the cheer</button>
+      <p class="spzones" id="spZones"><span id="spZonesL">Or tap your card on a zone tablet:</span> <button type="button" class="zchip" data-z="piano">Piano</button><button type="button" class="zchip" data-z="garden">Garden</button><button type="button" class="zchip" data-z="coals">Coals</button></p>
+      <button type="button" class="alt spalert" id="spAlert">Alert me when my spirit runs low</button>
+      <p class="fine" id="spAlertNote" role="status" aria-live="polite"></p>
     </div>
     <div class="card sharecard" id="shareCard" data-in="zones" hidden>
       <h3>Share the cheer</h3>
       <p class="fine">Show your code and let a friend scan it with their phone camera, or scan theirs. You both get a top-up of Christmas spirit and two cheers light the TV tree.</p>
       <div class="sharewon" id="shareWon" hidden role="status" aria-live="polite"></div>
-      <button type="button" id="shareShow">Show my code to scan</button>
+      <button type="button" id="shareShow">Show my code</button>
       <div class="sharebox" id="shareBox" hidden>
         <div class="qr" id="shareQr" aria-label="Your share code"></div>
-        <p class="fine">The code changes every few minutes, so a screenshot won’t work for long.</p>
+        <p class="sharecode">Can’t scan? Tell your friend this code:<b id="shareCode">····</b><span class="fine">It changes every few minutes.</span></p>
       </div>
-      <details class="cantscan" id="cantScan">
-        <summary>Can’t scan?</summary>
-        <p class="sharecode">Your code: <b id="shareCode">····</b></p>
-        <label for="shareIn">Type a friend’s code</label>
+      <div class="sharetype" id="shareType">
+        <label for="shareIn">Got a friend’s code? Type it here</label>
         <div class="keyrow">
           <input id="shareIn" maxlength="5" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="AB23">
           <button type="button" id="shareGo">Share</button>
         </div>
-      </details>
+      </div>
       <p class="formmsg" id="shareMsg" role="status" aria-live="polite"></p>
     </div>
     <div class="card zonescard" id="zonesCard" data-in="zones">
-      <h3 id="zonesH">Sticker zones</h3>
-      <p class="fine" id="zonesFid">Everyone can have a card or sticker: you, your partner, the children, nieces and nephews, guests. Add each number here, then tap the card on the tablet at the piano, in the garden or by the coals. The surprise pops up on this phone.</p>
-      <p class="fine" id="zonesNoFid" hidden>Find the zone signs at the piano, in the garden and by the coals. Type the code on the sign here and your surprise pops up on this phone.</p>
+      <h3 id="zonesH">Your cards and stickers</h3>
+      <div id="zonesFid"><p class="fine">Add your card number. Then tap your card on a zone tablet to fill your spirit. No card or sticker yet? Ask a host for one.</p>
+      <details class="who"><summary>Who can have one?</summary><p class="fine">Everyone: you, your partner, the children, nieces and nephews, guests. Add each card number here; the surprise pops up on this phone.</p></details></div>
+      <p class="fine" id="zonesNoFid" hidden>Find the zone signs at the piano, in the garden and by the coals. Type the zone code from the sign here and your surprise pops up on this phone.</p>
       <form id="famForm" class="zrow" autocomplete="off">
-        <label for="famN">Add a card or sticker number</label>
+        <label for="famN">Add a card number</label>
         <input id="famN" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" enterkeyhint="done" placeholder="e.g. 7 or 142" aria-describedby="famHint">
         <button type="submit" class="small">Add number</button>
         <div class="famlabels" id="famLabels" role="group" aria-label="Whose is it? Optional">
@@ -205,9 +213,9 @@
       </form>
       <ul class="famlist" id="famList" aria-label="Cards and stickers on this phone"></ul>
       <form id="codeForm" class="zrow" autocomplete="off">
-        <label for="zoneCode" id="zoneCodeL">No tablet? Type the code on the sign</label>
-        <input id="zoneCode" enterkeyhint="go" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="12" placeholder="Code">
-        <button type="submit" class="small">Enter code</button>
+        <label for="zoneCode" id="zoneCodeL">No tablet? Type the zone code from the sign</label>
+        <input id="zoneCode" enterkeyhint="go" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="12" placeholder="Zone code">
+        <button type="submit" class="small">Enter zone code</button>
       </form>
       <p class="formmsg" id="zoneMsg" role="status" aria-live="polite"></p>
     </div>
