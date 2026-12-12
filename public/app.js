@@ -162,8 +162,46 @@ function applyGame(d) {
   ["teams", "moment", "quest", "tree", "spark", "chain", "leaders", "guests", "star", "family", "notice", "acts", "sound"].forEach(function (k) { if (d[k] !== undefined) S[k] = d[k]; });
   renderSoundCtl();
   renderNotice();
-  if (S.star && S.star.at !== before && ME && S.star.nick === ME.nick) toast("The star draw picked you! Go and put the star on the tree.");
+  if (S.star && S.star.at !== before && ME && S.star.nick === ME.nick) loadMe(); // the winner's phone learns it has won from /api/me
+  renderHostStar();
 }
+/* ---------- the star: the winner earned it and picks a child to hang it (no child names anywhere) ---------- */
+var swShownAt = 0;
+function renderStarWin() {
+  var st = ME && ME.star, box = $("starWin");
+  if (!st || !st.won) { box.hidden = true; return; }
+  if (st.at === swShownAt && box.hidden) return; // dismissed after choosing
+  if (!st.chose) {
+    swShownAt = st.at; box.hidden = false;
+    $("swTitle").textContent = "You earned the star!"; $("swBody").textContent = "Choose a child to hang it on the tree.";
+    var k = $("swKids"); k.textContent = ""; k.hidden = false; $("swOther").hidden = false; $("swOk").hidden = true; $("swLater").hidden = false;
+    (st.kids || []).forEach(function (n) { var b = el("button", null, "My child: card " + n); b.type = "button"; b.addEventListener("click", function () { starPick(n); }); k.appendChild(b); });
+    $("swNote").textContent = st.tickets + (st.tickets === 1 ? " ticket" : " tickets") + " in a draw of " + st.pool + ". Nobody else sees who you choose: the TV only says that a child was chosen.";
+    var ic = $("swIcon"); ic.textContent = ""; ic.appendChild(ico("star", 56));
+  } else if (st.at === swShownAt && !box.hidden) showStarFind();
+}
+function showStarFind() { $("swTitle").textContent = "Find your child and bring them to the tree"; $("swBody").textContent = "The star is waiting. The TV says you chose a child to hang it."; $("swKids").hidden = true; $("swOther").hidden = true; $("swNote").textContent = ""; $("swOk").hidden = false; $("swLater").hidden = true; }
+function starPick(card) {
+  $("swNote").textContent = "Telling the TV…";
+  post("/api/star/pick", { card: card }).then(function (r) { if (r.me) ME = r.me; showStarFind(); }, function (e) { $("swNote").textContent = e.status && e.message ? e.message : "Couldn’t reach the server. Try again."; });
+}
+$("swOther").addEventListener("click", function () { starPick("other"); });
+$("swOk").addEventListener("click", function () { $("starWin").hidden = true; });
+$("swLater").addEventListener("click", function () { $("starWin").hidden = true; toast("No rush: the card comes back in a minute. If no child is chosen in 3 minutes the hosts may draw again."); setTimeout(function () { swShownAt = 0; renderStarWin(); }, 60000); });
+var hostStarSeen = { at: 0, t: 0 };
+function renderHostStar() {
+  if (!isHost()) return;
+  var st = S.star;
+  $("starAgainRow").hidden = !st;
+  if (!st) return;
+  if (st.at !== hostStarSeen.at) hostStarSeen = { at: st.at, t: Date.now() };
+  var waited = Math.max(Date.now() - hostStarSeen.t, Date.now() - (st.at + (clockSkew || 0))), late = !st.chose && waited > 3 * 60 * 1000;
+  $("starNote").textContent = st.chose ? st.nick + " earned the star (" + st.tickets + " tickets in " + st.pool + ") and chose a child to hang it." : late ? st.nick + " hasn’t chosen a child after 3 minutes. Draw again, or wait." : "Drawn: " + st.nick + ", " + st.tickets + " tickets in a draw of " + st.pool + ". Waiting for them to choose a child.";
+  $("starAgain").hidden = st.chose || !late;
+}
+setInterval(function () { if (S.star && !S.star.chose) renderHostStar(); }, 15000);
+$("starAgain").addEventListener("click", function () { hostAct("/api/host/star", { redraw: true }); });
+$("starClear").addEventListener("click", function () { hostAct("/api/host/star", { clear: true }); });
 /* Notes are sealed until the host opens them: the stream carries counts only; the host fetches the words with the key. */
 var hostNotesT = null;
 function applyNotes(d) {
@@ -227,7 +265,7 @@ function loadMeSoon() { clearTimeout(meT); meT = setTimeout(loadMe, 250); }
 function loadMe() {
   getJSON("/api/me").then(function (m) {
     var had = ME && ME.unhung;
-    ME = m; if (m.srv) clockSkew = Date.now() - m.srv; renderMe(); checkVisits(); renderSpark(); renderActs(); // renderActs: the Share the cheer card needs ME, then the meter
+    ME = m; if (m.srv) clockSkew = Date.now() - m.srv; renderMe(); checkVisits(); renderSpark(); renderActs(); renderStarWin(); // renderActs: the Share the cheer card needs ME, then the meter
     if (m.fresh) toast("The day started afresh. You’re " + m.nick + " now.");
     if (m.unhung > 0 && !had && current !== "tree") { $("treeDot").hidden = false; toast("You earned a bauble! Hang it on the Tree tab."); }
   }, function () { ME = null; renderMe(); });
@@ -316,9 +354,9 @@ function renderSpirit() {
   if (!on) { spiritBanner(false); if (ME) { $("shareLow").hidden = true; $("shareShow").hidden = false; } renderJump(); return; }
   var A = acts(), v = Math.round(spiritLevel()), fresh = !(ME.spirit.v > 0); // fresh: never filled yet
   var cls = v >= 90 ? "full" : v >= 25 ? (v < 60 ? "mid" : "") : v > 0 ? "low" : "empty";
-  $("spiritFill").style.width = v + "%"; $("spiritBar").setAttribute("aria-valuenow", String(v)); $("spiritBar").setAttribute("aria-valuetext", v + "%, " + spiritWord(v));
-  $("spiritBar").className = "spbar " + cls; $("spiritCard").className = "card spiritcard " + cls;
-  $("spiritPct").textContent = v + "%"; $("spiritState").textContent = spiritWord(v);
+  $("spiritBar").setAttribute("aria-valuenow", String(v)); $("spiritBar").setAttribute("aria-valuetext", v + "%, " + spiritWord(v));
+  $("spiritCard").className = "card spiritcard " + cls;
+  globeShow(v);
   $("spiritTxt").textContent = v >= 90 ? "Full of Christmas spirit!" : v >= 25 ? "It runs down slowly. Top it up now and then." : v > 0 ? "Running low. Time for a top-up." : "Empty! Go and refill. (It only nudges: nothing is blocked, but you need 15% to give the cheer.)";
   // the ways to fill it, only the ones that are really on this screen
   $("spShare").hidden = !A.share;
@@ -331,6 +369,35 @@ function renderSpirit() {
   renderJump();
   spiritWatch(v);
 }
+/* The snow globe: every rise in this phone's spirit (a zone, a share either way round, a jump, a tablet read)
+ * plays the "Fill it up" top-up; the slow run-down just updates it. */
+var GLOBE = null, globeV = null, globeBusy = 0;
+function globeShow(v) {
+  if (!window.CKCGlobe) { $("spiritPct").textContent = v + "%"; $("spiritState").textContent = spiritWord(v); return; }
+  if (!GLOBE) GLOBE = CKCGlobe.mount($("spiritBar"), { pct: $("spiritPct"), word: $("spiritState"), value: v, style: CKCGlobe.look() });
+  if (globeV === v) return;
+  if (globeV != null && v > globeV + 1 && !$("reveal").hidden) { clearTimeout(globeShow.w); globeShow.w = setTimeout(function () { globeShow(Math.round(spiritLevel())); }, 400); return; } // a zone reveal is up: pop once it closes
+  if (globeV != null && v > globeV + 1) { GLOBE.topUp(globeV, v, { card: $("spiritCard") }); globeBusy = Date.now() + 2600; }
+  else if (Date.now() > globeBusy) GLOBE.set(v);
+  else { clearTimeout(globeShow.t); globeShow.t = setTimeout(function () { if (GLOBE && globeV != null) GLOBE.set(globeV); }, globeBusy - Date.now() + 50); } // after the top-up finishes
+  globeV = v; renderSoundCue();
+}
+function renderSoundCue() { $("spSound").hidden = !(window.CKCGlobe && CKCGlobe.locked()); }
+$("spSound").addEventListener("click", function () { if (window.CKCGlobe) CKCGlobe.unlock(); setTimeout(renderSoundCue, 200); });
+document.addEventListener("pointerdown", function once() { if (window.CKCGlobe) { CKCGlobe.unlock(); setTimeout(renderSoundCue, 200); } document.removeEventListener("pointerdown", once); }, true);
+if (window.CKCGlobe) {
+  $("swSnd").checked = CKCGlobe.sound; $("swVib").checked = CKCGlobe.vibrate;
+  $("swSnd").addEventListener("change", function () { CKCGlobe.setSound($("swSnd").checked); renderSoundCue(); });
+  $("swVib").addEventListener("change", function () { CKCGlobe.setVibrate($("swVib").checked); });
+  var lookLabel = function () { $("swLook").textContent = CKCGlobe.look() === "globe" ? "Change look: tree lights" : "Change look: snow globe"; };
+  lookLabel();
+  $("swLook").addEventListener("click", function () { // flip between the snow globe and the tree lights, kept on this phone
+    CKCGlobe.look(CKCGlobe.look() === "globe" ? "lights" : "globe"); lookLabel();
+    if (GLOBE) { GLOBE.destroy(); GLOBE = null; var v = globeV; globeV = null; if (v != null) globeShow(v); }
+    toast(CKCGlobe.look() === "globe" ? "Your spirit meter is a snow globe now." : "Your spirit meter is the tree lights now.");
+  });
+  $("swVibNote").textContent = navigator.vibrate ? "Sound plays after your first tap on the page." : "This phone can’t vibrate (iPhones can’t). Sound plays after your first tap on the page.";
+} else $("sndSw").hidden = true;
 /* A phone below ME.giveMin can't show its code (it can still type a friend's). */
 function renderGive(v) {
   var low = spiritOn() && v < ((ME && ME.giveMin) || 15);
@@ -1210,7 +1277,7 @@ hostStarLabel();
 $("hostStar").addEventListener("click", function () {
   if (!starArmed) { starArmed = true; $("hostStar").textContent = "Tap again to draw"; setTimeout(function () { starArmed = false; hostStarLabel(); }, 4000); return; }
   starArmed = false; hostStarLabel();
-  hostAct("/api/host/star", {}).then(function (j) { if (j && j.star) $("starNote").textContent = "Drawn: " + j.star.nick + ". Watch the TV."; });
+  hostAct("/api/host/star", {}).then(function (j) { if (j && j.star) { S.star = j.star; renderHostStar(); } });
 });
 $("hgReveal").addEventListener("click", function () { hostAct("/api/host/moment/close", {}); });
 $("hgClear").addEventListener("click", function () { hostAct("/api/host/moment/clear", {}); });

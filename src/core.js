@@ -136,6 +136,32 @@ function share(s, gid, otherGid, now) {
   return { status: 200, with: them.nick, spirit, left: SHARE_CAP - A.n };
 }
 
+/* The star on the tree: somebody EARNS the right to hang it, then picks a child to do it.
+ * Tickets: 1 per phone, 1 per bauble, +1 for each different person they shared the cheer with (up to STAR_MINGLE_CAP),
+ * +1 for visiting all three zones. Phones are the grown-ups' (children have cards, not phones), so every phone is in.
+ * The winner's phone offers the cards they marked Child, or "Another child at the party". Nothing about the child is
+ * stored or shown: only that a child was chosen. No answer in STAR_WAIT_MS: the host can draw again. */
+export const STAR_MINGLE_CAP = 5, STAR_WAIT_MS = 3 * 60 * 1000, STAR_ZONES = ["piano", "garden", "coals"];
+export function starTickets(s, gid) {
+  const g = s.guests[gid]; if (!g) return null;
+  const partners = g.sh && g.sh.pairs ? Object.keys(g.sh.pairs).length : 0, seen = {};
+  (g.sticker ? [g.sticker] : []).concat(g.cards || []).concat(["g:" + gid]).forEach((k) => (s.visits[k] || []).forEach((v) => { seen[v.zone] = 1; }));
+  const mingle = Math.min(STAR_MINGLE_CAP, partners), zones = STAR_ZONES.every((z) => seen[z]) ? 1 : 0;
+  return { baubles: g.baubles, mingle, zones, total: 1 + g.baubles + mingle + zones };
+}
+function starDraw(s) {
+  const skip = s.starSkip || [], ids = Object.keys(s.guests).filter((id) => !skip.includes(id));
+  if (!ids.length) return { status: 409, msg: Object.keys(s.guests).length ? "Everyone has had a turn. Clear the draw and start again." : "Nobody has joined yet" };
+  const t = ids.map((id) => starTickets(s, id).total), total = t.reduce((a, b) => a + b, 0);
+  const r = new Uint32Array(1); crypto.getRandomValues(r);
+  let k = r[0] % total, wi = 0;
+  for (let i = 0; i < ids.length; i++) { k -= t[i]; if (k < 0) { wi = i; break; } }
+  const win = s.guests[ids[wi]];
+  s.starGid = ids[wi]; // private: never in the shared state
+  s.star = { nick: win.nick, team: win.team, at: Date.now(), tickets: t[wi], pool: total, chose: false, choseAt: 0 };
+  return { status: 200 };
+}
+
 export function emptyState(day) {
   return {
     day, now: -1, rev: 0,
@@ -202,7 +228,8 @@ export function me(s, gid) {
   return { nick: g.nick, team: g.team, baubles: g.baubles, unhung: g.baubles - g.hung, invites: g.invites, by: g.by,
     sticker: g.sticker || null, cards: g.cards || [], labels: g.labels || {}, visits,
     spirit: g.sp ? { v: g.sp.v, t: g.sp.t, z: g.sp.z || "" } : { v: SPIRIT_START, t: g.at || Date.now(), z: "" }, spiritMs: SPIRIT_MS, srv: Date.now(),
-    jump: jumpState(s, g, Date.now()), giveMin: SHARE_MIN };
+    jump: jumpState(s, g, Date.now()), giveMin: SHARE_MIN,
+    star: s.star && s.starGid === gid ? { won: true, chose: !!s.star.chose, at: s.star.at, tickets: s.star.tickets, pool: s.star.pool, kids: (g.cards || []).filter((n) => (g.labels || {})[n] === "child") } : null };
 }
 
 export function makeLimiter() {
@@ -444,6 +471,15 @@ export function handle(s, method, path, body, ctx) {
     if (!guest) return err(401, "join first");
     return ok({ last: guest.shr || null, me: me(s, ctx.gid) });
   }
+  if (path === "/api/star/pick") { // the winner picks a child: {card: n} (one of their own cards marked Child) or {card: "other"}
+    if (!guest) return err(401, "join first");
+    if (!s.star || s.starGid !== ctx.gid) return err(409, "The star draw has moved on.");
+    if (s.star.chose) return ok({ ok: true, me: me(s, ctx.gid) });
+    const n = body.card === "other" ? "other" : body.card | 0;
+    if (n !== "other" && !((guest.cards || []).includes(n) && (guest.labels || {})[n] === "child")) return err(400, "Pick one of your children’s cards, or Another child at the party.");
+    s.star.chose = true; s.star.choseAt = Date.now(); // which child is not kept
+    return game({ ok: true, me: me(s, ctx.gid) });
+  }
   if (path === "/api/hang") {
     if (!guest) return err(401, "join first");
     if (guest.baubles - guest.hung <= 0) return err(409, "No bauble to hang yet");
@@ -592,15 +628,12 @@ export function handle(s, method, path, body, ctx) {
       s.notice = { id: newId(), text: t, at: Date.now() };
       return game({ ok: true, notice: s.notice });
     }
-    if (path === "/api/host/star") { // the star lucky draw: one ticket each, plus one per bauble earned
-      if (body.clear) { s.star = null; return game(); }
-      const pool = Object.values(s.guests);
-      if (!pool.length) return err(409, "Nobody has joined yet");
-      const total = pool.reduce((n, g) => n + 1 + g.baubles, 0);
-      const r = new Uint32Array(1); crypto.getRandomValues(r);
-      let k = r[0] % total, win = pool[0];
-      for (const g of pool) { k -= 1 + g.baubles; if (k < 0) { win = g; break; } }
-      s.star = { nick: win.nick, team: win.team, at: Date.now(), tickets: 1 + win.baubles, pool: total };
+    if (path === "/api/host/star") { // {} a fresh draw, {redraw:true} draw again without the last winner, {clear:true}
+      if (body.clear) { s.star = null; s.starGid = null; s.starSkip = []; return game(); }
+      if (!body.redraw) s.starSkip = [];
+      else if (s.starGid && s.star && !s.star.chose) (s.starSkip = s.starSkip || []).push(s.starGid);
+      const r = starDraw(s);
+      if (r.status !== 200) return err(r.status, r.msg);
       return game({ ok: true, star: s.star });
     }
     if (path === "/api/host/sung") {

@@ -271,6 +271,7 @@ const T = (hhmm, day) => new Date("2026-12-" + (day || "12") + "T" + hhmm + ":00
   await soft(tv.waitForSelector("#draw:not([hidden])", { timeout: 8000 }), "the star lucky draw runs on the TV");
   await tv.waitForTimeout(1500); await shot(tv, "18-tv-draw");
   await tv.waitForSelector("#draw", { state: "hidden", timeout: 25000 }).catch(() => {});
+  for (const p of [A, B, C]) await p.evaluate(() => { const w = document.getElementById("starWin"); if (w && !w.hidden) document.getElementById("swLater").click(); }).catch(() => {}); // the winner's "choose a child" card
   await host.click("#hnOpen");
   await tab(C, "more"); await C.click(".view[data-view=more] .segs button[data-seg=keep]"); await C.click("#keepChips button:nth-child(1)");
   await soft(C.waitForFunction(() => /wonderful/.test(document.getElementById("keepList").textContent), null, { timeout: 8000 }), "after the host opens the notes, player 1's keepsake shows the note");

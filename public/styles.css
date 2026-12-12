@@ -896,6 +896,16 @@ body[data-view="now"][data-nowseg="prog"] .masthead h1,body[data-view="now"][dat
   #phLooks .phgrp:not(.on){display:none}
   #phLooks .phgrp>.label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 }
+/* v39 part 2: the snow globe meter (globe.css draws it) */
+.spglobe{margin:.2rem auto .1rem}
+.spsound{display:block;margin:.3rem auto 0;min-height:36px;padding:.2rem .9rem;font-size:.9rem;width:auto}
+.sndsw{display:flex;flex-wrap:wrap;gap:.4rem 1rem;align-items:center;margin:.2rem 0 .8rem;font-weight:700;color:var(--green)}
+.sndsw label{display:inline-flex;gap:.35rem;align-items:center;font-weight:700}
+.sndsw small{flex-basis:100%;font-weight:400;color:var(--muted)}
+/* v40: the star winner picks a child */
+.swkids{display:flex;flex-direction:column;gap:.5rem;margin:.6rem 0 0}
+.swkids button,.starwin #swOther{width:100%;margin:0}
+.starwin #swOther{margin-top:.5rem}
 /* v40: jump to refill, and a phone too low to give */
 .jumpgo{width:100%;min-height:56px;font-size:1.15rem;margin:.2rem 0 0}
 .jumpgo:disabled{background:#fff;color:var(--ink);border:2px dashed var(--line);font-size:1rem;font-weight:700;opacity:1}

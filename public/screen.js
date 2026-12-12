@@ -193,7 +193,7 @@
     var names = (S.leaders || []).map(function (g) { return g.nick; }).concat((S.chain || []).map(function (c) { return c.to; }));
     if (names.length < 4) names = names.concat(["Jingle Otter", "Cosy Cracker", "Merry Robin", "Snowy Sprout"]);
     var t0 = performance.now(), dur = 4200, last = -1;
-    $("drawFoot").textContent = "One ticket each, plus one for every bauble earned today.";
+    $("drawFoot").textContent = "Tickets: one each, one per bauble, one per new friend you shared the cheer with, one for all three zones.";
     (function spin(now) {
       var p = (now - t0) / dur;
       if (p < 1) {
@@ -202,7 +202,7 @@
         return requestAnimationFrame(spin);
       }
       h.textContent = ""; h.appendChild(ico("star", 90)); h.appendChild(document.createTextNode(star.nick)); h.classList.add("win");
-      $("drawFoot").textContent = "Come and put the star on the tree! (" + star.tickets + (star.tickets === 1 ? " ticket" : " tickets") + " in a draw of " + star.pool + ")";
+      $("drawFoot").textContent = star.nick + " earned the star and is choosing a child to hang it. (" + star.tickets + (star.tickets === 1 ? " ticket" : " tickets") + " in a draw of " + star.pool + ")";
       if (tree.opts.sound) CKCTree.chime();
       clearTimeout(drawT);
       drawT = setTimeout(function () {
@@ -213,8 +213,17 @@
       }, 7000);
     })(t0);
   }
+  var choseShown = 0;
+  function tvStarChose() { // "[nickname] earned the star and chose a child to hang it", on the draw card for 8 s
+    if (drawing) { setTimeout(tvStarChose, 1500); return; }
+    var h = $("drawName"); h.textContent = ""; h.appendChild(ico("star", 90)); h.appendChild(document.createTextNode(S.star.nick)); h.classList.add("win");
+    $("drawFoot").textContent = S.star.nick + " earned the star and chose a child to hang it. Here they come!";
+    drawing = true; slidesGate(); $("moment").hidden = true; $("draw").hidden = false;
+    clearTimeout(drawT); drawT = setTimeout(function () { $("draw").hidden = true; drawing = false; setSlide("tree", true); renderMoment(); setTimeout(slidesGate, 9500); }, 8000);
+  }
   function checkStar() {
     var at = S.star ? S.star.at : 0;
+    if (S.star && S.star.chose && S.star.choseAt !== choseShown && starAt !== null) { choseShown = S.star.choseAt; tvStarChose(); }
     if (starAt === null) { starAt = at; return; } // first load: no replay
     if (at && at !== starAt) runDraw(S.star);
     starAt = at;

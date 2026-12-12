@@ -143,6 +143,10 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   await shot(tv, "tv-star");
   await a.waitForTimeout(400);
   check((await a.$$("#pTree .starlit")).length === 1, "the star lights on phones too");
+  await a.waitForTimeout(800);
+  const won = [];
+  for (const p of [a, b, c]) { if (await p.isVisible("#starWin")) { won.push(p); await p.click("#swLater"); } }
+  check(won.length === 1, "only the winner's phone shows 'You earned the star! Choose a child to hang it.'");
 
 
   /* keepsake picture of the tree, with an optional family name kept on the phone */

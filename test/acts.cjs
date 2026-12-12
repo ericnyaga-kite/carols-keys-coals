@@ -32,7 +32,7 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   await h.click('#tabs a[data-tab="host"]'); await h.click("#actTile > summary");
   check(/all on/.test(await h.textContent("#actSum")), "host tile says all activities are on by default");
   const n = await h.$$eval("#acts input[data-act]", (l) => l.map((i) => i.dataset.act + ":" + i.checked + ":" + i.getAttribute("role")));
-  check(n.length === 8 && n.every((x) => /:true:switch$/.test(x)), "eight switches, all on: " + n.join(" "));
+  check(n.length === 9 && n.every((x) => /:true:switch$/.test(x)), "nine switches, all on: " + n.join(" "));
   check(/Use stickers and cards/.test(await h.textContent("#acts")), "master switch is called Use stickers and cards");
   await shot(h, "acts-host-all-on");
 

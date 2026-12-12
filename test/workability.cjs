@@ -198,6 +198,7 @@ const IPHONE = devices["iPhone 13"]; // 390px
   await fold(host, "star lucky draw"); await host.click("#hostStar"); await host.click("#hostStar");
   await soft(tv.waitForSelector("#draw:not([hidden])", { timeout: 8000 }), "the draw runs on the TV");
   await tv.waitForSelector("#draw", { state: "hidden", timeout: 25000 }).catch(() => {});
+  for (const p of [A, B, C]) await p.evaluate(() => { const w = document.getElementById("starWin"); if (w && !w.hidden) document.getElementById("swLater").click(); }).catch(() => {}); // the winner's "choose a child" card
 
   act("Tree picture");
   await tab(A, "tree");

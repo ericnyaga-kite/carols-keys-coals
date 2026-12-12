@@ -17,6 +17,7 @@
 <link rel="icon" href="/icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/globe.css">
 <link rel="stylesheet" href="/spark.css">
 </head>
 <body>
@@ -172,8 +173,8 @@
     </div>
     <div class="card spiritcard" id="spiritCard" data-in="zones" hidden>
       <h3>Your Christmas spirit</h3>
-      <div class="spread"><b class="sppct" id="spiritPct">0%</b><span class="spstate" id="spiritState">Empty</span></div>
-      <div class="spbar" role="meter" aria-labelledby="spiritTxt" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="spiritBar"><i id="spiritFill"></i><span class="tk t1"></span><span class="tk t2"></span><span class="tk t3"></span></div>
+      <div class="spglobe" role="meter" aria-labelledby="spiritTxt" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="spiritBar"><div class="gl-plate"><b class="sppct" id="spiritPct">0%</b><span class="spstate" id="spiritState">Empty</span></div></div>
+      <button type="button" class="alt spsound" id="spSound" hidden>Tap for sound</button>
       <p class="sptxt" id="spiritTxt"></p>
       <button type="button" class="spshare" id="spShare">Share the cheer</button>
       <p class="spzones" id="spZones"><span id="spZonesL">Or tap your card on a zone tablet:</span> <button type="button" class="zchip" data-z="piano">Piano</button><button type="button" class="zchip" data-z="garden">Garden</button><button type="button" class="zchip" data-z="coals">Coals</button></p>
@@ -255,6 +256,7 @@
   <section class="view" id="view-more" data-view="more" hidden>
     <h2 class="vh" id="notes">Notes to the players</h2>
     <p class="hostentry"><a href="#host" id="hostEntry">Hosts: sign in</a></p>
+    <p class="sndsw" id="sndSw" data-in="notes"><span>Spirit meter:</span> <label><input type="checkbox" role="switch" id="swSnd" checked> Sound</label> <label><input type="checkbox" role="switch" id="swVib" checked> Vibrate</label> <button type="button" class="link" id="swLook">Change look</button> <small id="swVibNote"></small></p>
     <nav class="segs" data-for="more" aria-label="Sections"><button type="button" data-seg="notes" aria-pressed="true">Write a note</button><button type="button" data-seg="keep" aria-pressed="false">Read notes</button><button type="button" data-seg="photos" aria-pressed="false">Photos</button><button type="button" data-seg="thanks" aria-pressed="false">Thanks</button></nav>
     <details class="explain" data-in="notes"><summary>About notes</summary><p class="intro">Leave a few kind words for a player. Notes are signed with your nickname, so add your name in the note if you’d like them to know it’s you. Notes stay sealed until the hosts open them at the end, then players save theirs as a keepsake picture.</p></details>
     <form id="noteForm" data-in="notes" class="card form" autocomplete="off">
@@ -453,7 +455,8 @@
         <div class="row">
           <button id="hostStar" type="button">Run the star lucky draw</button>
         </div>
-        <p class="fine" id="starNote">The TV spins through names and lands on the winner. One ticket each, plus one per bauble.</p>
+        <p class="fine" id="starNote">The TV spins through names and lands on the winner, who then chooses a child to hang the star. Tickets: one per phone, one per bauble, one per different person they shared the cheer with (up to 5), and one for visiting all three zones.</p>
+        <div class="row" id="starAgainRow" hidden><button id="starAgain" type="button" class="alt">Draw again</button><button id="starClear" type="button" class="alt">Clear the star</button></div>
         </div>
       </details>
       <details class="hostmore tile" name="host">
@@ -528,6 +531,18 @@
     <button type="button" class="alt" id="rdNext"></button>
   </div>
 </div>
+<div class="reveal starwin" id="starWin" hidden role="dialog" aria-modal="true" aria-labelledby="swTitle">
+  <div class="rvcard">
+    <div class="rvicon" id="swIcon" aria-hidden="true"></div>
+    <h2 id="swTitle">You earned the star!</h2>
+    <p id="swBody">Choose a child to hang it on the tree.</p>
+    <div class="swkids" id="swKids"></div>
+    <button type="button" class="alt" id="swOther">Another child at the party</button>
+    <p class="fine" id="swNote"></p>
+    <button type="button" id="swOk" hidden>OK</button>
+    <button type="button" class="link" id="swLater">Not now</button>
+  </div>
+</div>
 <div class="reveal" id="reveal" hidden role="dialog" aria-modal="true" aria-labelledby="rvTitle">
   <div class="rvcard">
     <div class="rvicon" id="rvIcon" aria-hidden="true"></div>
@@ -585,6 +600,7 @@
 <script src="/tree.js"></script>
 <script src="/spark.js"></script>
 <script src="/vendor/qrcode.js"></script>
+<script src="/globe.js"></script>
 <script src="/topup.js"></script>
 <script src="/app.js"></script>
 <script src="/photos.js"></script>
