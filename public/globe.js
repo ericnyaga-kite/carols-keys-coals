@@ -1,5 +1,6 @@
 /* Christmas spirit meter: a snow globe with a Christmas tree inside; the string of lights on the tree is the meter.
- * Light only, SVG + CSS, no libraries. The top-up is the "Fill it up" animation from the options page, as is:
+ * The tree's own green is the level: it drains from the top down (a soft wavy level line), and the bulbs light
+ * from the bottom up in step. Light only, SVG + CSS, no libraries. The top-up is the "Fill it up" animation from the options page, as is:
  * squash-and-stretch pop, sparkle burst, count-up over 0.9 s, the full-meter celebration, the music-box run plus
  * fanfare, and the Android vibrate pattern; the bulbs also light one by one with a soft tick.
  *   var g = CKCGlobe.mount(el, { pct: pctEl, word: wordEl }); g.set(60); g.topUp(40, 65, { card: cardEl });
@@ -37,6 +38,7 @@
   function el(tag, attrs, parent) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
   function draw(svg, id) {
     var defs = el("defs", {}, svg), cp = el("clipPath", { id: id }, defs); el("circle", { cx: CX, cy: GY, r: GR - 1 }, cp);
+    var lc = el("clipPath", { id: id + "l" }, defs), lvl = el("path", { d: "", class: "gl-lvl" }, lc); // the green level
     // base: wooden rim, red body with a gold band, a cream plate for the reading
     var base = el("g", { class: "gl-b" }, svg);
     el("ellipse", { cx: CX, cy: 192, rx: 80, ry: 11, fill: "#6B3F22" }, base);
@@ -53,12 +55,18 @@
     el("rect", { x: 113, y: 166, width: 14, height: 14, rx: 2, fill: "#7A4E2A" }, sway);  // trunk
     el("path", { d: "M100 176 H140 L135 192 H105 Z", fill: "#8A1B1F" }, sway);           // pot
     el("rect", { x: 98, y: 174, width: 44, height: 5, rx: 2, fill: "#C09A45" }, sway);
+    // the tree's own green is the level: a pale outline tree underneath, the green tree on top, cut at the level line
+    var pale = el("g", { class: "gl-pale" }, sway), green = el("g", { class: "gl-green", "clip-path": "url(#" + id + "l)" }, sway);
     TIERS.forEach(function (t, i) {
-      el("path", { d: tierPath(t[0] + 2, t[1] + 2, t[2] + 3, i + 1), fill: "#173F2B" }, sway);  // depth
-      el("path", { d: tierPath(t[0], t[1], t[2], i), fill: i % 2 ? "#2C6A45" : "#2F7049" }, sway);
-      el("path", { d: "M" + CX + " " + t[0] + " Q" + (CX - t[2] * .42) + " " + (t[0] + (t[1] - t[0]) * .5) + " " + (CX - t[2]) + " " + t[1], stroke: "#6FA877", "stroke-width": 2, fill: "none", "stroke-linecap": "round" }, sway); // light edge
-      el("path", { d: "M" + (CX + 3) + " " + (t[0] + 6) + " Q" + (CX + t[2] * .3) + " " + (t[0] + (t[1] - t[0]) * .55) + " " + (CX + t[2] * .55) + " " + (t[1] - 2), stroke: "#225838", "stroke-width": 3, fill: "none", opacity: .6 }, sway); // shade
-      // snow resting on the tips
+      el("path", { d: tierPath(t[0], t[1], t[2], i), fill: "#EEF0EA", stroke: "#B9C4B6", "stroke-width": 1.4, "stroke-linejoin": "round" }, pale);
+      el("path", { d: tierPath(t[0] + 2, t[1] + 2, t[2] + 3, i + 1), fill: "#173F2B" }, green);  // depth
+      el("path", { d: tierPath(t[0], t[1], t[2], i), fill: i % 2 ? "#2C6A45" : "#2F7049" }, green);
+      el("path", { d: "M" + CX + " " + t[0] + " Q" + (CX - t[2] * .42) + " " + (t[0] + (t[1] - t[0]) * .5) + " " + (CX - t[2]) + " " + t[1], stroke: "#6FA877", "stroke-width": 2, fill: "none", "stroke-linecap": "round" }, green); // light edge
+      el("path", { d: "M" + (CX + 3) + " " + (t[0] + 6) + " Q" + (CX + t[2] * .3) + " " + (t[0] + (t[1] - t[0]) * .55) + " " + (CX + t[2] * .55) + " " + (t[1] - 2), stroke: "#225838", "stroke-width": 3, fill: "none", opacity: .6 }, green); // shade
+    });
+    var line = el("path", { d: "", class: "gl-line", fill: "none", stroke: "#6FA877", "stroke-width": 1.6, "stroke-linecap": "round", "clip-path": "url(#" + id + "t)" }, sway); // the level line, on the tree only
+    var tc = el("clipPath", { id: id + "t" }, defs); TIERS.forEach(function (t, i) { el("path", { d: tierPath(t[0], t[1], t[2], i) }, tc); });
+    TIERS.forEach(function (t) { // snow resting on the tips
       [[-1, 1], [1, 1], [-.45, .96], [.5, .97]].forEach(function (s, k) { el("ellipse", { cx: CX + s[0] * t[2] * (k < 2 ? .96 : 1), cy: t[1] - 1 + (k < 2 ? 0 : 3), rx: k < 2 ? 5 : 3.6, ry: 2.4, fill: "#FFFFFF" }, sway); });
     });
     ORN.forEach(function (o) {
@@ -89,7 +97,7 @@
     el("path", { d: "M52 78 A72 72 0 0 1 96 30", stroke: "#FFFFFF", "stroke-width": 6, fill: "none", "stroke-linecap": "round", opacity: .85 }, glass);
     el("circle", { cx: 106, cy: 25, r: 2.6, fill: "#FFFFFF", opacity: .85 }, glass);
     el("path", { d: "M196 128 A80 80 0 0 1 166 176", stroke: "#FFFFFF", "stroke-width": 2.4, fill: "none", "stroke-linecap": "round", opacity: .7 }, glass);
-    return { bulbs: bulbs, glow: glow, dusk: dusk, star: st, halo: halo, snow: snow, ring: ring };
+    return { bulbs: bulbs, glow: glow, dusk: dusk, star: st, halo: halo, snow: snow, ring: ring, lvl: lvl, line: line };
   }
 
   /* ---------- sound: copied from the options page (voices from the app's TV sound engine) ---------- */
@@ -137,17 +145,24 @@
     var lights = o.style === "lights";
     var id = "glclip" + (++seq), svg = el("svg", { viewBox: lights ? "44 18 152 178" : "0 0 240 250", class: "gl-svg", role: "img", "aria-hidden": "true" });
     host.classList.add("globe"); host.classList.toggle("gl-lights", lights); host.insertBefore(svg, host.firstChild);
-    var d = draw(svg, id), shown = -1, anim = 0, V = 0, timers = [];
+    var d = draw(svg, id), dd = d, shown = -1, anim = 0, V = 0, timers = [];
     if (lights) { var gi = svg.querySelector(".gl-in"); if (gi) gi.removeAttribute("clip-path"); }
     function bulbsTo(n, flick) {
-      d.bulbs.forEach(function (b, k) { var on = k < n, gl = b.lastChild; gl.setAttribute("fill", on ? gl.getAttribute("data-c") : "#D8D2C4"); b.classList.toggle("on", on); b.classList.toggle("flick", on && !!flick); });
+      d.bulbs.forEach(function (b, k) { var on = k >= BULBS - n, gl = b.lastChild; gl.setAttribute("fill", on ? gl.getAttribute("data-c") : "#D8D2C4"); b.classList.toggle("on", on); b.classList.toggle("flick", on && !!flick); });
       shown = n;
     }
     function state(v) {
       var c = cls(v); host.className = host.className.replace(/\bgl-(full|good|mid|low|empty)\b/g, "").trim() + " gl-" + c;
       bulbsTo(lit(v), v > 0 && v < 25);
     }
-    function read(v) { if (o.pct) o.pct.textContent = Math.round(v) + "%"; if (o.word) o.word.textContent = word(v); }
+    var TOP = 36, BOT = 176; // the tree's green runs from the hem of the lowest bough (0%) to the tip (100%)
+    function level(v) {
+      var y = BOT - (BOT - TOP) * Math.max(0, Math.min(100, v)) / 100, a = v > 0 && v < 100 ? 2.6 : 0, d = "M20 " + y.toFixed(1), w = "";
+      for (var x = 20; x < 220; x += 20) { var q = "Q" + (x + 10) + " " + (y + ((x / 20) % 2 ? a : -a)).toFixed(1) + " " + (x + 20) + " " + y.toFixed(1); d += " " + q; w += " " + q; }
+      dd.lvl.setAttribute("d", d + " L220 260 L20 260 Z");
+      dd.line.setAttribute("d", v > 0 && v < 100 ? "M20 " + y.toFixed(1) + w : "");
+    }
+    function read(v) { if (o.pct) o.pct.textContent = Math.round(v) + "%"; if (o.word) o.word.textContent = word(v); level(v); }
     function set(v) { cancelAnimationFrame(anim); timers.forEach(clearTimeout); timers = []; V = Math.max(0, Math.min(100, v)); state(V); read(V); }
     function topUp(was, to, opt) {
       opt = opt || {}; was = Math.max(0, Math.min(100, was)); to = Math.max(0, Math.min(100, to));

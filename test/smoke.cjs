@@ -307,6 +307,8 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   check((await a.evaluate(() => fetch("/api/host/notes").then((r) => r.status))) === 403, "a guest can't fetch the notes");
   const hn = await tv.evaluate((k) => fetch("/api/host/notes", { headers: { "X-Host-Key": k } }).then((r) => r.json()), KEY);
   check(hn.messages.some((m) => /Sealed words/.test(m.text)), "the host can read the sealed notes");
+  /* a later star draw can put the winner card on any phone; close it before tapping underneath */
+  for (const p of [a, b, c]) await p.evaluate(() => { const w = document.getElementById("starWin"); if (w && !w.hidden) document.getElementById("swLater").click(); }).catch(() => {});
   await a.evaluate(() => { location.hash = "#more"; });
   await a.waitForTimeout(400);
   await a.click("#keepChips button:nth-child(3)");

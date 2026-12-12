@@ -30,8 +30,8 @@
 .gl-full .gl-glow{opacity:.38}
 .gl-good .gl-glow{opacity:.14}
 .gl-dusk{opacity:0;transition:opacity .6s;pointer-events:none}
-.gl-empty .gl-dusk{opacity:.3}
-.gl-low .gl-dusk{opacity:.05}
+.gl-empty .gl-dusk{opacity:.1}
+.gl-low .gl-dusk{opacity:0}
 .gl-ring{fill:none;stroke:#C4161C;stroke-width:5;opacity:0}
 .gl-low .gl-ring,.gl-empty .gl-ring{animation:gl-ring 1.6s ease-out infinite}
 @keyframes gl-ring{0%{opacity:.85}100%{opacity:0}}
@@ -63,7 +63,6 @@
 .globe.gl-lights .gl-plate{position:static;width:auto;height:auto;flex-direction:row;align-items:baseline;justify-content:center;gap:6px;margin-top:2px;flex-wrap:wrap}
 .globe.gl-lights .gl-plate b{font-size:min(36px,19cqw)}
 .globe.gl-lights .gl-plate span{font-size:max(10px,min(17px,8cqw))}
-.gl-lights.gl-empty .gl-tree{opacity:.55}
 .gl-lights.gl-low .gl-svg,.gl-lights.gl-empty .gl-svg{animation:gl-redglow 1.6s ease-in-out infinite}
 @keyframes gl-redglow{0%,100%{filter:drop-shadow(0 0 0 rgba(196,22,28,0))}50%{filter:drop-shadow(0 0 7px rgba(196,22,28,.85))}}
 /* short phones: smaller, so Share the cheer stays in view even with the low-spirit banner */
