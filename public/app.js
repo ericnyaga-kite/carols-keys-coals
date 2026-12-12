@@ -12,7 +12,7 @@ var store = {
 
 /* ---------- nothing kept past the day ---------- */
 function todayKey() { return (C.testClock || C.clock)().day; } // Nairobi date, like the programme
-var PERSONAL = ["ckc-cheers", "ckc-outbox", "ckc-seen", "ckc-notice-x", "ckc-family", "ckc-voted", "ckc-day", "ckc-install", "ckc-welcomed", "ckc-cid", "ckc-team", "ckc-claps", "ckc-name", "ckc-photo-ok", "ckc-playseg"];
+var PERSONAL = ["ckc-cheers", "ckc-outbox", "ckc-seen", "ckc-notice-x", "ckc-family", "ckc-voted", "ckc-day", "ckc-install", "ckc-welcomed", "ckc-cid", "ckc-team", "ckc-claps", "ckc-name", "ckc-photo-ok", "ckc-playseg", "ckc-tour"];
 (function cleanup() {
   var day = store.get("ckc-day"), t = todayKey();
   if (t > C.EVENT_DAY || (day && day !== t)) PERSONAL.forEach(store.del);
@@ -290,7 +290,45 @@ function renderMe() {
   } else $("myTeam").textContent = "Join from a QR code to pick a team.";
   renderTray(); teamChips(); renderZones();
 }
-$("wOk").addEventListener("click", function () { $("welcome").hidden = true; store.set("ckc-welcomed", "1"); });
+$("wOk").addEventListener("click", function () { $("welcome").hidden = true; store.set("ckc-welcomed", "1"); tourSoon(); });
+/* ---------- the spotlight tour: the fun places, once after a guest first joins; "Show me around" in More replays it ----------
+   Each step is on only when the host has that activity on, and each caption says what the control does today
+   (numbers from the server's rules). Never over a question or the music; a question that opens ends it at once. */
+function tourQuiet() {
+  if (S.moment && S.moment.open && myAnswers[S.moment.id] == null) return false;  // a question waiting for an answer
+  var k = C.stage(C.liveNow(S.now, sinceHost())).kind; if (k === "play" || k === "sing") return false; // a performance or the sing-along
+  return $("welcome").hidden && $("reveal").hidden && !($("starWin") && !$("starWin").hidden);
+}
+function tourSteps() {
+  var A = acts(), j = jumpInfo(), sp = spiritOn(), out = [];
+  var onPlay = function (seg) { return function () { show("play", null, seg); }; };
+  if (sp) out.push({ go: onPlay("spirit"), el: function () { return $("spiritBar"); }, title: "Your Christmas spirit",
+    text: "Your own meter. It runs down slowly, so top it up now and then. Only you see it." });
+  if (A.share && ME) out.push({ go: onPlay("spirit"), el: function () { return $("spShare"); }, title: "Share the cheer",
+    text: "Show your code to a friend, or scan theirs. +25% for the one who shows, +20% for the one who scans. Once with each friend." });
+  if (sp && A.jump && j && j.on) out.push({ go: onPlay("spirit"), el: function () { return $("spJump"); }, title: "Jump to refill",
+    text: "Tap, then jump " + j.need + " times with your phone in your hand for +" + j.add + "%. Up to " + (j.n + j.left) + " times a day. Share the cheer to unlock the next jump." });
+  if (sp && A.zones) out.push({ go: onPlay("spirit"), el: function () { return $("spZones"); }, title: "Zone tablets",
+    text: A.stickers ? "Tap your card on the tablet at the Piano, the Garden or the Coals to fill right up. Visit all three for an extra ticket in the star draw."
+                     : "Type the code from the sign at the Piano, the Garden or the Coals to fill right up. Visit all three for an extra ticket in the star draw." });
+  out.push({ go: function () { show("tree"); }, el: function () { return document.querySelector('#tabs a[data-tab="tree"]'); }, title: "The big tree",
+    text: "Right answers in the games win you baubles to hang here, on the TV tree. Every bauble is another ticket in the star draw." });
+  return out.slice(0, 5);
+}
+function runTour(replay) {
+  if (!window.CKCTour || CKCTour.open()) return false;
+  var from = current, seg = segOf[from];
+  return CKCTour.start(tourSteps(), { ok: tourQuiet, done: function () { store.set("ckc-tour", "1"); show(replay ? "more" : "now", null, replay ? "notes" : seg); } });
+}
+var tourT = 0;
+function tourSoon() { // just after the welcome closes; waits (up to 10 minutes) for a quiet moment
+  if (store.get("ckc-tour")) return;
+  if (navigator.webdriver && !store.get("ckc-tour-test")) return; // automated checks opt in (test/tour.cjs); a real phone never has webdriver
+  var tries = 0; clearInterval(tourT);
+  tourT = setInterval(function () { tries++; if (store.get("ckc-tour") || tries > 120) { clearInterval(tourT); return; } if (ME && tourQuiet()) { clearInterval(tourT); runTour(false); } }, 5000);
+  setTimeout(function () { if (!store.get("ckc-tour") && ME && tourQuiet()) { clearInterval(tourT); runTour(false); } }, 900);
+}
+$("tourAgain").addEventListener("click", function () { runTour(true); });
 
 /* ---------- sticker zones: pair numbers, typed codes, reveals ---------- */
 var ZONE_NAME = { piano: "At the piano", garden: "In the garden", coals: "By the coals" };

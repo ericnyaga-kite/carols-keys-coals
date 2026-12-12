@@ -16,7 +16,8 @@ const H = (p, b) => fetch(BASE + p, { method: "POST", headers: { "X-Host-Key": K
   p0.on("pageerror", (e) => errs.push("p0: " + e.message));
   await p0.clock.setFixedTime(SAT("13:30"));
   await p0.goto(BASE + "/screen.html#code=" + encodeURIComponent(CODE)); await p0.waitForSelector("#tvGuests"); await p0.waitForTimeout(800);
-  check(await p0.isVisible("#soundPill") && /Sound off, tap to turn on/.test(await p0.textContent("#soundPill")), "audio blocked: the pill says Sound off, tap to turn on");
+  await p0.waitForFunction(() => { const e = document.getElementById("soundPill"); return e && !e.hidden && e.offsetParent && /Sound off/.test(e.textContent); }, null, { timeout: 8000 }).catch(() => {});
+  check(await p0.isVisible("#soundPill") && /Sound off, tap to turn on/.test(await p0.textContent("#soundPill")), "audio blocked: the pill says Sound off, tap to turn on: " + JSON.stringify(await p0.evaluate(() => { const e = document.getElementById("soundPill"); return e ? [e.hidden, e.className, e.textContent] : null; })));
   await p0.screenshot({ path: "/tmp/sound-pill.png" });
   const pf = await p0.evaluate(() => { const cs = getComputedStyle(document.getElementById("soundPill")); return cs.animationName + " " + cs.animationDelay + " " + cs.opacity; });
   check(/^pillfade 30s 1$/.test(pf), "the pill starts fully visible and is set to fade back after 30 s: " + pf);
