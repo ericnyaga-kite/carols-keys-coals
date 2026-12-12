@@ -18,7 +18,7 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   await g.goto(BASE + "/#code=" + encodeURIComponent(CODE)); await g.waitForSelector("#welcome:not([hidden])"); await g.click("#wOk");
   await H("/api/host/acts", { stickers: true, zones: true, spirit: true, quest: true, tune: true, charades: true, cheer: true });
   await g.waitForTimeout(500);
-  const openZones = async () => { await g.click('#tabs a[data-tab="play"]'); await g.waitForTimeout(400); await g.click('.segs[data-for="play"] button[data-seg="zones"]'); await g.waitForTimeout(300); };
+  const openZones = async () => { await g.click('#tabs a[data-tab="play"]'); await g.waitForTimeout(400); await g.click('.segs[data-for="play"] button[data-seg="spirit"]'); await g.waitForTimeout(300); };
   await openZones();
   check(await g.isVisible("#spiritCard"), "spirit meter shows on the Zones section");
   check(/^(39|40)%$/.test(await g.textContent("#spiritPct")) && (await g.textContent("#spiritState")) === "Good", "a new phone starts at 40% (enough to give): " + await g.textContent("#spiritPct"));
@@ -33,7 +33,7 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   await shot(g, "spirit-empty");
 
   /* refill by typed code */
-  await g.fill("#zoneCode", "PIANO"); await g.click('#codeForm button[type="submit"]');
+  await g.click('.segs[data-for="play"] button[data-seg="zones"]'); await g.fill("#zoneCode", "PIANO"); await g.click('#codeForm button[type="submit"]');
   await g.waitForSelector("#reveal:not([hidden])", { timeout: 8000 }).catch(async () => console.log("zoneMsg:", await g.textContent("#zoneMsg")));
   check(/refilled to 100%/.test(await g.textContent("#rvSpirit")), "typed code at the piano refills: " + await g.textContent("#rvSpirit"));
   await shot(g, "spirit-refilled");
@@ -55,11 +55,11 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   check(await g.isVisible("#spiritCard") && !(await g.isVisible("#spBanner")), "Top up takes them to the meter card");
   await shot(g, "spirit-low");
   await g.evaluate(() => { Date.now = window.__realNow; });
-  await g.fill("#zoneCode", "STAR"); await g.click('#codeForm button[type="submit"]');
+  await g.click('.segs[data-for="play"] button[data-seg="zones"]'); await g.fill("#zoneCode", "STAR"); await g.click('#codeForm button[type="submit"]');
   await g.waitForSelector("#reveal:not([hidden])", { timeout: 8000 }); await g.click("#rvOk");
-  await g.fill("#zoneCode", "PIANO"); await g.click('#codeForm button[type="submit"]');
+  await g.click('.segs[data-for="play"] button[data-seg="zones"]'); await g.fill("#zoneCode", "PIANO"); await g.click('#codeForm button[type="submit"]');
   await g.waitForSelector("#reveal:not([hidden])", { timeout: 8000 }); await g.click("#rvOk");
-  await g.fill("#zoneCode", "PIANO"); await g.click('#codeForm button[type="submit"]');
+  await g.click('.segs[data-for="play"] button[data-seg="zones"]'); await g.fill("#zoneCode", "PIANO"); await g.click('#codeForm button[type="submit"]');
   await g.waitForSelector("#reveal:not([hidden])", { timeout: 8000 });
   check(/different zone/.test(await g.textContent("#rvSpirit")), "same zone twice in a row does not refill");
   await g.click("#rvOk");
@@ -84,7 +84,7 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   await H("/api/host/acts", { spirit: false }); await g.waitForTimeout(800);
   await openZones();
   check(await g.isHidden("#spiritCard"), "spirit off: meter hidden");
-  await g.fill("#zoneCode", "COALS"); await g.click('#codeForm button[type="submit"]');
+  await g.click('.segs[data-for="play"] button[data-seg="zones"]'); await g.fill("#zoneCode", "COALS"); await g.click('#codeForm button[type="submit"]');
   await g.waitForSelector("#reveal:not([hidden])", { timeout: 8000 });
   check(await g.isHidden("#rvSpirit"), "spirit off: zone reveal has no spirit line");
   await g.click("#rvOk");

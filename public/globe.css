@@ -88,4 +88,4 @@
 .gl-lights.gl-low .gl-treel,.gl-lights.gl-empty .gl-treel{animation:gl-redglow 1.6s ease-in-out infinite}
 @keyframes gl-redglow{0%,100%{filter:drop-shadow(0 0 0 rgba(196,22,28,0));transform:rotate(-.8deg)}50%{filter:drop-shadow(0 0 7px rgba(196,22,28,.85));transform:rotate(.8deg)}}
 /* short phones: smaller, so Share the cheer stays in view even with the low-spirit banner */
-@media (max-height:700px){.globe{width:min(100%,250px,28vh)}.globe.gl-lights{width:min(100%,170px,20vh)}}
+@media (max-height:700px){.globe{width:min(100%,250px,28vh)}.globe.gl-lights{width:min(100%,170px,19vh)}}

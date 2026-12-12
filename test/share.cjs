@@ -113,7 +113,7 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   await a.goto(BASE + "/#play"); await a.waitForTimeout(500);
   check(await a.isVisible("#shareCard"), "with stickers off the Share the cheer card stays");
   await H("/api/host/acts", { zones: false }); await a.waitForTimeout(800);
-  check(await a.isVisible("#shareCard") && /Share the cheer/.test(await a.textContent('.segs[data-for="play"] button[data-seg="zones"]')), "with zones off too, Play's first section becomes Share the cheer");
+  check(await a.isVisible("#shareCard") && await a.isHidden('.segs[data-for="play"] button[data-seg="zones"]'), "with zones off too, Play has no Zones section and Share the cheer stays");
   await shot(a, "share-zones-off");
   await H("/api/host/acts", { share: false }); await a.waitForTimeout(800);
   check(await a.isHidden("#shareCard") && await a.isHidden("#nowShare"), "switched off: the card and the Now button go");

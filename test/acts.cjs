@@ -73,7 +73,7 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   /* Sticker zones off */
   await setAct("zones", false);
   await g.click('#tabs a[data-tab="play"]'); await g.waitForTimeout(500);
-  check(await g.isHidden("#zonesCard") && /Share the cheer/.test(await g.textContent('.segs[data-for="play"] button[data-seg="zones"]')), "zones off: guest Play tab has no zones (its first section is Share the cheer)");
+  check(await g.isHidden("#zonesCard") && await g.isHidden('.segs[data-for="play"] button[data-seg="zones"]'), "zones off: guest Play tab has no Zones section");
   check(await g.isVisible("#shareCard"), "zones off: Share the cheer is still there to refill spirit");
   await shot(g, "acts-guest-play-zones-off");
   await zone.waitForSelector("#actoff:not([hidden])", { timeout: 8000 }); check(true, "zones off: an open zone tablet says so");

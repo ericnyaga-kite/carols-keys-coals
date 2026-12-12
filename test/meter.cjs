@@ -23,7 +23,7 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   check(looks.every((l) => l === "globe" || l === "lights") && looks.includes("globe") && looks.includes("lights"), "each new phone gets one of the two looks at random: " + looks.join(" "));
   for (const [W, Hh, tag] of [[390, 844, "390"], [320, 640, "320"]]) for (const look of ["globe", "lights"]) {
     const p = await phone({ viewport: { width: W, height: Hh }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, look);
-    await p.click('.segs[data-for="play"] button[data-seg="zones"]').catch(() => {}); await p.waitForTimeout(300);
+    await p.click('.segs[data-for="play"] button[data-seg="spirit"]').catch(() => {}); await p.waitForTimeout(300);
     const m = await p.evaluate(() => { const b = document.getElementById("spiritBar"), s = document.getElementById("spShare").getBoundingClientRect(), nav = document.querySelector(".tabs") || document.querySelector("#tabs"); return { lights: b.classList.contains("gl-lights"), bulbs: b.querySelectorAll(".gl-bulb").length, shareBottom: s.bottom, navTop: nav ? nav.getBoundingClientRect().top : innerHeight, pct: document.getElementById("spiritPct").textContent, off: [...document.querySelectorAll("#spiritCard *")].filter((e) => e.offsetParent && e.getBoundingClientRect().right > innerWidth + 1).length }; });
     check(m.lights === (look === "lights") && m.bulbs === 13, `${tag}px ${look}: the ${look === "globe" ? "snow globe" : "tree lights"} with 13 bulbs, ${m.pct}`);
     check(m.shareBottom <= m.navTop && m.off === 0, `${tag}px ${look}: Share the cheer is above the fold (bottom ${Math.round(m.shareBottom)} ≤ ${Math.round(m.navTop)}) and nothing runs off`);

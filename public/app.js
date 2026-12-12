@@ -12,7 +12,7 @@ var store = {
 
 /* ---------- nothing kept past the day ---------- */
 function todayKey() { return (C.testClock || C.clock)().day; } // Nairobi date, like the programme
-var PERSONAL = ["ckc-cheers", "ckc-outbox", "ckc-seen", "ckc-notice-x", "ckc-family", "ckc-voted", "ckc-day", "ckc-install", "ckc-welcomed", "ckc-cid", "ckc-team", "ckc-claps", "ckc-name", "ckc-photo-ok"];
+var PERSONAL = ["ckc-cheers", "ckc-outbox", "ckc-seen", "ckc-notice-x", "ckc-family", "ckc-voted", "ckc-day", "ckc-install", "ckc-welcomed", "ckc-cid", "ckc-team", "ckc-claps", "ckc-name", "ckc-photo-ok", "ckc-playseg"];
 (function cleanup() {
   var day = store.get("ckc-day"), t = todayKey();
   if (t > C.EVENT_DAY || (day && day !== t)) PERSONAL.forEach(store.del);
@@ -58,7 +58,7 @@ setInterval(function () { if (live) flushOutbox(); }, 15000);
 var VIEWS = ["now", "tree", "sing", "play", "more", "host"];
 /* anchors: which tab, and which segment of that tab, holds each one */
 var ANCHOR = { requests: ["play", "req"], notes: ["more", "notes"], photos: ["more", "photos"], thanks: ["more", "thanks"], programme: ["now", "prog"], keepTree: ["tree", "pic"], keepsakes: ["more", "keep"] };
-var current = "now", segOf = {};
+var current = "now", segOf = { play: store.get("ckc-playseg") || "spirit" };
 function segIsEmpty(view, seg) {
   var els = document.querySelectorAll('#view-' + view + ' [data-in="' + seg + '"]');
   for (var i = 0; i < els.length; i++) if (!els[i].hidden) return false;
@@ -81,6 +81,7 @@ function showSeg(view, seg) {
   nav.addEventListener("click", function (e) {
     var b = e.target.closest("button[data-seg]"); if (!b) return;
     showSeg(nav.dataset.for, b.dataset.seg); window.scrollTo(0, 0);
+    if (nav.dataset.for === "play") store.set("ckc-playseg", segOf.play); // Play remembers the last section on this phone
     if (nav.dataset.for === "tree" && b.dataset.seg === "spark") refreshQr();
   });
 });
@@ -106,7 +107,7 @@ function route() {
   var h = location.hash.replace(/^#/, "");
   if (/^host=|code=/.test(h)) return;
   if (h === "welcome") { showWelcome = true; history.replaceState(null, "", "#now"); h = "now"; }
-  if (h === "shared") { history.replaceState(null, "", "#play"); show("play", null, "zones"); loadShareResult(); return; }
+  if (h === "shared") { history.replaceState(null, "", "#play"); show("play", null, "spirit"); loadShareResult(); return; }
   if (ANCHOR[h]) show(ANCHOR[h][0], h, ANCHOR[h][1]); else if (h.indexOf("carol-") === 0) { show("sing"); openCarol(h.slice(6)); } else if (/^(player|piece)-\d/.test(h)) { if (current !== "now" || segOf.now !== "prog") show("now", null, "prog"); openPV(h); } else show(h || "now");
 }
 window.addEventListener("hashchange", route);
@@ -405,7 +406,7 @@ function renderGive(v) {
   if (low && !$("shareBox").hidden) hideShareBox();
 }
 setInterval(function () { if (ME) renderSpirit(); }, 30000);
-$("spShare").addEventListener("click", function () { show("play", null, "zones"); $("shareCard").hidden = false; if ($("shareBox").hidden) $("shareShow").click(); setTimeout(function () { $("shareCard").scrollIntoView({ block: "start", behavior: "smooth" }); }, 30); });
+$("spShare").addEventListener("click", function () { show("play", null, "spirit"); $("shareCard").hidden = false; if ($("shareBox").hidden) $("shareShow").click(); setTimeout(function () { $("shareCard").scrollIntoView({ block: "start", behavior: "smooth" }); }, 30); });
 [].forEach.call(document.querySelectorAll("#spZones .zchip"), function (b) { b.addEventListener("click", function () { $("zonesCard").scrollIntoView({ block: "start", behavior: "smooth" }); }); });
 
 /* ---------- low-spirit alert: a phone notification if allowed, otherwise a banner at the top of every tab ----------
@@ -466,7 +467,8 @@ function spiritBanner(text, loud) {
   } catch (e) {}
 }
 $("spBannerX").addEventListener("click", function () { spiritBanner(false); });
-$("spBannerGo").addEventListener("click", function () { spiritBanner(false); show("play", null, "zones"); setTimeout(function () { $("spiritCard").scrollIntoView({ block: "start", behavior: "smooth" }); }, 30); });
+$("spJump").addEventListener("click", function () { if ($("jumpGo").disabled) return; $("jumpGo").click(); setTimeout(function () { $("jumpCard").scrollIntoView({ block: "start", behavior: "smooth" }); }, 30); });
+$("spBannerGo").addEventListener("click", function () { spiritBanner(false); show("play", null, "spirit"); setTimeout(function () { $("spiritCard").scrollIntoView({ block: "start", behavior: "smooth" }); }, 30); });
 function spiritLine(sp) {
   var p = $("rvSpirit");
   if (!sp || !acts().spirit) { p.hidden = true; return; }
@@ -577,15 +579,16 @@ function jumpInfo() { return ME && ME.jump; }
 function renderJump() {
   if (!JMP) return; // not set up yet
   var j = jumpInfo(), show = !!(ME && acts().jump && spiritOn() && j && j.on);
-  $("jumpCard").hidden = !show;
+  $("jumpCard").hidden = !show; $("spJump").hidden = !show;
   if (!show) { if (JMP.on) jumpStop(""); return; }
   if (JMP.on) return;
   var b = $("jumpGo"), wait = j.wait - (Date.now() - (ME.srv + clockSkew));
-  $("jumpOf").textContent = String(j.need); $("jumpIntro").textContent = "Hold your phone and jump " + j.need + " times for +" + j.add + "% Christmas spirit. Up to " + (j.n + j.left) + " times a day.";
+  $("jumpOf").textContent = String(j.need); $("jumpIntro").textContent = "Tap, then jump " + j.need + " times with your phone in your hand for +" + j.add + "% Christmas spirit. Up to " + (j.n + j.left) + " times a day.";
   if (j.left <= 0) { b.disabled = true; b.textContent = "No more jumps today"; }
   else if (j.lock) { b.disabled = true; b.textContent = "Share the cheer with someone to unlock another jump"; }
   else if (wait > 0) { b.disabled = true; b.textContent = "Jump again in " + Math.ceil(wait / 60000) + " min"; }
   else { b.disabled = false; b.textContent = "Jump to refill"; }
+  $("spJump").disabled = b.disabled; $("spJump").textContent = b.textContent; // the button under the meter says the same, reasons included
 }
 function jumpTick() {
   try {
@@ -668,7 +671,7 @@ function loadShareResult() {
   post("/api/share/last", {}).then(function (j) {
     var l = j.last, srvNow = (j.me && j.me.srv) || Date.now(); if (!l || srvNow - l.at > 60000) return; // compared on the server's clock
     if (j.me) { ME = j.me; renderActs(); }
-    show("play", null, "zones"); // now that this phone's card can show, open the section that holds it
+    show("play", null, "spirit"); // now that this phone's card can show, open the section that holds it (Spirit)
     if (l.ok) shareResult({ with: l.with, spirit: l.spirit, left: l.left, me: j.me }); else formMsg("shareMsg", l.msg, true);
     setTimeout(function () { $("shareCard").scrollIntoView({ block: "start" }); }, 50);
   }, function () {});
@@ -680,7 +683,7 @@ function sendShare() {
 }
 $("shareGo").addEventListener("click", sendShare);
 $("shareIn").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); sendShare(); } });
-$("nowShare").addEventListener("click", function () { show("play", null, "zones"); $("shareCard").scrollIntoView({ block: "start" }); if ($("shareBox").hidden) $("shareShow").click(); });
+$("nowShare").addEventListener("click", function () { show("play", null, "spirit"); $("shareCard").scrollIntoView({ block: "start" }); if ($("shareBox").hidden) $("shareShow").click(); });
 
 /* ---------- now playing, one tap to any player ---------- */
 var HAS = {}; LYR.forEach(function (l) { HAS[l[0]] = 1; });
@@ -1085,7 +1088,8 @@ function renderActs() {
   $("shareCard").hidden = !ME || !A.share; $("nowShare").hidden = !A.share; $("qrShare").hidden = !A.share;
   if (!A.share) hideShareBox();
   $("zonesH").textContent = fid ? "Your cards and stickers" : "Zone codes";
-  var zb = document.querySelector('.segs[data-for="play"] button[data-seg="zones"]'); if (zb) zb.textContent = !A.zones ? "Share the cheer" : fid ? "My cards" : "Zones";
+  var zb = document.querySelector('.segs[data-for="play"] button[data-seg="zones"]'); if (zb) zb.textContent = fid ? "My cards" : "Zones";
+  var sb = document.querySelector('.segs[data-for="play"] button[data-seg="spirit"]'); if (sb) sb.textContent = spiritOn() ? "Spirit" : "Share the cheer";
   $("zonesFid").hidden = !fid; $("famForm").hidden = !fid; $("famList").hidden = !fid; $("zonesNoFid").hidden = fid;
   $("zoneCodeL").textContent = fid ? "No tablet? Type the zone code from the sign" : "Type the zone code from the sign";
   $("hgTile").hidden = !A.tune;
@@ -1632,7 +1636,7 @@ document.addEventListener("visibilitychange", function () { if (document.hidden)
 try { if (sessionStorage.getItem("ckc-updated")) { sessionStorage.removeItem("ckc-updated"); setTimeout(function () { toast("Updated to the latest version."); }, 600); } } catch (e) {}
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
   var hadSW = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener("message", function (e) { if (e.data && e.data.open === "play") { show("play", null, "zones"); setTimeout(function () { $("spiritCard").scrollIntoView({ block: "start" }); }, 30); } });
+  navigator.serviceWorker.addEventListener("message", function (e) { if (e.data && e.data.open === "play") { show("play", null, "spirit"); setTimeout(function () { $("spiritCard").scrollIntoView({ block: "start" }); }, 30); } });
   navigator.serviceWorker.addEventListener("controllerchange", function () {
     if (!hadSW) { hadSW = true; return; } // first install, not an update
     updateReady = true;

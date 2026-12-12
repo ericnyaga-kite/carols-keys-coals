@@ -160,7 +160,7 @@
   <!-- ============ PLAY ============ -->
   <section class="view" id="view-play" data-view="play" hidden>
     <h2 class="vh">Play</h2>
-    <nav class="segs" data-for="play" aria-label="Sections"><button type="button" data-seg="zones" aria-pressed="true">My cards</button><button type="button" data-seg="req" aria-pressed="false">Request a carol</button><button type="button" data-seg="team" aria-pressed="false">My team</button></nav>
+    <nav class="segs" data-for="play" aria-label="Sections"><button type="button" data-seg="spirit" aria-pressed="true">Spirit</button><button type="button" data-seg="team" aria-pressed="false">Team</button><button type="button" data-seg="zones" aria-pressed="false">Zones</button><button type="button" data-seg="req" aria-pressed="false">Carols</button></nav>
     <details class="explain" data-in="team"><summary>How games work</summary><p class="intro">Games pop up on your Now screen when the host starts them. Right answers earn you a bauble and help your team.</p></details>
     <div class="card teamboard" data-in="team">
       <h3>Your team</h3>
@@ -171,26 +171,17 @@
       <h3>Team scores</h3>
       <ol class="scores" id="scores"></ol>
     </div>
-    <div class="card spiritcard" id="spiritCard" data-in="zones" hidden>
+    <div class="card spiritcard" id="spiritCard" data-in="spirit" hidden>
       <h3>Your Christmas spirit</h3>
       <div class="spglobe" role="meter" aria-labelledby="spiritTxt" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="spiritBar"><div class="gl-plate"><b class="sppct" id="spiritPct">0%</b><span class="spstate" id="spiritState">Empty</span></div></div>
       <button type="button" class="alt spsound" id="spSound" hidden>Tap for sound</button>
       <p class="sptxt" id="spiritTxt"></p>
-      <button type="button" class="spshare" id="spShare">Share the cheer</button>
+      <div class="spbtns"><button type="button" class="spshare" id="spShare">Share the cheer</button><button type="button" class="spshare spjump" id="spJump" hidden>Jump to refill</button></div>
       <p class="spzones" id="spZones"><span id="spZonesL">Or tap your card on a zone tablet:</span> <button type="button" class="zchip" data-z="piano">Piano</button><button type="button" class="zchip" data-z="garden">Garden</button><button type="button" class="zchip" data-z="coals">Coals</button></p>
       <button type="button" class="alt spalert" id="spAlert">Alert me when my spirit runs low</button>
       <p class="fine" id="spAlertNote" role="status" aria-live="polite"></p>
     </div>
-    <div class="card jumpcard" id="jumpCard" data-in="zones" hidden>
-      <h3>Jump to refill</h3>
-      <p class="fine" id="jumpIntro">Hold your phone and jump 10 times for a little top-up of Christmas spirit.</p>
-      <p class="jumpcount" id="jumpCount" hidden aria-live="polite"><b id="jumpN">0</b> of <span id="jumpOf">10</span></p>
-      <button type="button" class="jumpgo" id="jumpGo">Jump to refill</button>
-      <button type="button" class="alt" id="jumpStop" hidden>Stop</button>
-      <p class="formmsg" id="jumpMsg" role="status" aria-live="polite"></p>
-      <p class="fine" id="jumpNote">Works only with this page open and the screen on: it stops if your phone locks. Shaking counts too, so it stays small and is capped. Walking isn’t counted (a web page can’t count steps); the Coals zone by the food covers that. iPhones ask for motion access first and can’t vibrate.</p>
-    </div>
-    <div class="card sharecard" id="shareCard" data-in="zones" hidden>
+    <div class="card sharecard" id="shareCard" data-in="spirit" hidden>
       <h3>Share the cheer</h3>
       <p class="fine">Show your code and let a friend scan it with their phone camera, or scan theirs. Giving earns the most: +25% spirit for the one who shows, +20% for the one who scans, and two cheers light the TV tree. Once with each friend.</p>
       <div class="sharewon" id="shareWon" hidden role="status" aria-live="polite"></div>
@@ -208,6 +199,15 @@
         </div>
       </div>
       <p class="formmsg" id="shareMsg" role="status" aria-live="polite"></p>
+    </div>
+    <div class="card jumpcard" id="jumpCard" data-in="spirit" hidden>
+      <h3>Jump to refill</h3>
+      <p class="fine" id="jumpIntro">Hold your phone and jump 10 times for a little top-up of Christmas spirit.</p>
+      <p class="jumpcount" id="jumpCount" hidden aria-live="polite"><b id="jumpN">0</b> of <span id="jumpOf">10</span></p>
+      <button type="button" class="jumpgo" id="jumpGo">Jump to refill</button>
+      <button type="button" class="alt" id="jumpStop" hidden>Stop</button>
+      <p class="formmsg" id="jumpMsg" role="status" aria-live="polite"></p>
+      <p class="fine" id="jumpNote">Works only with this page open and the screen on: it stops if your phone locks. Shaking counts too, so it stays small and is capped. Walking isn’t counted (a web page can’t count steps); the Coals zone by the food covers that. iPhones ask for motion access first and can’t vibrate.</p>
     </div>
     <div class="card zonescard" id="zonesCard" data-in="zones">
       <h3 id="zonesH">Your cards and stickers</h3>

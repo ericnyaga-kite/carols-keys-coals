@@ -21,7 +21,7 @@ const SAT = (hm) => new Date("2026-12-12T" + hm + ":00+03:00");
     await p.clock.setFixedTime(SAT(hm || "13:30"));
     await p.goto(BASE + "/#code=" + encodeURIComponent(CODE)); await p.waitForSelector("#welcome:not([hidden])"); await p.click("#wOk");
     await p.goto(BASE + "/#play"); await p.waitForTimeout(600);
-    await p.fill("#zoneCode", "COALS"); await p.click('#codeForm button[type="submit"]'); await p.waitForSelector("#reveal:not([hidden])"); await p.click("#rvOk");
+    await p.click('.segs[data-for="play"] button[data-seg="zones"]'); await p.fill("#zoneCode", "COALS"); await p.click('#codeForm button[type="submit"]'); await p.waitForSelector("#reveal:not([hidden])"); await p.click("#rvOk");
     return p;
   }
   const runDown = async (p) => { await p.clock.setFixedTime(new Date(SAT("13:30").getTime() + 61 * 60000)); await p.waitForTimeout(31000); };

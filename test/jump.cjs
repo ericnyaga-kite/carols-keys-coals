@@ -78,6 +78,7 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   await P.waitForFunction(() => /You jumped 10 times: \+10%/.test(document.getElementById("jumpMsg").textContent), null, { timeout: 6000 }).then(() => check(true, "and the phone says +10%"), async () => check(false, "jump result text: " + await P.textContent("#jumpMsg")));
   await P.waitForTimeout(2600);
   check(/Share the cheer with someone to unlock another jump/.test(await P.textContent("#jumpGo")) && await P.isDisabled("#jumpGo"), "then the button says: Share the cheer with someone to unlock another jump");
+  check(await P.isDisabled("#spJump") && /unlock another jump/.test(await P.textContent("#spJump")), "the Jump button under the meter is locked too and says why");
   if (SHOTS) { await P.$eval("#jumpCard", (e) => e.scrollIntoView({ block: "start" })); await P.screenshot({ path: SHOTS + "/jump-390-locked.png" }); }
   /* 320px phone */
   const small = await phone({ viewport: { width: 320, height: 640 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, permissions: ["accelerometer", "gyroscope"] });

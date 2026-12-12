@@ -728,6 +728,10 @@ body.phopen{overflow:hidden}
 .spbar.full i{background:var(--green);box-shadow:0 0 0 2px rgba(255,255,255,.6) inset}
 .sptxt{margin:.5rem 0 .7rem;font-family:var(--sans);font-size:1rem;color:var(--ink)}
 .spshare{width:100%;min-height:52px;font-size:1.1rem;margin:0}
+.segs[data-for="play"] button{min-height:48px;font-size:1rem}
+@media (max-height:700px){.segs[data-for="play"] button{min-height:44px}}
+.spbtns{display:flex;flex-wrap:wrap;gap:.5rem}.spbtns .spshare{flex:1 1 9rem;width:auto}
+.spbtns .spjump:disabled{flex-basis:100%;font-size:1rem}
 .spzones{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;margin:.6rem 0 0;font-family:var(--sans);font-size:.92rem;color:var(--muted)}
 .spzones .zchip{min-height:36px;padding:.15rem .75rem;margin:0;font-size:.9rem;background:transparent;color:var(--green);border:1.5px solid var(--green);border-radius:99px}
 .spzones .zchip.last{opacity:.55}

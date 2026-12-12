@@ -155,7 +155,8 @@ const T = (hhmm, day) => new Date("2026-12-" + (day || "12") + "T" + hhmm + ":00
     await shot(Z, "13b-zone-no-stickers");
     await soft(B.waitForFunction(() => document.getElementById("famForm").hidden && !document.getElementById("zoneCode").closest("form").hidden, null, { timeout: 8000 }), "stickers off: phones switch live to the typed code only");
     await tab(B, "play"); await B.click('.segs[data-for="play"] button[data-seg="zones"]');
-    check(!/sticker|tap/i.test(await B.innerText("#zonesCard")) && !/sticker|tap/i.test(await B.innerText("#spiritCard")), "stickers off: the phone's zones and spirit cards never mention stickers or tapping");
+    const zt = await B.innerText("#zonesCard"); await B.click('.segs[data-for="play"] button[data-seg="spirit"]'); await B.waitForTimeout(200);
+    check(!/sticker|tap/i.test(zt) && !/sticker|tap/i.test(await B.innerText("#spiritCard")), "stickers off: the phone's zones and spirit cards never mention stickers or tapping");
     await shot(B, "13c-phone-no-stickers");
     const mid = await state();
     check(mid.cheers === before.cheers && JSON.stringify(mid.teams.score) === JSON.stringify(before.teams.score) && mid.spark.stations === before.spark.stations, "switching keeps cheers, team points and lights");
