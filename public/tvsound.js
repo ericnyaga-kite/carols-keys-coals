@@ -123,9 +123,13 @@
   }
   /* ---------- the pill: kiosk browsers block audio until a tap ---------- */
   var pillEl = null;
+  var again = false; try { again = sessionStorage.getItem("ckc-tv-sound") === "1"; } catch (e) {} // the TV just reloaded for an update with sound on
   function pill() {
     if (!pillEl) return;
     var off = !running();
+    if (again && !off) { again = false; try { sessionStorage.removeItem("ckc-tv-sound"); } catch (e) {} } // autoplay allowed (Fully Kiosk): back on by itself
+    if (again && off && !pillEl.classList.contains("again")) { pillEl.classList.add("again"); pillEl.textContent = "Updated: tap once to turn the sound back on"; }
+    if (!off && pillEl.classList.contains("again")) { pillEl.classList.remove("again"); pillEl.textContent = "Sound off, tap to turn on"; }
     pillEl.hidden = !off;
   }
   function unlock() { var a = ensure(); if (a && a.state !== "running") { try { a.resume().then(function () { applyGains(); pill(); }, function () {}); } catch (e) {} } applyGains(); pill(); }

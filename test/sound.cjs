@@ -20,6 +20,8 @@ const H = (p, b) => fetch(BASE + p, { method: "POST", headers: { "X-Host-Key": K
   await p0.screenshot({ path: "/tmp/sound-pill.png" });
   const pf = await p0.evaluate(() => { const cs = getComputedStyle(document.getElementById("soundPill")); return cs.animationName + " " + cs.animationDelay + " " + cs.opacity; });
   check(/^pillfade 30s 1$/.test(pf), "the pill starts fully visible and is set to fade back after 30 s: " + pf);
+  await p0.evaluate(() => sessionStorage.setItem("ckc-tv-sound", "1")); await p0.reload(); await p0.waitForSelector("#tvGuests"); await p0.waitForTimeout(2600);
+  check(/Updated: tap once to turn the sound back on/.test(await p0.textContent("#soundPill")) && await p0.evaluate(() => document.getElementById("soundPill").classList.contains("again")), "after an update reload with sound on: the pill asks for one tap to bring the sound back, and stays bright");
   await p0.click("#soundPill"); await p0.waitForTimeout(600);
   check(!(await p0.isVisible("#soundPill")) && (await p0.evaluate(() => CKCSound.state().running)), "one tap: sound runs and the pill goes");
   await b0.close();

@@ -82,6 +82,7 @@ function showSeg(view, seg) {
     var b = e.target.closest("button[data-seg]"); if (!b) return;
     showSeg(nav.dataset.for, b.dataset.seg); window.scrollTo(0, 0);
     if (nav.dataset.for === "play") store.set("ckc-playseg", segOf.play); // Play remembers the last section on this phone
+    if (typeof applyUpdate === "function") applyUpdate(false); // a section change is a safe moment for a waiting update, like a tab change
     if (nav.dataset.for === "tree" && b.dataset.seg === "spark") refreshQr();
   });
 });
@@ -1599,13 +1600,18 @@ $("annText").addEventListener("input", function () { $("annCount").textContent =
    A new deploy ships a new sw.js. The phone checks every 5 minutes and when it comes back to the app.
    The new version takes over in the background; the page reloads only at a safe moment
    (app in the background, or the next tab change with nothing typed, no question open and no reveal showing). */
-var updateReady = false;
+var updateReady = false, shownAt = 0; // when the phone last came back to the app (not page load)
+document.addEventListener("visibilitychange", function () { if (!document.hidden) shownAt = Date.now(); });
 function safeToReload() {
   if (drag || hanging) return false;
   if (!$("reveal").hidden) return false;
+  if (JMP && JMP.on) return false;                          // mid-jump
+  if (!$("shareBox").hidden) return false;                  // showing a code for a friend to scan
+  if ($("starWin") && !$("starWin").hidden) return false;   // choosing where the star goes
   if (S.moment && S.moment.open && myAnswers[S.moment.id] == null) return false;
-  var f = document.querySelectorAll("textarea, input:not([type=checkbox])");
-  for (var i = 0; i < f.length; i++) if (f[i].value && f[i].id !== "familyName" && f[i].id !== "famN") return false;
+  // only words someone typed count: text boxes whose value differs from what the page put there (not sliders, radios or preset values)
+  var f = document.querySelectorAll("textarea, input");
+  for (var i = 0; i < f.length; i++) { var e = f[i]; if (!/^(textarea|text|search|email|tel|url|number|password)$/.test(e.tagName === "TEXTAREA" ? "textarea" : e.type)) continue; if (e.value && e.value !== e.defaultValue && e.id !== "familyName" && e.id !== "famN") return false; }
   return true;
 }
 var pill = null;
@@ -1640,7 +1646,8 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
   navigator.serviceWorker.addEventListener("controllerchange", function () {
     if (!hadSW) { hadSW = true; return; } // first install, not an update
     updateReady = true;
-    if (document.hidden) applyUpdate(false); else showUpdatePill();
+    // hidden: reload now. Just back from the background (within 4 s) with nothing under way: reload before they start. Otherwise the pill, and the next safe moment.
+    if (document.hidden || (Date.now() - shownAt < 4000 && safeToReload())) applyUpdate(false); else showUpdatePill();
   });
   window.addEventListener("load", function () {
     navigator.serviceWorker.register("/sw.js").then(function (reg) {
@@ -1672,6 +1679,7 @@ function revealEl(e) {
   for (var d = e.parentElement; d && d !== v; d = d.parentElement) if (d.tagName === "DETAILS" && !d.classList.contains("tile") && !d.open && e !== d && !(e.tagName === "SUMMARY" && e.parentElement === d)) d.open = true;
   return true;
 }
+window.__ckcUpdate = function () { return { ready: updateReady, safe: safeToReload(), pill: !!(pill && pill.classList.contains("in")) }; }; // for the checks
 window.ckcReveal = function (sel) { try { return revealEl(document.querySelector(sel)); } catch (x) { return false; } };
 })();
 

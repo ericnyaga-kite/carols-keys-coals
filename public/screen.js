@@ -309,13 +309,35 @@
     if (n.id !== noticeId) { noticeId = n.id; box.hidden = false; box.classList.remove("in"); void box.offsetWidth; box.classList.add("in"); }
   }
 
-  /* ---------- quiet auto-update: reload when a new version is deployed, never mid-question or mid-draw ---------- */
-  var ver = null, verReady = false;
-  function checkVersion() {
-    fetch("/sw.js", { cache: "no-store", credentials: "same-origin" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {
-      var m = t.match(/VERSION = "([^"]+)"/); if (!m) return;
-      if (ver === null) ver = m[1]; else if (m[1] !== ver) verReady = true;
-      if (verReady && !drawing && $("moment").hidden) location.reload();
+  /* ---------- quiet auto-update: reload when a new version is deployed, only in a quiet gap ----------
+     Never during a question, the star draw or the wait for the winner's choice, a performance or the
+     sing-along, the sleigh, or the "earned the star" card. A new version found during any of those waits
+     and reloads at the next quiet check (every 20 s once one is waiting). A 401 (signed out) is retried
+     with the host key, then again shortly, so the TV never silently stops updating. */
+  var ver = null, verReady = false, verT = 0, verLog = [];
+  function quietGap() {
+    var why = drawing ? "draw" : !$("moment").hidden ? "question" : starHold ? "draw" : "";
+    if (!why) { var k = liveKind(); if (k === "play") why = "performance"; else if (k === "sing") why = "sing-along"; }
+    if (!why && S.star && !S.star.chose && S.star.at && Date.now() - skew - S.star.at < 15 * 60 * 1000) why = "star choice";
+    if (!why && window.CKCSleigh && CKCSleigh.flying()) why = "sleigh";
+    return why;
+  }
+  function tryReload() {
+    if (!verReady) return;
+    var why = quietGap(); verLog.push({ at: Date.now(), wait: why || "" });
+    if (why) { clearTimeout(verT); verT = setTimeout(tryReload, 20000); return; }
+    try { if (CKCSound.state().running) sessionStorage.setItem("ckc-tv-sound", "1"); } catch (e) {}
+    location.reload();
+  }
+  function checkVersion(withKey) {
+    var h = withKey && KEY ? { "X-Host-Key": KEY } : {};
+    return fetch("/sw.js", { cache: "no-store", credentials: "same-origin", headers: h }).then(function (r) {
+      if (r.status === 401) { verLog.push({ at: Date.now(), status: 401 }); if (!withKey && KEY) return checkVersion(true); clearTimeout(verT); verT = setTimeout(function () { checkVersion(); }, 30000); return; }
+      return r.ok ? r.text().then(function (t) {
+        var m = t.match(/VERSION = "([^"]+)"/); if (!m) return;
+        if (ver === null) ver = m[1]; else if (m[1] !== ver) verReady = true;
+        tryReload();
+      }) : null;
     }).catch(function () {});
   }
   checkVersion(); setInterval(checkVersion, 3 * 60 * 1000);
@@ -374,7 +396,7 @@
   function load() { return fetch("/api/state", { credentials: "same-origin" }).then(function (r) { if (r.status === 401) { location.reload(); throw 0; } return r.json(); }).then(function (d) { apply("state", d); }); }
   function startPoll() { if (!poll) poll = setInterval(function () { load().catch(function () {}); }, 4000); }
   function stopPoll() { clearInterval(poll); poll = null; }
-  window.CKCTV = { tree: tree, setSlide: function (n, p) { if (p) slide.pending = p; setSlide(n, true); }, S: S, renderNow: function () { renderNow(); }, sleigh: sleigh, sleighLog: sleighLog, sleighRest: function () { lastSleigh = -Infinity; }, sparkCap: SPARK_MAX }; // for the checks
+  window.CKCTV = { tree: tree, setSlide: function (n, p) { if (p) slide.pending = p; setSlide(n, true); }, S: S, renderNow: function () { renderNow(); }, sleigh: sleigh, sleighLog: sleighLog, sleighRest: function () { lastSleigh = -Infinity; }, sparkCap: SPARK_MAX, checkVersion: function () { return checkVersion(); }, quietGap: function () { return quietGap(); }, verLog: verLog }; // for the checks
   renderNow();
   setSlide("tree");
   load().catch(function () {}).then(connect);

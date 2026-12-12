@@ -185,7 +185,9 @@ body:not(.awake) .foot button{opacity:.12}
 .soundpill:not([hidden]){animation:pillfade 1.5s ease 30s forwards} /* after 30 s it fades back so it never nags the room; still there to tap */
 .soundpill:hover,.soundpill:focus-visible{animation:none;opacity:1}
 @keyframes pillfade{to{opacity:.35}}
-@media (prefers-reduced-motion:reduce){.soundpill:not([hidden]){animation:none;opacity:.6}}
+.soundpill.again{animation:pillpulse 2.4s ease-in-out infinite;background:#FFF1C9} /* after an update it stays bright until tapped */
+@keyframes pillpulse{50%{box-shadow:0 0 0 1.2vh rgba(192,154,69,.28)}}
+@media (prefers-reduced-motion:reduce){.soundpill:not([hidden]){animation:none;opacity:.6}.soundpill.again{opacity:1}}
 .tvsound{display:inline-flex;align-items:center;gap:.6vh;margin-left:1vw}
 .tvsound #tvVol{min-width:4vh;text-align:center;font-variant-numeric:tabular-nums}
 .tvsound button{min-width:4.5vh}
