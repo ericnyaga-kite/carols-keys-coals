@@ -52,7 +52,7 @@ window.CKC = {
     "The First Noel", "Hark! The Herald Angels Sing", "Good King Wenceslas", "O Come, All Ye Faithful", "Away in a Manger",
     "O Little Town of Bethlehem", "Angels We Have Heard on High", "God Rest Ye Merry Gentlemen", "What Child Is This?", "O Holy Night"],
   /* Traditional, public-domain texts only. A second item of 1 marks a refrain.
-     Words follow the family lyrics sheet; What Child Is This? is not on that sheet. */
+     Every standard verse, from pre-1929 hymnals and carol books. */
   LYR: [
     ["wewish", [
       ["We wish you a Merry Christmas,\nWe wish you a Merry Christmas,\nWe wish you a Merry Christmas,\nAnd a Happy New Year!\nGood tidings we bring to you and your kin,\nGood tidings for Christmas and a Happy New Year!", 1],
@@ -75,6 +75,7 @@ window.CKC = {
       ["O little town of Bethlehem,\nHow still we see thee lie!\nAbove thy deep and dreamless sleep\nThe silent stars go by;\nYet in thy dark streets shineth\nThe everlasting Light;\nThe hopes and fears of all the years\nAre met in thee tonight."],
       ["For Christ is born of Mary,\nAnd gathered all above,\nWhile mortals sleep, the angels keep\nTheir watch of wondering love.\nO morning stars, together\nProclaim the holy birth!\nAnd praises sing to God the King,\nAnd peace to men on earth."],
       ["How silently, how silently,\nThe wondrous gift is given!\nSo God imparts to human hearts\nThe blessings of His heaven.\nNo ear may hear His coming,\nBut in this world of sin,\nWhere meek souls will receive Him still,\nThe dear Christ enters in."],
+      ["Where children pure and happy\nPray to the blessèd Child,\nWhere misery cries out to Thee,\nSon of the mother mild;\nWhere charity stands watching\nAnd faith holds wide the door,\nThe dark night wakes, the glory breaks,\nAnd Christmas comes once more."],
       ["O holy Child of Bethlehem!\nDescend to us, we pray;\nCast out our sin and enter in,\nBe born in us today.\nWe hear the Christmas angels\nThe great glad tidings tell;\nO come to us, abide with us,\nOur Lord Emmanuel!"]]],
     ["hark", [
       ["Hark! the herald angels sing,\n“Glory to the newborn King;\nPeace on earth, and mercy mild,\nGod and sinners reconciled!”\nJoyful, all ye nations, rise,\nJoin the triumph of the skies;\nWith the angelic host proclaim,\n“Christ is born in Bethlehem!”"],
@@ -82,6 +83,8 @@ window.CKC = {
       ["Christ, by highest heaven adored;\nChrist, the everlasting Lord;\nLate in time, behold Him come,\nOffspring of the Virgin’s womb:\nVeiled in flesh the Godhead see;\nHail the incarnate Deity,\nPleased as man with men to dwell,\nJesus, our Emmanuel."],
       ["Hark! the herald angels sing,\n“Glory to the newborn King!”", 1],
       ["Hail the heaven-born Prince of Peace!\nHail the Sun of Righteousness!\nLight and life to all He brings,\nRisen with healing in His wings.\nMild He lays His glory by,\nBorn that man no more may die,\nBorn to raise the sons of earth,\nBorn to give them second birth."],
+      ["Hark! the herald angels sing,\n“Glory to the newborn King!”", 1],
+      ["Come, Desire of nations, come,\nFix in us Thy humble home;\nRise, the woman’s conquering Seed,\nBruise in us the serpent’s head.\nAdam’s likeness now efface,\nStamp Thine image in its place:\nSecond Adam from above,\nReinstate us in Thy love."],
       ["Hark! the herald angels sing,\n“Glory to the newborn King!”", 1]]],
     ["angels", [
       ["Angels we have heard on high\nSweetly singing o’er the plains,\nAnd the mountains in reply\nEchoing their joyous strains."],
@@ -89,11 +92,19 @@ window.CKC = {
       ["Shepherds, why this jubilee?\nWhy your joyous strains prolong?\nWhat the gladsome tidings be\nWhich inspire your heavenly song?"],
       ["Gloria, in excelsis Deo!\nGloria, in excelsis Deo!", 1],
       ["Come to Bethlehem and see\nHim whose birth the angels sing;\nCome, adore on bended knee,\nChrist the Lord, the newborn King."],
+      ["Gloria, in excelsis Deo!\nGloria, in excelsis Deo!", 1],
+      ["See Him in a manger laid,\nWhom the choirs of angels praise;\nMary, Joseph, lend your aid,\nWhile our hearts in love we raise."],
       ["Gloria, in excelsis Deo!\nGloria, in excelsis Deo!", 1]]],
     ["first-noel", [
       ["The first Noel the angel did say\nWas to certain poor shepherds in fields as they lay;\nIn fields where they lay keeping their sheep,\nOn a cold winter’s night that was so deep."],
       ["Noel, Noel, Noel, Noel,\nBorn is the King of Israel.", 1],
       ["They looked up and saw a star\nShining in the east, beyond them far;\nAnd to the earth it gave great light,\nAnd so it continued both day and night."],
+      ["Noel, Noel, Noel, Noel,\nBorn is the King of Israel.", 1],
+      ["And by the light of that same star\nThree wise men came from country far;\nTo seek for a king was their intent,\nAnd to follow the star wherever it went."],
+      ["Noel, Noel, Noel, Noel,\nBorn is the King of Israel.", 1],
+      ["This star drew nigh to the north-west,\nO’er Bethlehem it took its rest,\nAnd there it did both stop and stay,\nRight over the place where Jesus lay."],
+      ["Noel, Noel, Noel, Noel,\nBorn is the King of Israel.", 1],
+      ["Then entered in those wise men three,\nFull reverently upon their knee,\nAnd offered there, in His presence,\nTheir gold, and myrrh, and frankincense."],
       ["Noel, Noel, Noel, Noel,\nBorn is the King of Israel.", 1],
       ["Then let us all with one accord\nSing praises to our heavenly Lord,\nThat hath made heaven and earth of naught,\nAnd with His blood mankind hath bought."],
       ["Noel, Noel, Noel, Noel,\nBorn is the King of Israel.", 1]]],
@@ -107,10 +118,20 @@ window.CKC = {
       ["In Bethlehem, in Israel, this blessed Babe was born,\nAnd laid within a manger upon this blessed morn;\nThe which His Mother Mary did nothing take in scorn."],
       ["O tidings of comfort and joy,\nComfort and joy,\nO tidings of comfort and joy!", 1],
       ["From God our Heavenly Father a blessed Angel came;\nAnd unto certain Shepherds brought tidings of the same:\nHow that in Bethlehem was born the Son of God by Name."],
+      ["O tidings of comfort and joy,\nComfort and joy,\nO tidings of comfort and joy!", 1],
+      ["“Fear not then,” said the Angel, “Let nothing you affright;\nThis day is born a Saviour of a pure Virgin bright,\nTo free all those who trust in Him from Satan’s power and might.”"],
+      ["O tidings of comfort and joy,\nComfort and joy,\nO tidings of comfort and joy!", 1],
+      ["The Shepherds at those tidings rejoicèd much in mind,\nAnd left their flocks a-feeding in tempest, storm and wind,\nAnd went to Bethlehem straightway, the Son of God to find."],
+      ["O tidings of comfort and joy,\nComfort and joy,\nO tidings of comfort and joy!", 1],
+      ["And when they came to Bethlehem where our dear Saviour lay,\nThey found Him in a manger where oxen feed on hay;\nHis Mother Mary kneeling down, unto the Lord did pray."],
+      ["O tidings of comfort and joy,\nComfort and joy,\nO tidings of comfort and joy!", 1],
+      ["Now to the Lord sing praises, all you within this place,\nAnd with true love and brotherhood each other now embrace;\nThis holy tide of Christmas all other doth deface."],
       ["O tidings of comfort and joy,\nComfort and joy,\nO tidings of comfort and joy!", 1]]],
     ["o-holy", [
       ["O holy night! The stars are brightly shining,\nIt is the night of the dear Savior’s birth.\nLong lay the world in sin and error pining,\nTill He appeared and the soul felt its worth.\nA thrill of hope the weary world rejoices,\nFor yonder breaks a new and glorious morn."],
       ["Fall on your knees! Oh, hear the angel voices!\nO night divine, O night when Christ was born;\nO night divine, O night, O night divine!", 1],
+      ["Led by the light of Faith serenely beaming,\nWith glowing hearts by His cradle we stand.\nSo led by light of a star sweetly gleaming,\nHere came the Wise Men from Orient land.\nThe King of kings lay thus in lowly manger,\nIn all our trials born to be our friend."],
+      ["He knows our need, to our weakness is no stranger,\nBehold your King! Before Him lowly bend!\nBehold your King, before Him lowly bend!", 1],
       ["Truly He taught us to love one another;\nHis law is love and His gospel is peace.\nChains shall He break, for the slave is our brother,\nAnd in His name all oppression shall cease.\nSweet hymns of joy in grateful chorus raise we,\nLet all within us praise His holy name."],
       ["Christ is the Lord! O praise His Name forever,\nHis power and glory evermore proclaim!\nO night divine, O night, O night divine!", 1]]],
     ["what-child", [
@@ -160,6 +181,10 @@ window.CKC = {
       ["O come, let us adore Him,\nO come, let us adore Him,\nO come, let us adore Him,\nChrist the Lord.", 1],
       ["God of God,\nLight of Light,\nLo, He abhors not the Virgin’s womb;\nVery God,\nBegotten, not created;"],
       ["O come, let us adore Him,\nO come, let us adore Him,\nO come, let us adore Him,\nChrist the Lord.", 1],
+      ["See how the shepherds,\nSummoned to His cradle,\nLeaving their flocks, draw nigh to gaze;\nWe too will thither\nBend our joyful footsteps;"],
+      ["O come, let us adore Him,\nO come, let us adore Him,\nO come, let us adore Him,\nChrist the Lord.", 1],
+      ["Lo, star-led chieftains,\nMagi, Christ adoring,\nOffer Him incense, gold, and myrrh;\nWe to the Christ Child\nBring our hearts’ oblations;"],
+      ["O come, let us adore Him,\nO come, let us adore Him,\nO come, let us adore Him,\nChrist the Lord.", 1],
       ["Sing, choirs of angels,\nSing in exultation,\nSing, all ye citizens of heaven above!\nGlory to God\nIn the highest;"],
       ["O come, let us adore Him,\nO come, let us adore Him,\nO come, let us adore Him,\nChrist the Lord.", 1],
       ["Yea, Lord, we greet Thee,\nBorn this happy morning;\nJesus, to Thee be glory given;\nWord of the Father,\nNow in flesh appearing;"],
@@ -185,6 +210,8 @@ window.CKC = {
     ["emmanuel", [
       ["O come, O come, Emmanuel,\nAnd ransom captive Israel,\nThat mourns in lonely exile here\nUntil the Son of God appear."],
       ["Rejoice! Rejoice! Emmanuel\nShall come to thee, O Israel.", 1],
+      ["O come, thou Wisdom from on high,\nWho orderest all things mightily;\nTo us the path of knowledge show,\nAnd teach us in her ways to go."],
+      ["Rejoice! Rejoice! Emmanuel\nShall come to thee, O Israel.", 1],
       ["O come, thou Rod of Jesse, free\nThine own from Satan’s tyranny;\nFrom depths of hell thy people save,\nAnd give them victory o’er the grave."],
       ["Rejoice! Rejoice! Emmanuel\nShall come to thee, O Israel.", 1],
       ["O come, thou Dayspring, come and cheer\nOur spirits by thine advent here;\nDisperse the gloomy clouds of night,\nAnd death’s dark shadows put to flight."],
@@ -192,6 +219,8 @@ window.CKC = {
       ["O come, thou Key of David, come,\nAnd open wide our heavenly home;\nMake safe the way that leads on high,\nAnd close the path to misery."],
       ["Rejoice! Rejoice! Emmanuel\nShall come to thee, O Israel.", 1],
       ["O come, O come, thou Lord of might,\nWho to thy tribes, on Sinai’s height,\nIn ancient times didst give the law\nIn cloud, and majesty, and awe."],
+      ["Rejoice! Rejoice! Emmanuel\nShall come to thee, O Israel.", 1],
+      ["O come, Desire of nations, bind\nAll peoples in one heart and mind;\nBid envy, strife and quarrels cease;\nFill the whole world with heaven’s peace."],
       ["Rejoice! Rejoice! Emmanuel\nShall come to thee, O Israel.", 1]]],
     ["go-tell", [
       ["While shepherds kept their watching\nO’er silent flocks by night,\nBehold, throughout the heavens\nThere shone a holy light."],
@@ -261,6 +290,10 @@ window.CKC = {
       ["We are not daily beggars\nThat beg from door to door,\nBut we are neighbours’ children\nWhom you have seen before."],
       ["Love and joy come to you,\nAnd to you your wassail too,\nAnd God bless you, and send you\nA happy New Year,\nAnd God send you a happy New Year.", 1],
       ["Good master and good mistress,\nAs you sit by the fire,\nPray think of us poor children\nWho wander in the mire."],
+      ["Love and joy come to you,\nAnd to you your wassail too,\nAnd God bless you, and send you\nA happy New Year,\nAnd God send you a happy New Year.", 1],
+      ["We have got a little purse\nOf stretching leather skin;\nWe want a little of your money\nTo line it well within."],
+      ["Love and joy come to you,\nAnd to you your wassail too,\nAnd God bless you, and send you\nA happy New Year,\nAnd God send you a happy New Year.", 1],
+      ["Bring us out a table,\nAnd spread it with a cloth;\nBring us out a mouldy cheese,\nAnd some of your Christmas loaf."],
       ["Love and joy come to you,\nAnd to you your wassail too,\nAnd God bless you, and send you\nA happy New Year,\nAnd God send you a happy New Year.", 1],
       ["God bless the master of this house,\nLikewise the mistress too,\nAnd all the little children\nThat round the table go."],
       ["Love and joy come to you,\nAnd to you your wassail too,\nAnd God bless you, and send you\nA happy New Year,\nAnd God send you a happy New Year.", 1]]]
