@@ -464,6 +464,13 @@ function renderGlow() {
   $("relive").hidden = !on; $("reviewForm").hidden = !on || !ME; $("glowStats").hidden = !on; $("noteHead").hidden = !on;
   [].forEach.call(document.querySelectorAll(".earnglow"), function (li) { li.hidden = !on; });
   $("earnGame").hidden = on; // live games need the host, so in the afterglow they are not a way to earn
+  $("earnHang").hidden = !on; $("earnMore").hidden = !on; $("earnSub").hidden = !on; $("earnGames").hidden = on;
+  if (on) $("earnSub").textContent = "Keep sharing until " + C.shortDay(C.afterEnd());
+  /* the Encore: the tree first, the counts and the short card under it */
+  var tb = document.querySelector("#view-tree .treebox"), hm = $("hangMsg");
+  if (on && tb.nextElementSibling !== $("earnCard")) { tb.after($("earnCard")); $("earnCard").after($("glowStats")); }
+  else if (!on && hm.previousElementSibling !== $("earnCard")) { hm.before($("glowStats")); hm.before($("earnCard")); }
+  renderEarnTitle();
   renderKeepNote();
   if (!on) return;
   if (!rvBuilt) {
@@ -1213,12 +1220,13 @@ function renderCheers() {
 var myTree = CKCTree.create($("pTree"), { id: "ph", names: false });
 function renderLights() { myTree.setLights(CKCTree.lights(S)); myTree.setStar(!!S.star); }
 function renderTree() { myTree.setTree(S.tree); renderLights(); myTree.setPick(!!(ME && ME.unhung > 0), hangAt); renderSpark(); }
+function renderEarnTitle() { var b = ME ? ME.baubles | 0 : 0; $("earnT").textContent = glowOn() ? "Encore" : b ? "Earn another bauble" : "How to earn a bauble"; }
 function renderEarn(n) { // the count is always there; with nothing to hang, how to earn one
   var b = ME ? ME.baubles | 0 : 0, A = acts();
   $("bCount").hidden = !ME; $("earnCard").hidden = !ME || n > 0;
   if (!ME) return;
   $("bCount").textContent = "Your baubles: " + b + " earned · " + n + " to hang";
-  $("earnT").textContent = b ? "Earn another bauble" : "How to earn a bauble";
+  renderEarnTitle();
   var inv = (ME.invites | 0) < 12; $("earnInv").hidden = !inv; $("earnInvite").hidden = !inv;
 }
 function renderTray() {

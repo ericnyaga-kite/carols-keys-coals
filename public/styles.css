@@ -1039,3 +1039,8 @@ body[data-stage="glow"] .runshow, body[data-stage="after"] .runshow, body[data-s
 .agrev .hh{color:var(--red)}
 .agrev .link{margin-left:.5rem;min-height:36px}
 body[data-stage="after"] .nowphoto{display:none}
+
+/* v54b: the Encore card on the Tree tab: short, under the tree */
+.earnsub{margin:-.3rem 0 .4rem;font-weight:700;color:var(--green)}
+.earnmore summary{min-height:44px;display:flex;align-items:center;font-weight:700;color:var(--green);cursor:pointer}
+body[data-stage="glow"] #view-tree .explain{display:none}
