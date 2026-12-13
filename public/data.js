@@ -349,6 +349,7 @@ window.CKC = {
   /* C.LOCKED: the server says the afterglow is over and the room is locked (the hosts keep the archive). */
   C.afterEnd = function () { return C.AFTER_END || nextDays(C.EVENT_DAY, C.AFTER_DAYS); };
   C.inAfterglow = function (day) { day = day || (C.testClock || eat)().day; return day > C.EVENT_DAY && day <= C.afterEnd(); };
+  C.shortDay = function (d) { try { return new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).replace(",", ""); } catch (e) { return d; } };
   C.dayName = function (d) { try { return new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }); } catch (e) { return d; } };
   C.WRAP_MIN = 18 * 60; // from 6:00 PM on the day it is the thank-you, whatever the marker says
   function nextDay(d) { var x = new Date(d + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() + 1); return x.toISOString().slice(0, 10); }
@@ -359,10 +360,10 @@ window.CKC = {
     var N = C.PERF.length, t = (C.testClock || eat)(), first = C.PERF[0].name, practice = opts && opts.practice;
     var thanks = { kind: "end", ribbon: "Thank you for coming", label: "That’s a wrap", name: "Merry Christmas, and thank you!", next: "Save your tree picture on the Tree tab, and players can save their notes on More." };
     if (!practice) {
-      if (t.day > C.EVENT_DAY && t.day <= C.afterEnd() && !C.LOCKED) return { kind: "glow", ribbon: "Thank you for coming", label: "The afterglow · until " + C.dayName(C.afterEnd()), name: "Thanks for joining. Relive it!",
-        next: "Keep the cheer going until the end of " + C.dayName(C.afterEnd()) + ": photos, notes, baubles and games are all still here." };
+      if (t.day > C.EVENT_DAY && t.day <= C.afterEnd() && !C.LOCKED) return { kind: "glow", ribbon: "Encore until " + C.shortDay(C.afterEnd()), label: "Encore · until " + C.dayName(C.afterEnd()), name: "Thanks for joining. Relive it!",
+        next: "Encore: keep sharing until the end of " + C.dayName(C.afterEnd()) + ". Photos, notes, baubles and games are all still here." };
       if (t.day > C.EVENT_DAY || C.LOCKED) return { kind: "after", ribbon: "Thank you for coming", label: "Saturday 12 December 2026", name: "Thank you for coming",
-        next: C.LOCKED ? "The afterglow has ended. The hosts keep a copy of the tree, notes and photos, with nicknames only. Ask them if you’d like yours removed. Merry Christmas from the Kyakas!"
+        next: C.LOCKED ? "The Encore has ended. The hosts keep a copy of the tree, notes and photos, with nicknames only. Ask them if you’d like yours removed. Merry Christmas from the Kyakas!"
           : "That was the day. Everything shared here has been cleared. Merry Christmas from the Kyakas!" };
       // Before the day nobody is ever told something is playing, whatever the marker says.
       if (t.day < C.EVENT_DAY) {

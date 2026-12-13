@@ -759,7 +759,7 @@ export function handle(s, method, path, body, ctx) {
     if (path === "/api/host/archive/delete") return ok({ ok: true }, { wipe: true, all: true });
     if (path === "/api/host/afterglow") { // {end: true}: end the afterglow now (the room locks; the hosts keep the archive)
       if (body.end !== true) return err(400, "end: true");
-      if (!(ctx.today > ctx.eventDay)) return err(409, "The afterglow starts after the event day.");
+      if (!(ctx.today > ctx.eventDay)) return err(409, "The Encore starts after the event day.");
       return ok({ ok: true }, { endAfterglow: true });
     }
     if (path === "/api/host/teams") {

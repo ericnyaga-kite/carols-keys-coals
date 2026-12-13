@@ -399,7 +399,7 @@ $("hbAll").addEventListener("click", function () { // a second tap within 4 seco
 var agArm = 0;
 function renderAfterTile() {
   var t = todayKey(), end = C.afterEnd(), over = t > end || C.LOCKED;
-  $("agSum").textContent = over ? "The afterglow is over" : "Afterglow until " + C.dayName(end);
+  $("agSum").textContent = over ? "The Encore is over" : "Encore until " + C.dayName(end);
   $("agNote").textContent = over ? (C.LOCKED ? "The app is locked: guests see only the thank-you. The archive below is kept for 30 days unless you delete it sooner." : "Guests see the thank-you.")
     : "Until the end of " + C.dayName(end) + " guests keep their nicknames and can cheer, share photos, leave notes, review, hang baubles and play. Then the app locks for guests and you keep the archive.";
   $("agEnd").hidden = !(t > C.EVENT_DAY && t <= end) || C.LOCKED;
@@ -408,9 +408,9 @@ function renderAfterTile() {
 $("agTile").addEventListener("toggle", function () { if (this.open) renderAfterTile(); });
 $("agEnd").addEventListener("click", function () { // a second tap within 4 seconds, so a stray tap never ends it
   var b = this;
-  if (Date.now() - agArm > 4000) { agArm = Date.now(); b.textContent = "Tap again to lock the app for guests now"; setTimeout(function () { b.textContent = "End the afterglow now"; }, 4000); return; }
-  agArm = 0; b.textContent = "End the afterglow now";
-  post("/api/host/afterglow", { end: true }, true).then(function (r) { C.AFTER_END = r.afterEnd; store.set("ckc-afterend", r.afterEnd); toast("The afterglow has ended. Guests see the thank-you; you keep the archive."); renderAfterTile(); renderNow(); },
+  if (Date.now() - agArm > 4000) { agArm = Date.now(); b.textContent = "Tap again to lock the app for guests now"; setTimeout(function () { b.textContent = "End the Encore now"; }, 4000); return; }
+  agArm = 0; b.textContent = "End the Encore now";
+  post("/api/host/afterglow", { end: true }, true).then(function (r) { C.AFTER_END = r.afterEnd; store.set("ckc-afterend", r.afterEnd); toast("The Encore has ended. Guests see the thank-you; you keep the archive."); renderAfterTile(); renderNow(); },
     function (e) { toast(e.status === 403 ? "Host key not accepted." : e.message || "Couldn’t reach the server."); });
 });
 /* the archive: the hosts' read-only copy, nicknames only; player and moment names are added here from the programme */
@@ -461,7 +461,7 @@ function renderKeepNote() { // the one-time retention banner, for guests already
 $("keepNoteOk").addEventListener("click", function () { store.set("ckc-keepnote", "1"); $("keepNote").hidden = true; });
 function renderGlow() {
   var on = glowOn(), G = S.glow || { fav: [], reviews: 0, likes: {} };
-  $("relive").hidden = !on; $("reviewForm").hidden = !on || !ME; $("glowStats").hidden = !on;
+  $("relive").hidden = !on; $("reviewForm").hidden = !on || !ME; $("glowStats").hidden = !on; $("noteHead").hidden = !on;
   [].forEach.call(document.querySelectorAll(".earnglow"), function (li) { li.hidden = !on; });
   $("earnGame").hidden = on; // live games need the host, so in the afterglow they are not a way to earn
   renderKeepNote();
@@ -1120,7 +1120,7 @@ function renderNow() {
   hs.textContent = pr ? "Practice: only this phone sees it. Guests see “" + guests.ribbon + "”."
     : F.clock ? "Following the clock, tap Next to take over."
     : st.kind === "after" ? "The day is over: guests see the thank-you."
-    : st.kind === "glow" ? "Afterglow until the end of " + C.dayName(C.afterEnd()) + ": guests see the thank-you and can keep reacting."
+    : st.kind === "glow" ? "Encore until the end of " + C.dayName(C.afterEnd()) + ": guests see the thank-you and can keep reacting."
     : live ? "Live: guests see this" : "Not started: guests see “" + st.ribbon + "”";
   $("hsWhen").textContent = !pr && S.nowAt ? "Last changed " + clockText(S.nowAt) : "";
   var t = performance.now(), aStart = armed.start && t - armed.start < 4000, aStop = armed.stop && t - armed.stop < 4000;

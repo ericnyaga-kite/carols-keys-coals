@@ -153,7 +153,7 @@ export async function edge(request, env, io) {
   if (p === "/api/photos" || p === "/api/photos.zip" || p.startsWith("/api/photos/") || p.startsWith("/api/host/photos/")) {
     let nick = "", perf = -1;
     // Once the afterglow has ended the room is locked: the gallery is for the hosts only (their archive).
-    if (!isHostReq && p !== "/api/photos.zip" && (await roomLocked(io, url))) return json(410, { error: "The afterglow has ended. Thank you for coming!", locked: true });
+    if (!isHostReq && p !== "/api/photos.zip" && (await roomLocked(io, url))) return json(410, { error: "The Encore has ended. Thank you for coming!", locked: true });
     const upload = gid && request.method === "POST" && p === "/api/photos";
     if (upload) { // the uploader's festive nickname, and who was on when it was taken (event day only), from the room
       try {

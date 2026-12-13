@@ -146,6 +146,6 @@ export class Room {
     if (p === "/api/host/check") return host ? json(200, { ok: true }) : json(403, { error: "host key" });
     if (host && m === "GET" && p === "/api/host/archive") return json(200, archive(this.s));
     if (host && m === "POST" && (p === "/api/host/archive/delete" || p === "/api/host/wipe")) { await this.wipe(); return json(200, { ok: true }); }
-    return json(410, { error: "The afterglow has ended. Thank you for coming!", locked: true });
+    return json(410, { error: "The Encore has ended. Thank you for coming!", locked: true });
   }
 }

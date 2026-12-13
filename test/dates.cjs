@@ -135,7 +135,7 @@ const EAT = (day, hm) => new Date(day + "T" + hm + ":00+03:00");
   /* ---------- Sunday ---------- */
   await at("2026-12-13", "10:00");
   g = await guest(); t = await tvNow();
-  check(/Thank you for coming/.test(g.ribbon) && !/now playing/i.test(g.all) && /Thanks for joining/.test(t.name + t.lbl), "Sunday: the afterglow thank-you only, on phones and the TV");
+  check(/Encore until Sat 19 Dec/.test(g.ribbon) && !/now playing/i.test(g.all) && /Thanks for joining/.test(t.name + t.lbl), "Sunday: the Encore thank-you only, on phones and the TV");
   check(await Z.evaluate(() => ctx().now) === -1, "Sunday: the piano zone tablet gives no player story");
   await shot(A, "sun-guest");
 

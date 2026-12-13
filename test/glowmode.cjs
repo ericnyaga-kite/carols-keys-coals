@@ -57,6 +57,8 @@ const shot = async (p, n) => { if (SHOTS) await p.screenshot({ path: SHOTS + "/"
   /* the review */
   await p.goto(BASE + "/#notes"); await p.waitForTimeout(500);
   check(await p.isVisible("#reviewForm"), "More: What did you like most?");
+  check(/Encore: send a message to the performers/.test(await p.textContent("#noteHead")) && await p.isVisible("#noteHead"), "the note form says Encore: send a message to the performers");
+  check(/Encore until Tue 15 Dec|Encore until Sat 19 Dec/.test(await p.textContent("#nowText")), "the banner on every tab says Encore until Sat 19 Dec: " + await p.textContent("#nowText"));
   await p.click("#rvHearts .heart:nth-child(5)"); await p.fill("#rvText", "The sing-along, all of us together");
   await p.click("#rvSend");
   check(await toastSeen(p, /gold-ribbon bauble/), "a review earns a bauble too");
@@ -91,7 +93,7 @@ const shot = async (p, n) => { if (SHOTS) await p.screenshot({ path: SHOTS + "/"
   await h.goto(BASE + "/?h#host=" + KEY); await h.waitForSelector("#host:not([hidden])", { state: "attached", timeout: 10000 });
   await h.click('#tabs a[data-tab="host"]'); await h.waitForTimeout(500);
   check(await h.isHidden(".runshow"), "Host tab: no Start recital or Previous player in the afterglow");
-  check(/Afterglow until Saturday 19 December/.test(await h.textContent("#agSum")), "Afterglow until Saturday 19 December");
+  check(/Encore until Saturday 19 December/.test(await h.textContent("#agSum")), "Encore until Saturday 19 December");
   await h.click("#agTile > summary"); await h.waitForTimeout(300);
   check(await h.isVisible("#agEnd") && await h.isVisible("#agDl") && await h.isHidden("#agDel"), "end early and download the archive; no delete while it is live");
   await h.click("#agRevBox > summary"); await h.waitForTimeout(800);
@@ -117,7 +119,7 @@ const shot = async (p, n) => { if (SHOTS) await p.screenshot({ path: SHOTS + "/"
   check((await p.evaluate(() => fetch("/api/photos").then((r) => r.status))) === 410, "the gallery is closed to guests");
   await shot(p, "glowmode-locked");
   await h.reload(); await h.waitForTimeout(1200); await h.click('#tabs a[data-tab="host"]'); await h.waitForTimeout(400);
-  check(/The afterglow is over/.test(await h.textContent("#agSum")), "the host sees the afterglow is over");
+  check(/The Encore is over/.test(await h.textContent("#agSum")), "the host sees the Encore is over");
   await h.click("#agTile > summary"); await h.waitForTimeout(300);
   const [dl] = await Promise.all([h.waitForEvent("download", { timeout: 8000 }).catch(() => null), h.click("#agDl")]);
   let arc = null; if (dl) { try { arc = JSON.parse(fs.readFileSync(await dl.path(), "utf8")); } catch (e) {} }

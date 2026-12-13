@@ -374,6 +374,9 @@
     ["teams", "moment", "quest", "tree", "spark", "chain", "leaders", "guests", "star", "family", "notice", "shares"].forEach(function (k) { if (d[k] !== undefined) S[k] = d[k]; }); renderNotice(); }
   function all() { renderNow(); checkStar(); renderTree(); renderBoards(); renderMoment(); checkGen(); slidesGate(); }
   function apply(type, d) {
+    // the afterglow is over and the room is locked: the TV shows only the thank-you
+    if ((type === "state" || type === "reset") && d && d.locked) { C.LOCKED = true; d = { now: -1, nowAt: 0, cheers: 0, tree: {}, guests: 0, chain: [], leaders: [], family: [], srv: d.srv }; }
+    else if (type === "state" || type === "reset") C.LOCKED = false;
     if (type === "state" || type === "reset") { S.now = d.now; S.nowAt = d.nowAt || 0; if (d.srv) skew = Date.now() - d.srv; S.sing = d.sing || null; S.cheers = d.cheers || 0; applyGame(d); if (type === "reset") { first = true; tree.setTree({}, true); starAt = null; celebrated = 1; } all(); return; }
     if (type === "now") { if (S.now < 0 && d.now >= 0) CKCSound.play("fanfare"); S.now = d.now; S.nowAt = d.nowAt || 0; if (d.srv) skew = Date.now() - d.srv; renderNow(); }
     if (type === "sing") { if (d.sing && d.sing !== S.sing) CKCSound.play("fanfare"); S.sing = d.sing || null; renderNow(); }

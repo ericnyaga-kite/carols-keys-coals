@@ -118,7 +118,7 @@ const EAT = (d, hm) => new Date(d + "T" + hm + ":00+03:00");
     ["day-mid", "Mid programme (3:30 PM)", "2026-12-12", "15:30", 3, /Now playing/i],
     ["day-sing", "Finale: carol sing-along (4:05 PM)", "2026-12-12", "16:05", N, /sing-along/],
     ["day-end", "After the end (5:30 PM)", "2026-12-12", "17:30", N + 1, /wrap|thank/i],
-    ["day-midnight", "Past midnight (00:30 Sun)", "2026-12-13", "00:30", -1, /Thank you for coming/],
+    ["day-midnight", "Past midnight (00:30 Sun): the Encore", "2026-12-13", "00:30", -1, /Encore until Sat 19 Dec/],
   ];
   for (const [id, title, d, hm, now, expect] of STAGES) {
     await H("/api/host/now", { now });

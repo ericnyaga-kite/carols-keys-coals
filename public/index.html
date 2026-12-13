@@ -297,6 +297,7 @@
     <p class="sndsw" data-in="notes"><button type="button" class="link" id="tourAgain">Show me around</button></p>
     <nav class="segs" data-for="more" aria-label="Sections"><button type="button" data-seg="notes" aria-pressed="true">Write a note</button><button type="button" data-seg="keep" aria-pressed="false">Read notes</button><button type="button" data-seg="photos" aria-pressed="false">Photos</button><button type="button" data-seg="thanks" aria-pressed="false">Thanks</button></nav>
     <details class="explain" data-in="notes"><summary>About notes</summary><p class="intro">Leave a few kind words for a player. Notes are signed with your nickname, so add your name in the note if you’d like them to know it’s you. Notes stay sealed until the hosts open them at the end, then players save theirs as a keepsake picture.</p></details>
+    <p class="label notehead" id="noteHead" data-in="notes" hidden>Encore: send a message to the performers</p>
     <form id="noteForm" data-in="notes" class="card form" autocomplete="off">
       <label for="noteTo">To</label>
       <select id="noteTo"></select>
@@ -441,7 +442,7 @@
         <summary><span id="actSum">Activities: all on</span></summary>
         <div class="sheet" role="dialog" aria-label="Activities">
           <div class="sheethead"><b>Activities</b><button type="button" class="link sheetx">Close</button></div>
-        <p class="fine">Switch an activity off and it disappears from guests’ phones, the TV and the tablet games menu straight away. Everything is on again when the room is next cleared (after the afterglow); Wipe everything keeps your choices.</p>
+        <p class="fine">Switch an activity off and it disappears from guests’ phones, the TV and the tablet games menu straight away. Everything is on again when the room is next cleared (after the Encore); Wipe everything keeps your choices.</p>
         <div class="acts" id="acts">
           <label class="act master"><input type="checkbox" role="switch" data-act="stickers"><span><b>Use stickers and cards</b><small id="actStickersNote">Off: every game, zone and refill runs on on-screen buttons and typed numbers. Typed numbers and sign codes also work while it is on, so a reader that fails needs no switch.</small></span></label>
           <label class="act"><input type="checkbox" role="switch" data-act="quest"><span><b>Garden Carol Quest</b></span></label>
@@ -564,14 +565,14 @@
         </div>
       </details>
       <details class="hostmore tile" name="host" id="agTile">
-        <summary><span id="agSum">The afterglow</span></summary>
-        <div class="sheet" role="dialog" aria-label="The afterglow">
-          <div class="sheethead"><b>The afterglow</b><button type="button" class="link sheetx">Close</button></div>
+        <summary><span id="agSum">The Encore</span></summary>
+        <div class="sheet" role="dialog" aria-label="The Encore">
+          <div class="sheethead"><b>The Encore</b><button type="button" class="link sheetx">Close</button></div>
         <p class="fine" id="agNote"></p>
-        <button id="agEnd" class="alt" type="button" hidden>End the afterglow now</button>
+        <button id="agEnd" class="alt" type="button" hidden>End the Encore now</button>
         <div class="agarc" id="agArc">
           <h3>The archive</h3>
-          <p class="fine" id="agArcNote">When the afterglow ends the app locks for guests and the hosts keep a read-only copy: the tree, counts, notes, reviews, the favourite-moment tally and the photos. Nicknames only.</p>
+          <p class="fine" id="agArcNote">When the Encore ends the app locks for guests and the hosts keep a read-only copy: the tree, counts, notes, reviews, the favourite-moment tally and the photos. Nicknames only.</p>
           <div class="row">
             <button id="agDl" class="alt" type="button">Download the archive (JSON)</button>
             <button id="agZip" class="alt" type="button">Download all photos (zip)</button>
@@ -589,7 +590,7 @@
         <summary>Wipe everything</summary>
         <div class="sheet" role="dialog" aria-label="Wipe everything">
           <div class="sheethead"><b>Wipe everything</b><button type="button" class="link sheetx">Close</button></div>
-        <p class="fine">Clears every guest, nickname, cheer, bauble, note, request and score on every phone and the TV, and starts again. Photos, the activity switches and the afterglow dates are kept. It cannot be undone.</p>
+        <p class="fine">Clears every guest, nickname, cheer, bauble, note, request and score on every phone and the TV, and starts again. Photos, the activity switches and the Encore dates are kept. It cannot be undone.</p>
         <button id="hostWipe" class="danger" type="button">Wipe everything (start the day again)</button>
         </div>
       </details>

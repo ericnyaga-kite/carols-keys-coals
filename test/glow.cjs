@@ -40,7 +40,7 @@ const shift = (iso) => `(() => { let at = ${Date.parse(iso)}; try { const v = lo
   await h.goto(BASE + "/#code=" + encodeURIComponent(CODE)); await h.waitForSelector("#welcome:not([hidden])"); await h.click("#wOk");
   await h.goto(BASE + "/?h#host=" + KEY); await h.waitForSelector("#host:not([hidden])", { state: "attached", timeout: 10000 });
   await h.click('#tabs a[data-tab="host"]'); await h.waitForTimeout(400);
-  check(/Afterglow until Saturday 19 December/.test(await h.textContent("#agSum")), "Host tab: Afterglow until Saturday 19 December");
+  check(/Encore until Saturday 19 December/.test(await h.textContent("#agSum")), "Host tab: Encore until Saturday 19 December");
   await h.click("#agTile > summary"); await h.waitForTimeout(300);
   check(await h.isVisible("#agEnd") && /photos/.test(await h.textContent("#agNote")), "with a way to end it early, and what that clears");
   if (SHOTS) await h.screenshot({ path: SHOTS + "/glow-host.png" });
