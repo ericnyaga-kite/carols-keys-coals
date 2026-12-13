@@ -181,7 +181,7 @@ export function emptyState(day) {
     moment: null, answers: {}, quest: null,
     guests: {},                 // gid -> {nick, team, by, at, baubles, hung, invites}
     nicks: {},                  // nick -> gid
-    tree: {},                   // spot -> {nick, team, at}
+    tree: {},                   // spot -> {nick, team, at, colour?, glow?}
     spark: { joins: 0, stations: 0, answers: 0 },
     chain: [],                  // newest first: {from, to, at}
     stickers: {},               // phone sticker number 1..99 -> gid
@@ -214,7 +214,7 @@ export function archive(s) {
   return {
     made: new Date().toISOString(), lockedOn: s.lockedOn || null, afterEnd: s.afterEnd || null,
     counts: { guests: gs.length, baubles: Object.keys(s.tree).length, notes: s.messages.length, reviews: Object.keys(s.reviews || {}).length, cheers: s.cheers, requests: s.requests.length, likes: Object.values(likeCounts(s)).reduce((a, b) => a + b, 0) },
-    tree: Object.entries(s.tree).map(([spot, b]) => ({ spot: +spot, nick: b.nick, team: s.teams.names[b.team] || "", glow: !!b.glow, at: b.at })),
+    tree: Object.entries(s.tree).map(([spot, b]) => ({ spot: +spot, nick: b.nick, team: s.teams.names[b.team] || "", colour: b.colour || "", glow: !!b.glow, at: b.at })),
     notes: s.messages.map((m) => ({ to: m.to, by: m.by, text: m.text, at: m.at })),
     reviews: Object.values(s.reviews || {}).map((r) => ({ by: r.by, hearts: r.hearts, text: r.text, at: r.at })),
     favourite: glowState(s).fav, requests: s.requests.map((r) => ({ title: r.title, votes: r.votes, sung: r.sung })),
@@ -254,6 +254,8 @@ export function notesPayload(s) {
   for (const m of s.messages) if (m.to >= 0 && m.to < PLAYERS) counts[m.to]++;
   return { messages: s.notesOpen ? s.messages : [], notes: { open: !!s.notesOpen, count: s.messages.length, counts } };
 }
+/* the colours a guest can pick for a bauble (public/tree.js draws them; keep the two lists in step) */
+export const COLOURS = ["red", "gold", "blue", "silver", "green", "purple", "white", "pink"];
 export function publicState(s) {
   return Object.assign({ rev: s.rev, srv: Date.now(), afterEnd: s.afterEnd || null, afterKeep: s.afterKeep !== false, glow: glowState(s), now: s.now, nowAt: s.nowAt || 0, sing: s.sing || null, cheers: s.cheers, requests: s.requests }, notesPayload(s), gameState(s));
 }
@@ -531,12 +533,16 @@ export function handle(s, method, path, body, ctx) {
   }
   if (path === "/api/hang") {
     if (!guest) return err(401, "join first");
+    const colour = body.colour == null || body.colour === "" ? "" : String(body.colour);
+    if (colour && !COLOURS.includes(colour)) return err(400, "Pick one of the bauble colours.");
     if (guest.baubles - guest.hung <= 0) return err(409, "No bauble to hang yet");
     const spot = body.spot | 0;
     if (spot < 0 || spot >= SPOTS) return err(400, "spot");
     if (s.tree[spot]) return err(409, "Someone just hung one there. Pick another spot.");
     guest.hung++;
-    s.tree[spot] = glow ? { nick: guest.nick, team: guest.team, at: Date.now(), glow: 1 } : { nick: guest.nick, team: guest.team, at: Date.now() };
+    s.tree[spot] = { nick: guest.nick, team: guest.team, at: Date.now() };
+    if (colour) s.tree[spot].colour = colour; // the guest's pick; baubles from before v57 have none and keep their team colour
+    if (glow) s.tree[spot].glow = 1;
     return changed("hang", Object.assign({ spot, bauble: s.tree[spot] }, gameState(s)), { ok: true, me: me(s, ctx.gid) });
   }
 

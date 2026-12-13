@@ -12,7 +12,7 @@ var store = {
 
 /* ---------- nothing kept past the day ---------- */
 function todayKey() { return (C.testClock || C.clock)().day; } // Nairobi date, like the programme
-var PERSONAL = ["ckc-cheers", "ckc-outbox", "ckc-seen", "ckc-notice-x", "ckc-family", "ckc-voted", "ckc-day", "ckc-install", "ckc-welcomed", "ckc-cid", "ckc-team", "ckc-claps", "ckc-name", "ckc-photo-ok", "ckc-playseg", "ckc-tour", "ckc-keepnote"];
+var PERSONAL = ["ckc-cheers", "ckc-outbox", "ckc-seen", "ckc-notice-x", "ckc-family", "ckc-voted", "ckc-day", "ckc-install", "ckc-welcomed", "ckc-cid", "ckc-team", "ckc-claps", "ckc-name", "ckc-photo-ok", "ckc-playseg", "ckc-tour", "ckc-keepnote", "ckc-bcol"];
 /* Through the afterglow (the event day and the week after) this phone keeps its nickname and things; a new day
    outside it, or any day after it, starts clean. The server sends the last day (afterEnd) and whether the room
    is kept across the week (afterKeep); until it has, the defaults in data.js stand. */
@@ -1237,9 +1237,26 @@ function renderTray() {
   if (n <= 0) return;
   var s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   s.setAttribute("class", "grab"); s.setAttribute("aria-hidden", "true");
-  CKCTree.bauble(s, "tr", ME.team); tray.appendChild(s);
+  CKCTree.bauble(s, "tr", ME.team, bColour()); tray.appendChild(s);
   tray.appendChild(el("span", null, n === 1 ? "Drag your bauble onto a glowing spot, or tap a spot." : "You have " + n + " baubles. Drag one onto a glowing spot, or tap a spot."));
   s.addEventListener("pointerdown", startDrag);
+  /* pick its colour: the choice is remembered on this phone; until then each bauble takes the next colour */
+  var row = el("div", "bcols"); row.setAttribute("role", "group"); row.setAttribute("aria-label", "Bauble colour");
+  CKCTree.COLOURS.forEach(function (c) {
+    var b = el("button", "bcol"); b.type = "button"; b.dataset.colour = c.id; b.setAttribute("aria-label", c.name); b.setAttribute("aria-pressed", String(bColour() === c.id));
+    var sw = el("span"); sw.style.background = c.hex; b.appendChild(sw);
+    b.addEventListener("click", function () { store.set("ckc-bcol", c.id); CKCTree.bauble(s, "tr", ME.team, c.id); [].forEach.call(row.children, function (x) { x.setAttribute("aria-pressed", String(x === b)); }); });
+    row.appendChild(b);
+  });
+  tray.appendChild(row);
+}
+var BCOL_ROT = ["red", "gold", "blue", "silver", "green", "purple", "pink"];
+function bColour() {
+  var c = store.get("ckc-bcol"), ok = CKCTree.COLOURS.some(function (x) { return x.id === c; });
+  if (ok) return c;
+  var h = 0, nick = (ME && ME.nick) || ""; for (var i = 0; i < nick.length; i++) h = (h * 31 + nick.charCodeAt(i)) % 997;
+  var hung = ME ? Math.max(0, (ME.baubles | 0) - (ME.unhung | 0)) : 0; // baubles already hung: each one takes the next colour
+  return BCOL_ROT[(h + hung) % BCOL_ROT.length];
 }
 var hanging = false, stillMotion = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
 var BAUBLE_PX = 1.8; // the drag ghost draws the bauble at 1.8 px per tree unit
@@ -1253,8 +1270,9 @@ function hangFrom(spot, cx, cy, pxPerUnit) {
   hanging = true;
   var q = cx == null ? null : myTree.toLocal(cx, cy), t = myTree.spotAt(spot);
   var from = q && t ? { x: q.x - t.x, y: q.y - t.y, scale: (pxPerUnit || BAUBLE_PX) / q.ppu } : null;
-  myTree.hang(spot, ME.nick, ME.team, from);
-  post("/api/hang", { spot: spot }).then(function (r) {
+  var colour = bColour();
+  myTree.hang(spot, ME.nick, ME.team, from, colour);
+  post("/api/hang", { spot: spot, colour: colour }).then(function (r) {
     hanging = false; ME = r.me; renderMe(); formMsg("hangMsg", "Hung! Look at the TV.");
   }, function (e) {
     hanging = false; myTree.unhang(spot);
@@ -1264,7 +1282,7 @@ function hangFrom(spot, cx, cy, pxPerUnit) {
 var drag = null;
 function startDrag(e) {
   e.preventDefault();
-  var gh = document.createElementNS("http://www.w3.org/2000/svg", "svg"); gh.setAttribute("class", "ghost"); CKCTree.bauble(gh, "gh", ME.team); document.body.appendChild(gh);
+  var gh = document.createElementNS("http://www.w3.org/2000/svg", "svg"); gh.setAttribute("class", "ghost"); CKCTree.bauble(gh, "gh", ME.team, bColour()); document.body.appendChild(gh);
   drag = { gh: gh, lastX: e.clientX, vx: 0, near: -1, x: e.clientX, y: e.clientY, rot: 0 }; e.currentTarget.style.opacity = .25;
   moveDrag(e); addEventListener("pointermove", moveDrag); addEventListener("pointerup", endDrag, { once: true }); addEventListener("pointercancel", cancelDrag, { once: true });
 }

@@ -1090,3 +1090,11 @@ body[data-stage="after"] .nowphoto{display:none}
 .earnmore summary{min-height:44px;display:flex;align-items:center;font-weight:700;color:var(--green);cursor:pointer}
 body[data-stage="glow"] #view-tree .explain{display:none}
 .qpic,.phbgrid li{font-family:var(--sans)}
+
+/* v57: guests pick each bauble's colour in the tray */
+.tray{flex-wrap:wrap}
+.tray>span{flex:1 1 10rem;min-width:0}
+.bcols{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:.35rem}
+.bcols .bcol{flex:none;width:48px;height:48px;min-height:48px;padding:0;margin:0;border-radius:50%;border:2px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:none}
+.bcols .bcol span{display:block;width:30px;height:30px;border-radius:50%;box-shadow:inset 0 -3px 5px rgba(0,0,0,.25),inset 0 3px 4px rgba(255,255,255,.45)}
+.bcols .bcol[aria-pressed="true"]{border:3px solid var(--green)}

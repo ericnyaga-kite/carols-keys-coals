@@ -13,12 +13,22 @@
  *   t.nearest(clientX, clientY)   nearest free spot for drag-to-hang, or -1
  *   t.highlight(spot)
  *   CKCTree.lights(state)         lit bulbs from the live state
- *   CKCTree.bauble(svg, id, team) a lone bauble (the phone's drag tray)
+ *   CKCTree.bauble(svg, id, team, colour)  a lone bauble (the phone's drag tray)
+ *   CKCTree.COLOURS               the colours a guest can pick: [{id, name, hex}] (src/core.js checks the same ids)
+ * A bauble is the guest's chosen colour, with their team's pattern on it as a small mark. Baubles hung before
+ * colours existed have no colour and are drawn in their team's colour, as before.
  */
 (function () {
   "use strict";
   var NS = "http://www.w3.org/2000/svg";
   var TEAM = ["#c8283d", "#1f8a4c", "#2563eb", "#d97706"]; // Bells, Trees, Snowmen, Reindeer
+  var COLOURS = [
+    { id: "red", name: "Red", hex: "#c8283d" }, { id: "gold", name: "Gold", hex: "#d4a23a" }, { id: "blue", name: "Blue", hex: "#2563eb" },
+    { id: "silver", name: "Silver", hex: "#a7b1bf" }, { id: "green", name: "Green", hex: "#1f8a4c" }, { id: "purple", name: "Purple", hex: "#7c3aed" },
+    { id: "white", name: "White", hex: "#efe9dc" }, { id: "pink", name: "Pink", hex: "#e8679f" }
+  ];
+  var LIGHT = { silver: 1, white: 1, gold: 1 }; // pale baubles: the team mark is drawn dark so it still shows
+  function colourOf(id) { for (var i = 0; i < COLOURS.length; i++) if (COLOURS[i].id === id) return COLOURS[i]; return null; }
   var R = 13, DROP = 26, MARGIN_MAX = 12; // names in each margin of a busy tree
   var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -48,8 +58,8 @@
     var d = el("defs", {}, svg);
     var lg = el("linearGradient", { id: "pine" + id, x1: 0, x2: 1 }, d);
     [["0", "#2E6B4B"], [".55", "#1F4D36"], ["1", "#143524"]].forEach(function (s) { el("stop", { offset: s[0], "stop-color": s[1] }, lg); });
-    TEAM.forEach(function (c, t) {
-      var g = el("radialGradient", { id: "sph" + id + t, cx: ".38", cy: ".32", r: ".78", fx: ".32", fy: ".26" }, d);
+    TEAM.map(function (c, t) { return [t, c]; }).concat(COLOURS.map(function (c) { return [c.id, c.hex]; })).forEach(function (v) {
+      var c = v[1], g = el("radialGradient", { id: "sph" + id + v[0], cx: ".38", cy: ".32", r: ".78", fx: ".32", fy: ".26" }, d);
       [["0", mix(c, "w", .55)], [".35", c], [".8", mix(c, "k", .35)], ["1", mix(c, "k", .6)]].forEach(function (s) { el("stop", { offset: s[0], "stop-color": s[1] }, g); });
     });
     var rim = el("radialGradient", { id: "rim" + id, cx: ".5", cy: ".5", r: ".5" }, d);
@@ -67,21 +77,23 @@
     var cl = el("clipPath", { id: "clip" + id }, d); el("circle", { r: R - .4 }, cl);
     var f = el("filter", { id: "soft" + id, x: "-50%", y: "-50%", width: "200%", height: "200%" }, d); el("feGaussianBlur", { stdDeviation: "2.2" }, f);
   }
-  function pattern(g, team) {
+  function pattern(g, team, dark) {
+    var W = dark ? "#5b6676" : "#fff"; // the mark's ink: white on a coloured bauble, slate on a pale one
     if (team === 0) { el("rect", { x: -R, y: -3, width: 2 * R, height: 6, fill: "#f2cf6b", opacity: .9 }, g); el("rect", { x: -R, y: -3, width: 2 * R, height: 1, fill: "#fff6d2", opacity: .8 }, g); for (var x = -10; x <= 10; x += 5) el("circle", { cx: x, cy: 0, r: 1, fill: "#9b2033" }, g); }
-    if (team === 1) for (var i = -3; i <= 3; i++) el("rect", { x: i * 7 - 1.6, y: -R - 4, width: 3.2, height: 2 * R + 8, fill: "#fff", opacity: .28, transform: "rotate(28)" }, g);
-    if (team === 2) { el("path", { d: "M0 -6V6M-5.2 -3 5.2 3M-5.2 3 5.2 -3", stroke: "#fff", "stroke-width": 1.6, "stroke-linecap": "round", opacity: .9 }, g); [[0, -6], [0, 6], [-5.2, -3], [5.2, 3], [-5.2, 3], [5.2, -3]].forEach(function (p) { el("circle", { cx: p[0], cy: p[1], r: 1.1, fill: "#fff" }, g); }); }
-    if (team === 3) { var s = 7; for (var k = 0; k < 26; k++) { s = s * 16807 % 2147483647; var a = (s % 628) / 100; s = s * 16807 % 2147483647; var r = (s % 1000) / 1000 * R; el("circle", { cx: (r * Math.cos(a)).toFixed(1), cy: (r * Math.sin(a)).toFixed(1), r: k % 4 ? .6 : 1.1, fill: k % 3 ? "#fff1b8" : "#fff", opacity: .85 }, g); } }
+    if (team === 1) for (var i = -3; i <= 3; i++) el("rect", { x: i * 7 - 1.6, y: -R - 4, width: 3.2, height: 2 * R + 8, fill: W, opacity: dark ? .32 : .28, transform: "rotate(28)" }, g);
+    if (team === 2) { el("path", { d: "M0 -6V6M-5.2 -3 5.2 3M-5.2 3 5.2 -3", stroke: W, "stroke-width": 1.6, "stroke-linecap": "round", opacity: .9 }, g); [[0, -6], [0, 6], [-5.2, -3], [5.2, 3], [-5.2, 3], [5.2, -3]].forEach(function (p) { el("circle", { cx: p[0], cy: p[1], r: 1.1, fill: W }, g); }); }
+    if (team === 3) { var s = 7; for (var k = 0; k < 26; k++) { s = s * 16807 % 2147483647; var a = (s % 628) / 100; s = s * 16807 % 2147483647; var r = (s % 1000) / 1000 * R; el("circle", { cx: (r * Math.cos(a)).toFixed(1), cy: (r * Math.sin(a)).toFixed(1), r: k % 4 ? .6 : 1.1, fill: dark ? (k % 3 ? "#8a6d1e" : W) : k % 3 ? "#fff1b8" : "#fff", opacity: .85 }, g); } }
   }
-  function bauble(id, team) {
+  function bauble(id, team, colour) {
     team = Math.max(0, Math.min(3, team | 0));
-    var sw = el("g", {});
+    var col = colourOf(colour);
+    var sw = el("g", { "data-colour": col ? col.id : "team" });
     el("path", { d: "M0 0 C2 4 -2 8 0 " + (DROP - R - 6), stroke: "#d9b85c", "stroke-width": 1.1, fill: "none" }, sw);
     el("path", { d: "M-2.4 -0.2 A2.4 2.4 0 1 1 2.4 -0.2", stroke: "#c9962e", "stroke-width": 1.2, fill: "none" }, sw);
     var ball = el("g", { transform: "translate(0 " + DROP + ")" }, sw);
     el("ellipse", { cx: 3.5, cy: 5, rx: R, ry: R * .9, fill: "#0b2416", opacity: .35, filter: "url(#soft" + id + ")" }, ball);
-    el("circle", { r: R, fill: "url(#sph" + id + team + ")" }, ball);
-    pattern(el("g", { "clip-path": "url(#clip" + id + ")" }, ball), team);
+    el("circle", { r: R, fill: "url(#sph" + id + (col ? col.id : team) + ")" }, ball);
+    pattern(el("g", { "clip-path": "url(#clip" + id + ")" }, ball), team, !!(col && LIGHT[col.id]));
     el("circle", { r: R, fill: "url(#rim" + id + ")" }, ball);
     el("ellipse", { cx: 4, cy: 7, rx: 6, ry: 3.2, fill: "url(#bnc" + id + ")", transform: "rotate(-25 4 7)" }, ball);
     el("ellipse", { cx: -4.6, cy: -5.4, rx: 4.4, ry: 2.5, fill: "#fff", opacity: .9, transform: "rotate(-38 -4.6 -5.4)" }, ball);
@@ -94,10 +106,11 @@
 
   /* an afterglow bauble (hung after the event day): a gold ribbon round the middle and a bow at the cap */
   function ribbon(sw) {
+    var gold = sw.getAttribute("data-colour") === "gold", fill = gold ? "#B3202F" : "#E9C768", edge = gold ? "#6E1019" : "#9C7420"; // on a gold bauble the ribbon is red, so it still shows
     var r = el("g", { transform: "translate(0 " + DROP + ")", "class": "ribbon" }, sw);
-    el("path", { d: "M" + (-R + .6) + " 1 Q0 5.2 " + (R - .6) + " 1", stroke: "#E9C768", "stroke-width": 2.6, fill: "none" }, r);
-    el("path", { d: "M" + (-R + .6) + " 1 Q0 5.2 " + (R - .6) + " 1", stroke: "#9C7420", "stroke-width": .5, fill: "none" }, r);
-    el("path", { d: "M0 " + (-R - 1.4) + " L-5.2 " + (-R - 4.4) + " L-5.2 " + (-R + 1.2) + " Z M0 " + (-R - 1.4) + " L5.2 " + (-R - 4.4) + " L5.2 " + (-R + 1.2) + " Z", fill: "#E9C768", stroke: "#9C7420", "stroke-width": .5 }, r);
+    el("path", { d: "M" + (-R + .6) + " 1 Q0 5.2 " + (R - .6) + " 1", stroke: fill, "stroke-width": 2.6, fill: "none" }, r);
+    el("path", { d: "M" + (-R + .6) + " 1 Q0 5.2 " + (R - .6) + " 1", stroke: edge, "stroke-width": .5, fill: "none" }, r);
+    el("path", { d: "M0 " + (-R - 1.4) + " L-5.2 " + (-R - 4.4) + " L-5.2 " + (-R + 1.2) + " Z M0 " + (-R - 1.4) + " L5.2 " + (-R - 4.4) + " L5.2 " + (-R + 1.2) + " Z", fill: fill, stroke: edge, "stroke-width": .5 }, r);
   }
   /* one animation loop for every tree on the page */
   var live = [], fx = [], trees = [];
@@ -337,7 +350,7 @@
     var seq = 0;
     function addBauble(spot, b, quiet, from) {
       var x = SPOTS[spot][0], yy = SPOTS[spot][1] - DROP;
-      var g = el("g", { transform: "translate(" + x + " " + yy + ")" }, tree.bb), sw = bauble(id, b.team);
+      var g = el("g", { transform: "translate(" + x + " " + yy + ")" }, tree.bb), sw = bauble(id, b.team, b.colour);
       if (b.glow) ribbon(sw);
       g.appendChild(sw);
       var tag = null;
@@ -361,9 +374,9 @@
     };
     function removeRec(r) { r.g.remove(); live.splice(live.indexOf(r), 1); delete tree.have[r.spot]; }
     /* the phone: a bauble let go over a spot settles from there, before the server has answered */
-    tree.hang = function (spot, nick, team, from) {
+    tree.hang = function (spot, nick, team, from, colour) {
       if (tree.have[spot] || !SPOTS[spot]) return null;
-      var rec = addBauble(spot, { nick: nick || "", team: team }, false, from); rec.pending = true;
+      var rec = addBauble(spot, { nick: nick || "", team: team, colour: colour }, false, from); rec.pending = true;
       rec.landed = false; if (tree.pickOn) drawSpots();
       setTimeout(function () { if (rec.pending && tree.have[spot] === rec) { removeRec(rec); if (tree.pickOn) drawSpots(); } }, 9000);
       return rec;
@@ -419,8 +432,8 @@
     return s;
   }
 
-  function lone(svg, id, team) {
-    svg.setAttribute("viewBox", "-20 -10 40 52"); svg.textContent = ""; defs(svg, id); svg.appendChild(bauble(id, team)); return svg;
+  function lone(svg, id, team, colour) {
+    svg.setAttribute("viewBox", "-20 -10 40 52"); svg.textContent = ""; defs(svg, id); svg.appendChild(bauble(id, team, colour)); return svg;
   }
   function lights(s) {
     if (!s) return 0;
@@ -478,5 +491,5 @@
       img.src = url;
     });
   }
-  window.CKCTree = { create: create, bauble: lone, lights: lights, picture: picture, icon: icon, TEAMICON: TEAMICON, SPOTS: SPOTS, BULBS: BULBS.length, TEAM: TEAM, chime: chime };
+  window.CKCTree = { create: create, bauble: lone, lights: lights, picture: picture, icon: icon, TEAMICON: TEAMICON, SPOTS: SPOTS, BULBS: BULBS.length, TEAM: TEAM, COLOURS: COLOURS, chime: chime };
 })();
