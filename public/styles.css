@@ -674,7 +674,7 @@ body.reading .tabs{display:none}
 .phctl{flex:none;background:var(--paper);padding:.6rem max(12px,env(safe-area-inset-left,0px)) calc(.6rem + env(safe-area-inset-bottom,0px));max-height:52vh;overflow:auto}
 .phctl .label{margin:.2rem 0 .3rem}
 .phctl .chips{flex-wrap:nowrap;overflow-x:auto;margin-bottom:.5rem;padding-bottom:2px}
-.phctl .chips button{flex:none;min-height:40px}
+.phctl .chips button{flex:none;min-height:48px}
 .phctl .row{display:flex;flex-wrap:wrap;gap:.5rem}
 .phctl .row button{flex:1 1 9rem;margin:0}
 .phctl .formmsg{margin:.4rem 0 0}
@@ -883,9 +883,9 @@ body[data-view="now"][data-nowseg="prog"] .masthead h1,body[data-view="now"][dat
   .phctl{padding-top:.35rem}
   .phctl .label{margin:0 0 .15rem;font-size:.7rem}
   .phctl .chips{margin-bottom:.3rem}
-  .phctl .chips button{min-height:38px;padding:.2rem .75rem;font-size:.88rem}
+  .phctl .chips button{min-height:48px;padding:.2rem .75rem;font-size:.88rem}
   .phctl .row{flex-wrap:nowrap;gap:.4rem}
-  .phctl .row button{flex:1 1 auto;min-width:0;min-height:44px;padding:.3rem .45rem;font-size:.82rem;white-space:nowrap}
+  .phctl .row button{flex:1 1 auto;min-width:0;min-height:48px;padding:.3rem .45rem;font-size:.82rem;white-space:nowrap}
   .phctl .row #phSkip{flex:0 0 auto}
 }
 /* props tray: a picture and a name on each button; the preview takes the fingers once a prop is on it */
@@ -893,14 +893,59 @@ body[data-view="now"][data-nowseg="prog"] .masthead h1,body[data-view="now"][dat
 .propchip canvas{width:30px;height:30px;border-radius:4px;flex:none}
 .phctl .label .fine{text-transform:none;letter-spacing:0;font-weight:400;color:var(--muted)}
 #phCv{touch-action:none;-webkit-user-select:none;user-select:none}
-.phtabs{display:none}
-@media (max-height:700px){
-  .phtabs{display:flex;gap:.35rem;margin:0 0 .35rem}
-  .phtabs button{flex:1 1 0;min-height:40px;margin:0;padding:.2rem .4rem;font-size:.9rem}
-  .phtabs button[aria-pressed="true"]{background:var(--green);color:#FFF6DC}
-  #phLooks .phgrp:not(.on){display:none}
-  #phLooks .phgrp>.label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-}
+/* v55: the editor is a full-screen photo with a bottom sheet; one row of tools at a time, every tool at least 48px */
+.phtabs{display:flex;gap:.3rem;margin:0 0 .4rem}
+.phtabs button{flex:1 1 0;min-width:0;min-height:48px;margin:0;padding:.2rem .3rem;font-size:.9rem}
+.phtabs button[aria-pressed="true"]{background:var(--green);color:#FFF6DC}
+.phtabs .phundo{flex:0 0 auto;padding:.2rem .6rem}
+.phtabs .phundo:disabled{opacity:.4}
+#phLooks .phgrp:not(.on){display:none}
+#phLooks .phgrp>.label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#phLooks .phgrp[data-g="cr"]>.label,#phLooks .phgrp[data-g="pr"]>.label{position:static;width:auto;height:auto;clip:auto;margin:0 0 .25rem;font-size:.7rem}
+.phctl .lookchip{display:inline-flex;flex-direction:column;align-items:center;gap:.2rem;padding:.25rem .25rem .3rem;min-width:76px;font-size:.78rem;line-height:1.1;border-radius:10px}
+.phctl .lookchip canvas{width:64px;height:64px;border-radius:6px;display:block;background:#EDE3CC}
+.phctl .lookchip[aria-pressed="true"] canvas{outline:3px solid var(--gold,#D4A23A);outline-offset:-1px}
+#phCv.cropping{cursor:move;outline:2px dashed #FFF6DC;outline-offset:-2px}
+.pheditor .phstage{padding:4px}
+/* the upload queue under the add buttons */
+.phq{margin:.6rem 0 .2rem;border:1px solid var(--line);border-radius:8px;padding:.5rem}
+.phqhead{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem}
+.phqhead p{flex:1 1 12rem;margin:0;font-weight:700;color:var(--green)}
+.phqhead button{flex:none;min-height:44px;margin:0;padding:.2rem .8rem;width:auto}
+.phqlist{list-style:none;margin:.4rem 0 0;padding:0;display:flex;flex-direction:column;gap:.35rem;max-height:18rem;overflow:auto}
+.phqlist li{display:flex;align-items:center;gap:.5rem;margin:0}
+.qpic{flex:none;width:48px;height:48px;border-radius:6px;overflow:hidden;background:#EDE3CC;display:flex;align-items:center;justify-content:center;font-size:.7rem;color:var(--green)}
+.qpic img{width:100%;height:100%;object-fit:cover;display:block}
+.qmid{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:.25rem}
+.qst{font-family:var(--sans,inherit);font-size:.85rem;line-height:1.2;overflow-wrap:anywhere}
+.qst.err{color:var(--red)}
+.qbar{display:block;height:6px;border-radius:3px;background:#EDE3CC;overflow:hidden}
+.qbar i{display:block;height:100%;width:0;background:var(--green);transition:width .2s}
+.phqlist li[data-st="done"] .qbar i{background:var(--gold,#D4A23A)}
+.phqlist li button{flex:none;min-height:44px;min-width:44px;margin:0;padding:.2rem .55rem;font-size:.85rem;width:auto}
+/* several picked: a sheet with all of them, then Add all or Edit one by one */
+.phbgrid{flex:1;min-height:0;overflow:auto;list-style:none;margin:0;padding:8px;display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px;align-content:start}
+.phbgrid li{margin:0;aspect-ratio:1;border-radius:6px;overflow:hidden;background:#3A332A;color:#F1E7D0;display:flex;align-items:center;justify-content:center;font-size:.8rem;text-align:center;padding:0}
+.phbgrid img{width:100%;height:100%;object-fit:cover;display:block}
+.phbgrid li.big{outline:3px solid var(--red);outline-offset:-3px}
+.phbatch .phctl .fine{margin:0 0 .5rem}
+/* add from a link */
+.phlink{margin:.6rem 0 0;border-top:1px solid var(--line);padding-top:.4rem}
+.phlink summary{min-height:44px;display:flex;align-items:center;font-weight:700;color:var(--green);cursor:pointer}
+.phlink input{width:100%}
+.phlink button{width:100%;margin-top:.5rem}
+.phlinks{list-style:none;margin:.6rem 0 0;padding:0;display:flex;flex-direction:column;gap:.4rem}
+.lcard{display:flex;align-items:center;gap:.4rem;border:1px solid var(--line);border-radius:8px;padding:.35rem .5rem;margin:0}
+.lcard a{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:.1rem;min-height:44px;justify-content:center;text-decoration:none;color:inherit}
+.lcard b{color:var(--green);overflow-wrap:anywhere}
+.lcard .lsite,.lcard .lwho{font-size:.8rem;color:var(--muted);overflow-wrap:anywhere}
+.lcard.wait{border-style:dashed}
+.lcard button{flex:none;min-height:44px;margin:0;width:auto;padding:.2rem .6rem;font-size:.85rem}
+.hplinks ul{list-style:none;margin:0 0 .6rem;padding:0}
+.hplinks li{border-bottom:1px solid var(--line);padding:.4rem 0;overflow-wrap:anywhere}
+.hplinks li.wait a{font-weight:700}
+.hplinks .row{display:flex;gap:.4rem;margin-top:.3rem}
+.hplinks .row button{flex:1;margin:0;min-height:44px}
 /* v39 part 2: the snow globe meter (globe.css draws it) */
 .spglobe{margin:.2rem auto .1rem}
 .spsound{display:block;margin:.3rem auto 0;min-height:36px;padding:.2rem .9rem;font-size:.9rem;width:auto}
@@ -1044,3 +1089,4 @@ body[data-stage="after"] .nowphoto{display:none}
 .earnsub{margin:-.3rem 0 .4rem;font-weight:700;color:var(--green)}
 .earnmore summary{min-height:44px;display:flex;align-items:center;font-weight:700;color:var(--green);cursor:pointer}
 body[data-stage="glow"] #view-tree .explain{display:none}
+.qpic,.phbgrid li{font-family:var(--sans)}

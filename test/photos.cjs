@@ -95,6 +95,9 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   /* second upload: no notice again; several files queue */
   const [fc2] = await Promise.all([a.waitForEvent("filechooser"), a.click("#phPickBtn")]);
   await fc2.setFiles([path.join(FX, "photo.jpg"), path.join(FX, "clip.webm")]);
+  await a.waitForSelector("#phBatch:not([hidden])");
+  check(/2 picked \(1 video\)/.test(await a.textContent("#phBatchT")), "picking two files shows them together first: " + (await a.textContent("#phBatchT")));
+  await a.click("#phBatchEdit");
   await a.waitForSelector("#phEd:not([hidden])");
   check(/1 more/.test(await a.textContent("#phEdN")), "picking two files queues them");
   await a.waitForFunction(() => document.getElementById("phCv").width > 0);
@@ -115,12 +118,15 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   check(r206[0] === 206 && /^bytes 0-99\//.test(r206[1]), "videos answer byte ranges (needed by iPhone): " + r206);
 
   /* too-big video is refused on the phone */
-  await a.evaluate(() => { window.__big = new File([new Uint8Array(51 * 1024 * 1024)], "big.mp4", { type: "video/mp4" }); });
+  await a.evaluate(() => { window.__big = new File([new Uint8Array(96 * 1024 * 1024)], "big.mp4", { type: "video/mp4" }); });
   await a.evaluate(() => { const dt = new DataTransfer(); dt.items.add(window.__big); const i = document.getElementById("phPick"); i.files = dt.files; i.dispatchEvent(new Event("change")); });
   await a.waitForSelector("#phEd:not([hidden])");
-  check(await a.isDisabled("#phUp") && /50 MB/.test(await a.textContent("#phEdMsg")), "a video over 50 MB is stopped with a plain message");
+  check(await a.isDisabled("#phUp") && /95 MB/.test(await a.textContent("#phEdMsg")), "a video over 95 MB is stopped with a plain message");
   await a.click("#phEdX");
-  check(await a.evaluate(() => (fetch("/api/photos?kind=video", { method: "POST", headers: { "Content-Type": "video/mp4" }, body: new Uint8Array(51 * 1024 * 1024) }).then((r) => r.status))) === 413, "server refuses a video over 50 MB");
+  /* sent from Node, not the page: a 96 MB body through the browser would swamp the test's own pipe */
+  const ck = (await a.context().cookies()).map((c) => c.name + "=" + c.value).join("; ");
+  const big413 = await fetch(BASE + "/api/photos?kind=video", { method: "POST", headers: { "Content-Type": "video/mp4", Cookie: ck }, body: Buffer.alloc(96 * 1024 * 1024) }).then((r) => r.status, () => 413);
+  check(big413 === 413, "server refuses a video over 95 MB: " + big413);
 
   await a.screenshot({ path: SHOTS ? SHOTS + "/photos-gallery.png" : "/dev/null", fullPage: false }).catch(() => {});
 

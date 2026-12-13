@@ -354,11 +354,27 @@
       <input type="file" id="phPick" accept="image/*,video/*" multiple hidden>
       <p class="fine" id="phKeep"></p>
       <p class="formmsg" id="phMsg" role="status" aria-live="polite"></p>
+      <!-- the upload queue: kept on the phone until each one has arrived, so a lost signal or a reload loses nothing -->
+      <div class="phq" id="phQ" hidden>
+        <div class="phqhead"><p id="phQSum" role="status" aria-live="polite"></p><button type="button" class="alt" id="phQRetry" hidden>Try all again</button><button type="button" class="alt" id="phQClear" hidden>Clear</button></div>
+        <ul class="phqlist" id="phQList" aria-label="Photos being added"></ul>
+      </div>
+      <details class="phlink" id="phLink">
+        <summary>Add from a link</summary>
+        <p class="fine">Too big to upload, or already on Google Photos, iCloud or YouTube? Paste its share link. The hosts check it before it shows in the gallery. Nothing is copied from the link.</p>
+        <label for="phLinkUrl">Share link</label>
+        <input id="phLinkUrl" type="url" inputmode="url" maxlength="500" placeholder="https://" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <label for="phLinkNote">What is it? <span class="fine">(optional)</span></label>
+        <input id="phLinkNote" maxlength="80" placeholder="The whole carol sing-along" autocomplete="off">
+        <button type="button" id="phLinkGo">Add the link</button>
+        <p class="formmsg" id="phLinkMsg" role="status" aria-live="polite"></p>
+      </details>
     </div>
     <div class="photos card" data-in="photos" id="phGal">
       <h3 id="phGalT">The gallery</h3>
       <div class="chips phfilter" id="phFilter" role="group" aria-label="Photos by performance" hidden></div>
       <ul class="gallery" id="phGrid" aria-labelledby="phGalT"></ul>
+      <ul class="phlinks" id="phLinks" aria-label="Links from guests" hidden></ul>
       <p class="empty" id="phEmpty">No photos yet. Add the first one.</p>
     </div>
 
@@ -559,6 +575,10 @@
           <button id="hpZip" type="button">Download all photos and videos (zip)</button>
         </div>
         <p class="fine">To delete a photo, open it in the gallery on the More tab and choose Delete.</p>
+        <div class="hplinks" id="hpLinkBox" hidden>
+          <p class="label" id="hpLinkT">Links from guests</p>
+          <ul id="hpLinks" aria-labelledby="hpLinkT"></ul>
+        </div>
         <details class="hostsub" id="hpTagBox">
           <summary>Tag photos by performance</summary>
           <p class="fine">Photos added while a player was on are tagged already. Tag Saturday’s others by the time they were added, or open one in the gallery and pick its performance.</p>
@@ -670,8 +690,9 @@
   <div class="phstage"><canvas id="phCv" aria-label="Preview of your photo"></canvas><video id="phVid" controls playsinline muted hidden></video></div>
   <div class="phctl">
     <div id="phLooks">
-      <div class="phtabs" id="phTabs" role="group" aria-label="Change"><button type="button" class="alt" data-g="f" aria-pressed="true">Colour</button><button type="button" class="alt" data-g="fr" aria-pressed="false">Frame</button><button type="button" class="alt" data-g="pr" aria-pressed="false">Props</button></div>
-      <div class="phgrp on" data-g="f"><p class="label">Colour</p><div class="chips" id="phFilters" role="group" aria-label="Colour"></div></div>
+      <div class="phtabs" id="phTabs" role="group" aria-label="Change"><button type="button" class="alt" data-g="cr" aria-pressed="false">Crop</button><button type="button" class="alt" data-g="f" aria-pressed="true">Colour</button><button type="button" class="alt" data-g="fr" aria-pressed="false">Frame</button><button type="button" class="alt" data-g="pr" aria-pressed="false">Props</button><button type="button" class="alt phundo" id="phUndo" disabled aria-label="Undo">&#x21B6; Undo</button></div>
+      <div class="phgrp" data-g="cr"><p class="label">Crop <span class="fine">drag to move, pinch to zoom</span></p><div class="chips" id="phCrop" role="group" aria-label="Crop"><button type="button" data-rot="1">&#x21BB; Turn</button><button type="button" data-ar="0" aria-pressed="true">Original</button><button type="button" data-ar="1">Square</button><button type="button" data-ar="0.8">4:5</button><button type="button" data-ar="1.7778">16:9</button><button type="button" data-ar="0.5625">9:16</button></div></div>
+      <div class="phgrp on" data-g="f"><p class="label">Colour</p><div class="chips looks" id="phFilters" role="group" aria-label="Colour"></div></div>
       <div class="phgrp" data-g="fr"><p class="label">Frame</p><div class="chips" id="phFrames" role="group" aria-label="Frame"></div></div>
       <div class="phgrp" data-g="pr"><p class="label">Props <span class="fine">tap one, drag it, pinch to size and turn</span></p><div class="chips" id="phProps" role="group" aria-label="Props"></div></div>
     </div>
@@ -681,6 +702,20 @@
       <button type="button" class="alt" id="phSkip">Skip this one</button>
     </div>
     <p class="formmsg" id="phEdMsg" role="status" aria-live="polite"></p>
+  </div>
+</div>
+<div class="pheditor phbatch" id="phBatch" hidden role="dialog" aria-modal="true" aria-labelledby="phBatchT">
+  <div class="rdbar">
+    <button type="button" class="rdx" id="phBatchX" aria-label="Cancel and close">&#x2715;</button>
+    <h2 id="phBatchT">Picked</h2>
+  </div>
+  <ul class="phbgrid" id="phBatchGrid"></ul>
+  <div class="phctl">
+    <p class="fine" id="phBatchNote"></p>
+    <div class="row">
+      <button type="button" id="phBatchAll">Add all as they are</button>
+      <button type="button" class="alt" id="phBatchEdit">Edit one by one</button>
+    </div>
   </div>
 </div>
 <div class="phconsent" id="phOk" hidden role="dialog" aria-modal="true" aria-labelledby="phOkT">

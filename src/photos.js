@@ -19,11 +19,18 @@
  *   POST   /api/host/photos/tag {perf, ids?: [...], from?, to?}   tag photos with a performance (-1 clears);
  *                                     by id, or every photo taken between from and to (ms). Kept in tags.json.
  *   POST   /api/host/photos/deleteall  delete every photo and video now (the hosts' "Delete archive")
+ *   POST   /api/photos/links {url, note}   "Add from a link": a link card (https only), shown once a host approves it.
+ *                                     Nothing is fetched from the link, ever: the card shows the site name and the note.
+ *   DELETE /api/photos/links/<id>      the person who added it, or a host
+ *   POST   /api/host/photos/links {id, ok}   approve (ok: true) or remove (ok: false) a link card
+ * An upload may send X-Upload-Id (the phone's own id for that file): a retry after a lost answer gets the same
+ * photo back instead of a second copy.
  * Each photo keeps its owner ("g:"+guest id) so a later "remove mine" can find it; the gallery shows nicknames only.
  */
 import { zipStream } from "./zip.js";
 
-const IMAGE_MAX = 12 * 1024 * 1024, VIDEO_MAX = 50 * 1024 * 1024, THUMB_MAX = 400 * 1024, PER_GUEST_DAY = 80;
+/* VIDEO_MAX stays under the Worker's 100 MB request limit (Free and Pro plans) */
+const IMAGE_MAX = 16 * 1024 * 1024, VIDEO_MAX = 95 * 1024 * 1024, THUMB_MAX = 400 * 1024, PER_GUEST_DAY = 80, LINKS_PER_DAY = 20;
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif", "image/gif"];
 const VIDEO_TYPES = ["video/mp4", "video/quicktime", "video/webm", "video/3gpp", "video/x-m4v"];
 const EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "image/heif": "heif", "image/gif": "gif", "video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm", "video/3gpp": "3gp", "video/x-m4v": "m4v" };
@@ -73,6 +80,11 @@ export async function photos(request, env, io, who) {
     }
     return live.sort((a, b) => (+b.meta.at || 0) - (+a.meta.at || 0));
   }
+  async function links0() {
+    const all = await store.list("l/"), live = [];
+    for (const it of all) { if (expired(it, pol, tz, now)) { await store.delete(it.key); continue; } live.push(it); }
+    return live.sort((a, b) => (+a.meta.at || 0) - (+b.meta.at || 0));
+  }
   if (p === "/api/photos.zip") {
     const [exp, sig] = String(url.searchParams.get("t") || "").split(".");
     if (!exp || +exp < now || sig !== (await hmac(who.secret, "zip:" + exp))) return json(403, { error: "This download link has expired. Ask for a new one." });
@@ -82,6 +94,11 @@ export async function photos(request, env, io, who) {
       date: new Date(+it.meta.at || now),
       open: async () => { const o = await store.get(it.key); return o ? o.body : null; },
     }));
+    const ok = (await links0()).filter((l) => l.meta.ok === "1");
+    if (ok.length) { // the approved links, as a list (the files they point to are not ours to copy)
+      const txt = ok.map((l) => (l.meta.nick || "A guest") + ": " + l.meta.url + (l.meta.note ? "  (" + l.meta.note + ")" : "")).join("\r\n") + "\r\n";
+      files.push({ name: "links.txt", date: new Date(now), open: async () => new Response(txt).body });
+    }
     return new Response(zipStream(files), { headers: Object.assign({ "Content-Type": "application/zip", "Content-Disposition": 'attachment; filename="carols-keys-coals-photos.zip"', "Cache-Control": "no-store" }, H) });
   }
 
@@ -129,14 +146,49 @@ export async function photos(request, env, io, who) {
     if (!who.host) return json(403, { error: "host key" });
     const all = (await store.list("p/")).concat(await store.list("t/"));
     for (const it of all) await store.delete(it.key);
+    for (const l of await store.list("l/")) await store.delete(l.key);
     await store.delete("tags.json");
     return json(200, { ok: true, deleted: all.filter((it) => it.key.startsWith("p/")).length });
+  }
+  if (p === "/api/host/photos/links") {
+    if (!who.host) return json(403, { error: "host key" });
+    let b = {}; try { b = await request.json(); } catch (e) {}
+    const id = String(b.id || ""), o = /^[a-z0-9]+-[a-z0-9]+$/.test(id) ? await store.get("l/" + id, true) : null;
+    if (!o) return json(404, { error: "That link has gone." });
+    if (b.ok === false) { await store.delete("l/" + id); return json(200, { ok: true, removed: true }); }
+    await store.put("l/" + id, "{}", { type: "application/json", meta: Object.assign({}, o.meta, { ok: "1" }) });
+    return json(200, { ok: true });
+  }
+  if (p === "/api/photos/links" && method === "POST") {
+    if (me === "hostdevice") return json(403, { error: "join first" });
+    if (!pol.uploads) return json(403, { error: "Adding to the gallery is switched off." });
+    let b = {}; try { b = await request.json(); } catch (e) {}
+    const raw = String(b.url || "").trim(), note = String(b.note || "").replace(/\s+/g, " ").trim().slice(0, 80);
+    let u = null; try { u = new URL(raw); } catch (e) {}
+    if (!u || raw.length > 500 || u.protocol !== "https:" || u.username || u.password || !/\./.test(u.hostname)) return json(400, { error: "That doesn’t look like a web link. Copy the share link (it starts with https://) and paste it here." });
+    const mine = (await links0()).filter((l) => l.meta.owner === me && now - (+l.meta.at || 0) < 86400000);
+    if (!who.host && mine.length >= LINKS_PER_DAY) return json(429, { error: "That’s a lot of links! Ask the hosts if you have more." });
+    if (mine.some((l) => l.meta.url === u.href)) return json(200, { id: mine.find((l) => l.meta.url === u.href).key.slice(2), again: true });
+    const id = newId();
+    await store.put("l/" + id, "{}", { type: "application/json", meta: { owner: me, nick: String(who.nick || (who.host ? "Hosts" : "")).slice(0, 40), at: String(now), url: u.href, site: u.hostname.replace(/^www\./, ""), note, ok: who.host ? "1" : "" } });
+    return json(200, { id, ok: !!who.host });
+  }
+  let lm = p.match(/^\/api\/photos\/links\/([a-z0-9]+-[a-z0-9]+)$/);
+  if (lm && method === "DELETE") {
+    const o = await store.get("l/" + lm[1], true);
+    if (!o) return json(404, { error: "That link has gone." });
+    if (!who.host && o.meta.owner !== me) return json(403, { error: "Only the person who added it, or the hosts, can remove it." });
+    await store.delete("l/" + lm[1]);
+    return json(200, { ok: true });
   }
   if (p === "/api/photos" && method === "GET") {
     const c = await cfg(), list = await items(), tags = await tags0(), thumbs = new Set((await store.list("t/")).map((t) => t.key.slice(2)));
     return json(200, {
       view: c.view, days: pol.days, mode: pol.mode, uploads: pol.uploads, host: !!who.host,
       items: list.filter((it) => canSee(it, c)).map((it) => ({ id: it.key.slice(2), kind: it.meta.kind, nick: it.meta.nick || "", at: +it.meta.at || 0, mine: it.meta.owner === me, thumb: thumbs.has(it.key.slice(2)), size: it.size, type: it.type, perf: perfOf(it, tags) })),
+      /* link cards: approved ones for everyone who can see the gallery; waiting ones for the hosts and the person who added them */
+      links: (await links0()).filter((l) => (l.meta.ok === "1" && canSee(l, c)) || who.host || l.meta.owner === me)
+        .map((l) => ({ id: l.key.slice(2), url: l.meta.url, site: l.meta.site || "", note: l.meta.note || "", nick: l.meta.nick || "", at: +l.meta.at || 0, ok: l.meta.ok === "1", mine: l.meta.owner === me })),
     });
   }
   if (p === "/api/photos" && method === "POST") {
@@ -148,11 +200,14 @@ export async function photos(request, env, io, who) {
     if (!(kind === "video" ? VIDEO_TYPES : IMAGE_TYPES).includes(type)) return json(415, { error: kind === "video" ? "That video format can’t be added." : "That picture format can’t be added." });
     const max = kind === "video" ? VIDEO_MAX : IMAGE_MAX;
     if (!size) return json(411, { error: "size" });
-    if (size > max) return json(413, { error: kind === "video" ? "That video is over 50 MB. Trim it shorter and try again." : "That picture is too big." });
+    if (size > max) return json(413, { error: kind === "video" ? "That video is over 95 MB. Trim it shorter on your phone and try again." : "That picture is too big." });
+    const uid = String(request.headers.get("X-Upload-Id") || "").replace(/[^A-Za-z0-9-]/g, "").slice(0, 40);
     const mine = (await store.list("p/")).filter((it) => it.meta.owner === me && now - (+it.meta.at || 0) < 86400000);
+    const same = uid && mine.find((it) => it.meta.uid === uid && +it.size === size);
+    if (same) { try { await request.body.cancel(); } catch (e) {} return json(200, { id: same.key.slice(2), again: true }); } // a retry of one that already arrived
     if (!who.host && mine.length >= PER_GUEST_DAY) return json(429, { error: "That’s a lot of photos! Ask the hosts if you have more." });
     const id = newId();
-    await store.put("p/" + id, request.body, { type, size, meta: { owner: me, nick: String(who.nick || (who.host ? "Hosts" : "")).slice(0, 40), at: String(now), kind, perf: String(who.perf >= 0 && who.perf <= PERF_MAX ? who.perf : -1) } });
+    await store.put("p/" + id, request.body, { type, size, meta: { owner: me, nick: String(who.nick || (who.host ? "Hosts" : "")).slice(0, 40), at: String(now), kind, perf: String(who.perf >= 0 && who.perf <= PERF_MAX ? who.perf : -1), uid } });
     return json(200, { id });
   }
   let m = p.match(/^\/api\/photos\/([a-z0-9]+-[a-z0-9]+)(\/thumb)?$/);

@@ -90,7 +90,7 @@ const server = http.createServer(async (req, res) => {
     let body;
     const upload = /^\/api\/photos(\/[a-z0-9-]+\/thumb)?(\?|$)/.test(req.url) && req.method === "POST";
     if (req.method !== "GET" && req.method !== "HEAD") {
-      const chunks = []; let size = 0, cap = upload ? 52 * 1024 * 1024 : 8192;
+      const chunks = []; let size = 0, cap = upload ? 96 * 1024 * 1024 : 8192;
       for await (const c of req) { size += c.length; if (size > cap) { res.writeHead(413).end(); return; } chunks.push(c); }
       body = Buffer.concat(chunks);
     }
