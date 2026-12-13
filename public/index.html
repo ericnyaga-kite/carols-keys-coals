@@ -52,6 +52,7 @@
       <h2>You’re <span id="wNick"></span></h2>
       <p>Your team is <b id="wTeam"></b>. Nobody needs your real name today: this festive nickname is you.</p>
       <p class="fine" id="wBy"></p>
+      <p class="fine" id="wKeep"></p>
       <button type="button" id="wOk">Let’s go</button>
     </div>
 
@@ -145,7 +146,7 @@
       <input id="familyName" maxlength="40" autocomplete="off" placeholder="The Kyaka family">
       <button type="button" id="treeSave">Save our tree picture</button>
       <p class="formmsg" id="treeSaveMsg" role="status" aria-live="polite"></p>
-      <p class="fine">The live tree is cleared at midnight, so save yours before then.</p>
+      <p class="fine" id="treeKeep">The live tree is cleared at midnight, so save yours before then.</p>
     </div>
 
 
@@ -292,7 +293,7 @@
           <button id="keepCopy" class="alt" type="button">Copy the notes</button>
         </div>
         <p class="formmsg" id="keepMsg" role="status" aria-live="polite"></p>
-        <p class="fine">Notes are cleared at the end of the day. Save yours before midnight.</p>
+        <p class="fine" id="notesKeep">Notes are cleared at the end of the day. Save yours before midnight.</p>
       </div>
     </div>
 
@@ -326,7 +327,7 @@
       <img class="foot-art" src="/art/piano-grill-t.png" width="312" height="188" alt="">
       <p class="signoff">Merry Christmas from the Kyakas!</p>
     </section>
-    <footer data-in="thanks">Carols, Keys &amp; Coals &middot; 12 December 2026<br>Facts checked against public hymn and music references. No tracking. No real names: everyone is a festive nickname, and everything shared here is cleared at the end of the day.</footer>
+    <footer data-in="thanks">Carols, Keys &amp; Coals &middot; 12 December 2026<br>Facts checked against public hymn and music references. No tracking. No real names: everyone is a festive nickname, and everything shared here is <span id="footKeep">cleared at the end of the day</span>.</footer>
   </section>
   <!-- ============ HOST (host mode only) ============ -->
   <section class="view" id="view-host" data-view="host" hidden>
@@ -403,7 +404,7 @@
         <summary><span id="actSum">Activities: all on</span></summary>
         <div class="sheet" role="dialog" aria-label="Activities">
           <div class="sheethead"><b>Activities</b><button type="button" class="link sheetx">Close</button></div>
-        <p class="fine">Switch an activity off and it disappears from guests’ phones, the TV and the tablet games menu straight away. Everything is on again at midnight; Wipe everything keeps your choices.</p>
+        <p class="fine">Switch an activity off and it disappears from guests’ phones, the TV and the tablet games menu straight away. Everything is on again when the room is next cleared (after the afterglow); Wipe everything keeps your choices.</p>
         <div class="acts" id="acts">
           <label class="act master"><input type="checkbox" role="switch" data-act="stickers"><span><b>Use stickers and cards</b><small id="actStickersNote">Off: every game, zone and refill runs on on-screen buttons and typed numbers. Typed numbers and sign codes also work while it is on, so a reader that fails needs no switch.</small></span></label>
           <label class="act"><input type="checkbox" role="switch" data-act="quest"><span><b>Garden Carol Quest</b></span></label>
@@ -516,11 +517,19 @@
         <p class="fine">To delete a photo, open it in the gallery on the More tab and choose Delete.</p>
         </div>
       </details>
+      <details class="hostmore tile" name="host" id="agTile">
+        <summary><span id="agSum">The afterglow</span></summary>
+        <div class="sheet" role="dialog" aria-label="The afterglow">
+          <div class="sheethead"><b>The afterglow</b><button type="button" class="link sheetx">Close</button></div>
+        <p class="fine" id="agNote"></p>
+        <button id="agEnd" class="alt" type="button" hidden>End the afterglow now</button>
+        </div>
+      </details>
       <details class="hostmore tile danger" name="host" id="wipeTile">
         <summary>Wipe everything</summary>
         <div class="sheet" role="dialog" aria-label="Wipe everything">
           <div class="sheethead"><b>Wipe everything</b><button type="button" class="link sheetx">Close</button></div>
-        <p class="fine">Clears every guest, nickname, cheer, bauble, note, request and score on every phone and the TV, and starts the day again. Photos and the activity switches are kept. It cannot be undone.</p>
+        <p class="fine">Clears every guest, nickname, cheer, bauble, note, request and score on every phone and the TV, and starts again. Photos, the activity switches and the afterglow dates are kept. It cannot be undone.</p>
         <button id="hostWipe" class="danger" type="button">Wipe everything (start the day again)</button>
         </div>
       </details>

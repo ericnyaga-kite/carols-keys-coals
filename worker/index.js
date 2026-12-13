@@ -1,7 +1,8 @@
 /*
  * Cloudflare Worker + one Durable Object for Carols, Keys & Coals.
  * All logic is shared with the Node server: src/edge.js (front door) and src/room.js (live room).
- * The room's state is saved in the Durable Object's storage, and an alarm wipes it at midnight (EVENT_TZ).
+ * The room's state is saved in the Durable Object's storage; an alarm at midnight (EVENT_TZ) wipes it when the day
+ * starts a new room (every night, except through the afterglow week).
  */
 import { DurableObject } from "cloudflare:workers";
 import { edge } from "../src/edge.js";
@@ -44,6 +45,6 @@ export class Recital extends DurableObject {
     ctx.blockConcurrencyWhile(async () => { await this.room.init(); await this.arm(); });
   }
   async arm() { if (!(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(Date.now() + msToMidnight(this.room.tz)); }
-  async alarm() { await this.room.wipe(); }
+  async alarm() { await this.room.rollDay(); } // midnight: a new day wipes, except inside the afterglow week
   async fetch(request) { await this.arm(); return this.room.fetch(request); }
 }

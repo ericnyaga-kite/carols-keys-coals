@@ -1,11 +1,13 @@
 /*
  * The live room: one per event. Holds state, streams changes to every phone and the TV
- * (Server-Sent Events), and forgets everything at midnight in EVENT_TZ.
+ * (Server-Sent Events), and forgets everything at midnight in EVENT_TZ, except across the afterglow: from
+ * EVENT_DAY through EVENT_AFTER_DAYS more days (7 by default) it is one room, wiped at the end of the last day.
+ * AFTER_WIPE="nightly" keeps the old every-midnight wipe.
  * Runs inside a Cloudflare Durable Object (worker/index.js) or in memory (server.js).
  *
  * storage: { get(key), put(key, value), deleteAll() }  (all may be async)
  */
-import { handle, emptyState, publicState, dayKey, makeLimiter } from "./core.js";
+import { handle, emptyState, publicState, dayKey, addDays, makeLimiter } from "./core.js";
 import { safeEqual } from "./auth.js";
 
 const SEC = {
@@ -26,23 +28,38 @@ export class Room {
     this.cheerTimer = null;
     this.saveTimer = null;
     this.pingTimer = null;
-    this.s = emptyState(dayKey(this.tz));
+    this.clock = this.env.__clock || (() => new Date()); // tests pass a clock; real runs use the real one
+    this.eventDay = String(this.env.EVENT_DAY || "2026-12-12");
+    const n = parseInt(this.env.EVENT_AFTER_DAYS == null ? "7" : this.env.EVENT_AFTER_DAYS, 10);
+    this.afterDays = Math.max(0, Math.min(30, isNaN(n) ? 7 : n));
+    this.keepWeek = String(this.env.AFTER_WIPE || "end") !== "nightly";
+    this.endedOn = null; // the host ended the afterglow early on this day
+    this.s = this.fresh();
   }
+  today() { return this.env.TEST_DAY || dayKey(this.tz, this.clock()); } // TEST_DAY: test servers only, never set live
+  afterEnd() { const end = addDays(this.eventDay, this.afterDays); return this.endedOn && this.endedOn < end ? addDays(this.endedOn, -1) : end; }
+  /* one key per room lifetime: the whole afterglow shares one, every other day has its own */
+  period(d) { return this.keepWeek && d >= this.eventDay && d <= this.afterEnd() ? "glow:" + this.eventDay : d; }
+  fresh() { const s = emptyState(this.today()); s.afterEnd = this.afterEnd(); s.afterKeep = this.keepWeek; return s; }
   async init() {
+    this.endedOn = (await this.storage.get("ended")) || null;
     const saved = await this.storage.get("state");
-    const today = dayKey(this.tz);
-    if (saved && saved.day === today) this.s = Object.assign(emptyState(today), saved);
-    else if (saved) await this.storage.deleteAll();
+    const today = this.today();
+    if (saved && this.period(saved.day) === this.period(today)) { this.s = Object.assign(this.fresh(), saved); this.s.afterEnd = this.afterEnd(); this.s.afterKeep = this.keepWeek; }
+    else if (saved) { await this.storage.deleteAll(); if (this.endedOn) await this.storage.put("ended", this.endedOn); }
   }
   /* keep: the host switches survive Wipe everything (a host setting, not guest data); midnight starts all on */
   async wipe(keep) {
     const acts = keep ? this.s.acts : null;
     await this.storage.deleteAll();
-    this.s = emptyState(dayKey(this.tz));
+    if (this.endedOn) await this.storage.put("ended", this.endedOn);
+    this.s = this.fresh();
     if (acts) { this.s.acts = acts; await this.storage.put("state", this.s); }
     this.send("reset", publicState(this.s));
   }
-  async rollDay() { if (this.s.day !== dayKey(this.tz)) await this.wipe(); }
+  async rollDay() { if (this.period(this.s.day) !== this.period(this.today())) await this.wipe(); }
+  /* the host ends the afterglow now: everything is cleared and phones show the thank-you */
+  async endAfterglow() { this.endedOn = this.today(); await this.wipe(); }
   save(soon) {
     if (this.saveTimer) return;
     this.saveTimer = setTimeout(() => { this.saveTimer = null; Promise.resolve(this.storage.put("state", this.s)).catch(() => {}); }, soon ? 0 : 2000);
@@ -84,10 +101,11 @@ export class Room {
       internal: request.headers.get("X-Edge-Internal") === "1",
       host: !!this.env.HOST_KEY && safeEqual(key, String(this.env.HOST_KEY)),
       allow: this.allow,
-      today: dayKey(this.tz), eventDay: String(this.env.EVENT_DAY || "2026-12-12"),
+      today: this.today(), eventDay: this.eventDay, afterEnd: this.afterEnd(),
     };
     const r = handle(this.s, request.method, url.pathname, body, ctx);
     if (r.wipe) { await this.wipe(true); return json(200, { ok: true }); }
+    if (r.endAfterglow) { await this.endAfterglow(); return json(200, { ok: true, afterEnd: this.afterEnd() }); }
     if (r.event) { this.send(r.event[0], r.event[1]); this.save(true); }
     if (r.cheer) {
       this.save(false);

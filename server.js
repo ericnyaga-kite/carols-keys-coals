@@ -27,6 +27,9 @@ const env = {
   EVENT_TZ: process.env.EVENT_TZ || Intl.DateTimeFormat().resolvedOptions().timeZone,
   PHOTO_DAYS: process.env.PHOTO_DAYS || "30",
   PHOTO_VIEW: process.env.PHOTO_VIEW || "guests",
+  EVENT_AFTER_DAYS: process.env.EVENT_AFTER_DAYS || "7",
+  AFTER_WIPE: process.env.AFTER_WIPE || "end",
+  TEST_DAY: process.env.TEST_DAY || "", // tests only: pretend the room's date is this day
 };
 
 /* the photo gallery: files on disk (PHOTO_DIR, default ./.photos), kept across restarts and the midnight wipe */

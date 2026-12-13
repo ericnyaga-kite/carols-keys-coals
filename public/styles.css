@@ -989,3 +989,6 @@ html.touring .updpill{display:none}
 .hbnew{display:flex;align-items:center;gap:.5rem;min-height:44px;font-family:var(--sans);margin:0 0 .3rem}
 .hbnew input,.hbamt input{width:22px;height:22px;min-height:0;flex:none;margin:0;padding:0}
 .hbnew{font-weight:600;color:var(--ink)}
+/* the afterglow: relive-it buttons on the Now card */
+.glowbtns{flex-wrap:wrap;gap:.5rem;margin-top:.6rem}
+.glowbtns .btn{flex:1 1 8.5rem;min-height:48px;margin:0;text-align:center}

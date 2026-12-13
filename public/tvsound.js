@@ -35,7 +35,7 @@
   }
   function running() { return !!ac && ac.state === "running"; }
   function chimesOn() { return kind !== "play"; } // never over a performance
-  function musicOn() { return cfg.music && (kind === "before" || kind === "bbq" || kind === "end" || kind === "after"); }
+  function musicOn() { return cfg.music && (kind === "before" || kind === "bbq" || kind === "end" || kind === "glow" || kind === "after"); }
   function ramp(param, v, secs) { var t = now(); try { param.cancelScheduledValues(t); param.setValueAtTime(param.value, t); param.linearRampToValueAtTime(v, t + secs); } catch (e) { param.value = v; } }
   function applyGains() {
     if (!ac) return;

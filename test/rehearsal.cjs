@@ -283,11 +283,12 @@ const T = (hhmm, day) => new Date("2026-12-" + (day || "12") + "T" + hhmm + ":00
   await soft(A.waitForFunction(() => /Saved|Merry|picture/i.test(document.getElementById("treeSaveMsg").textContent), null, { timeout: 10000 }), "the tree picture saves");
 
   /* ---------- after midnight ---------- */
-  act("After midnight", "00:30, 13 Dec");
+  act("After midnight: the afterglow", "00:30, 13 Dec");
   await at(T("00:30", "13"));
   await tab(A, "now"); await A.reload(); await A.waitForSelector("#nowText"); await A.waitForTimeout(800);
-  check(await A.evaluate(() => document.body.dataset.stage) === "after", "the phone shows the day is over");
-  check(await A.isHidden("#cheerBtn"), "Cheer is gone");
+  check(await A.evaluate(() => document.body.dataset.stage) === "glow", "the phone shows the afterglow thank-you");
+  check(/Thanks for joining/.test(await A.textContent("#ncName")), "Now says Thanks for joining");
+  check(await A.isVisible("#cheerBtn"), "Cheer stays on through the afterglow week");
   await shot(A, "20-after");
 
   act("No page errors", "all day");

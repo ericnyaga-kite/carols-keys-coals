@@ -340,14 +340,23 @@ window.CKC = {
     return now >= 0 && (k === "play" || ((k === "sing" || k === "end") && now >= N)) ? now : -1;
   };
   C.scheduleLine = function () { return C.SCHEDULE.map(function (r) { return r.at + " " + r.what; }).join(" · "); };
+  /* The afterglow: guests keep reacting for AFTER_DAYS more days after the event day (the server's EVENT_AFTER_DAYS
+   * sends the real last day as afterEnd; the host can end it early). */
+  C.AFTER_DAYS = 7;
+  C.afterEnd = function () { return C.AFTER_END || nextDays(C.EVENT_DAY, C.AFTER_DAYS); };
+  C.inAfterglow = function (day) { day = day || (C.testClock || eat)().day; return day > C.EVENT_DAY && day <= C.afterEnd(); };
+  C.dayName = function (d) { try { return new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }); } catch (e) { return d; } };
   C.WRAP_MIN = 18 * 60; // from 6:00 PM on the day it is the thank-you, whatever the marker says
   function nextDay(d) { var x = new Date(d + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() + 1); return x.toISOString().slice(0, 10); }
+  function nextDays(d, n) { var x = new Date(d + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }
   /* now: the host's marker (-1 not started, 0..N-1 a player, N sing-along, N+1 finished).
    * opts.practice: the host's own practice before the day, so the date is ignored. */
   C.stage = function (now, opts) {
     var N = C.PERF.length, t = (C.testClock || eat)(), first = C.PERF[0].name, practice = opts && opts.practice;
     var thanks = { kind: "end", ribbon: "Thank you for coming", label: "That’s a wrap", name: "Merry Christmas, and thank you!", next: "Save your tree picture on the Tree tab, and players can save their notes on More." };
     if (!practice) {
+      if (t.day > C.EVENT_DAY && t.day <= C.afterEnd()) return { kind: "glow", ribbon: "Thank you for coming", label: "The afterglow · until " + C.dayName(C.afterEnd()), name: "Thanks for joining. Relive it!",
+        next: "Keep the cheer going until the end of " + C.dayName(C.afterEnd()) + ": photos, notes, baubles and games are all still here." };
       if (t.day > C.EVENT_DAY) return { kind: "after", ribbon: "Thank you for coming", label: "Saturday 12 December 2026", name: "Thank you for coming", next: "That was the day. Everything shared here has been cleared. Merry Christmas from the Kyakas!" };
       // Before the day nobody is ever told something is playing, whatever the marker says.
       if (t.day < C.EVENT_DAY) {

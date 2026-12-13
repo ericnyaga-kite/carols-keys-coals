@@ -13,11 +13,28 @@ var store = {
 /* ---------- nothing kept past the day ---------- */
 function todayKey() { return (C.testClock || C.clock)().day; } // Nairobi date, like the programme
 var PERSONAL = ["ckc-cheers", "ckc-outbox", "ckc-seen", "ckc-notice-x", "ckc-family", "ckc-voted", "ckc-day", "ckc-install", "ckc-welcomed", "ckc-cid", "ckc-team", "ckc-claps", "ckc-name", "ckc-photo-ok", "ckc-playseg", "ckc-tour"];
+/* Through the afterglow (the event day and the week after) this phone keeps its nickname and things; a new day
+   outside it, or any day after it, starts clean. The server sends the last day (afterEnd) and whether the room
+   is kept across the week (afterKeep); until it has, the defaults in data.js stand. */
 (function cleanup() {
-  var day = store.get("ckc-day"), t = todayKey();
-  if (t > C.EVENT_DAY || (day && day !== t)) PERSONAL.forEach(store.del);
+  var day = store.get("ckc-day"), t = todayKey(), end = store.get("ckc-afterend"), keep = store.get("ckc-afterkeep") !== "0";
+  if (end) C.AFTER_END = end; end = C.afterEnd();
+  var span = function (d) { return keep && d >= C.EVENT_DAY && d <= end; };
+  if (t > end || (day && day !== t && !(span(day) && span(t)))) PERSONAL.forEach(store.del);
   store.set("ckc-day", t);
 })();
+function applyAfter(d) { // the afterglow's last day, from the server (the host may have ended it early)
+  if (d.afterEnd === undefined) return;
+  C.AFTER_END = d.afterEnd || null; store.set("ckc-afterend", d.afterEnd || ""); store.set("ckc-afterkeep", d.afterKeep === false ? "0" : "1");
+  keepTexts();
+}
+function keepTexts() { // what is kept, and until when, in the words guests read
+  var g = C.inAfterglow() || todayKey() === C.EVENT_DAY, keep = store.get("ckc-afterkeep") !== "0" && g, until = "the end of " + C.dayName(C.afterEnd());
+  if ($("treeKeep")) $("treeKeep").textContent = keep ? "The live tree is kept until " + until + ", so save yours before then." : "The live tree is cleared at midnight, so save yours before then.";
+  if ($("notesKeep")) $("notesKeep").textContent = keep ? "Notes are kept until " + until + ". Save yours before then." : "Notes are cleared at the end of the day. Save yours before midnight.";
+  if ($("footKeep")) $("footKeep").textContent = keep ? "kept until " + until + ", then cleared" : "cleared at the end of the day";
+  if ($("wKeep")) $("wKeep").textContent = keep ? "Your nickname, notes and baubles are kept until " + until + ", then cleared." : "Your nickname, notes and baubles are cleared at midnight.";
+}
 
 var toastT;
 function toast(msg) { var t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, 3200); }
@@ -222,7 +239,7 @@ function loadHostNotes() {
 }
 function apply(type, d) {
   if (type === "state" || type === "reset") {
-    S.now = d.now; S.nowAt = d.nowAt || 0; S.sing = d.sing || null; if (d.srv) srvSkew = Date.now() - d.srv; S.cheers = d.cheers || 0; S.requests = d.requests; applyNotes(d); applyGame(d); renderHostNotes();
+    applyAfter(d); S.now = d.now; S.nowAt = d.nowAt || 0; S.sing = d.sing || null; if (d.srv) srvSkew = Date.now() - d.srv; S.cheers = d.cheers || 0; S.requests = d.requests; applyNotes(d); applyGame(d); renderHostNotes();
     if (type === "reset") { shownCheers = S.cheers; myTree.setTree({}); }
     renderAll(); loadMe(); return;
   }
@@ -367,6 +384,21 @@ $("hbAll").addEventListener("click", function () { // a second tap within 4 seco
     var g = (r && r.given) | 0; toast("Gave " + n + (n === 1 ? " bauble" : " baubles") + " to " + g + (g === 1 ? " guest." : " guests.")); hbJoinNote(r && r.joinGift); hbLoad();
   }, function (e) { toast(e.status === 403 ? "Host key not accepted." : "Couldn’t reach the server."); });
 });
+var agArm = 0;
+function renderAfterTile() {
+  var t = todayKey(), end = C.afterEnd(), on = C.inAfterglow(t) || t === C.EVENT_DAY;
+  $("agSum").textContent = t > end ? "The afterglow is over" : "Afterglow until " + C.dayName(end);
+  $("agNote").textContent = t > end ? "Guests see the thank-you. Photos stay in the gallery for their own time." : "Until the end of " + C.dayName(end) + " guests keep their nicknames and can cheer, share photos, leave notes, hang baubles and play. Then everything except photos is cleared.";
+  $("agEnd").hidden = !(t > C.EVENT_DAY && t <= end);
+}
+$("agTile").addEventListener("toggle", function () { if (this.open) renderAfterTile(); });
+$("agEnd").addEventListener("click", function () { // a second tap within 4 seconds, so a stray tap never ends it
+  var b = this;
+  if (Date.now() - agArm > 4000) { agArm = Date.now(); b.textContent = "Tap again to end it and clear everything"; setTimeout(function () { b.textContent = "End the afterglow now"; }, 4000); return; }
+  agArm = 0; b.textContent = "End the afterglow now";
+  post("/api/host/afterglow", { end: true }, true).then(function (r) { C.AFTER_END = r.afterEnd; store.set("ckc-afterend", r.afterEnd); toast("The afterglow has ended. Everything except photos was cleared."); renderAfterTile(); renderNow(); },
+    function (e) { toast(e.status === 403 ? "Host key not accepted." : e.message || "Couldn’t reach the server."); });
+});
 $("tourAgain").addEventListener("click", function () { runTour(true); });
 
 /* ---------- sticker zones: pair numbers, typed codes, reveals ---------- */
@@ -423,8 +455,8 @@ var ZONE_WORDS = { piano: "the piano", garden: "the garden", coals: "the coals" 
 function spiritOn() { var A = acts(); return !!(A.spirit && (A.zones || A.share) && ME && ME.spirit); }
 function spiritLevel() {
   if (!spiritOn()) return 100;
-  var sp = ME.spirit, ms = ME.spiritMs || 4500000;
-  return Math.max(0, Math.min(100, sp.v - (Date.now() - (sp.t + clockSkew)) / ms * 100));
+  var sp = ME.spirit, ms = ME.spiritMs == null ? 4500000 : ME.spiritMs; // 0: the afterglow, the meter holds
+  return Math.max(0, Math.min(100, sp.v - (ms ? (Date.now() - (sp.t + clockSkew)) / ms * 100 : 0)));
 }
 var clockSkew = 0;
 function spiritWord(v) { return v >= 90 ? "Full" : v >= 25 ? "Good" : v > 0 ? "Running low" : "Empty"; }
@@ -931,6 +963,7 @@ function renderNow() {
     $("ncLabel").textContent = (pr ? "Practice · " : "") + st.label; nc.textContent = st.name; $("ncNext").textContent = st.next;
     if (st.preview) scheduleList(ul); else if (st.kind === "soon") pieceList(ul, PERF[0]); else ul.textContent = "";
     if (st.kind === "sing" && !(S.sing && HAS[S.sing])) { var a = el("a", "btn", "Open the words"); a.href = "#sing"; $("ncNext").appendChild(a); }
+    if (st.kind === "glow") { var gr = el("p", "row glowbtns"); [["See the photos", "#photos", ""], ["Hang a bauble", "#tree", " alt"], ["Write a note", "#notes", " alt"]].forEach(function (b) { var a = el("a", "btn" + b[2], b[0]); a.href = b[1]; gr.appendChild(a); }); $("ncNext").appendChild(gr); }
     if (st.kind === "end") { var r = el("p", "row"); var t1 = el("a", "btn", "Save our tree"); t1.href = "#keepTree"; var t2 = el("a", "btn alt", "Read your notes"); t2.href = "#keepsakes"; r.appendChild(t1); r.appendChild(t2); $("ncNext").appendChild(r); }
   }
   $("hsLabel").textContent = $("ncLabel").textContent; $("hsNow").textContent = nc.textContent; $("hsNext").textContent = st.kind === "play" ? $("ncNext").textContent : st.next || "";
@@ -940,6 +973,7 @@ function renderNow() {
   hs.textContent = pr ? "Practice: only this phone sees it. Guests see “" + guests.ribbon + "”."
     : F.clock ? "Following the clock, tap Next to take over."
     : st.kind === "after" ? "The day is over: guests see the thank-you."
+    : st.kind === "glow" ? "Afterglow until the end of " + C.dayName(C.afterEnd()) + ": guests see the thank-you and can keep reacting."
     : live ? "Live: guests see this" : "Not started: guests see “" + st.ribbon + "”";
   $("hsWhen").textContent = !pr && S.nowAt ? "Last changed " + clockText(S.nowAt) : "";
   var t = performance.now(), aStart = armed.start && t - armed.start < 4000, aStop = armed.stop && t - armed.stop < 4000;
@@ -1662,7 +1696,7 @@ $("bow").addEventListener("click", function () {
 });
 
 /* ---------- start ---------- */
-function renderAll() { renderNow(); renderCheers(); renderWall(); renderNotes(); renderGames(); renderTree(); refreshSegs(); }
+function renderAll() { keepTexts(); if ($("agSum")) renderAfterTile(); renderNow(); renderCheers(); renderWall(); renderNotes(); renderGames(); renderTree(); refreshSegs(); }
 route(); renderAll(); showHost(); renderInstall(); loadMe();
 if (location.protocol === "file:") setConn(false); else connect();
 /* ---------- host announcement: a small card under the ribbon, dismissable, shown to late joiners while current ---------- */

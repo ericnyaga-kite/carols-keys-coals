@@ -28,6 +28,8 @@ const NOUN = ["Otter", "Fox", "Robin", "Penguin", "Reindeer", "Owl", "Hedgehog",
 export function dayKey(tz, date) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: tz || "UTC", year: "numeric", month: "2-digit", day: "2-digit" }).format(date || new Date());
 }
+/* "YYYY-MM-DD" plus n days */
+export function addDays(d, n) { const x = new Date(d + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }
 export function msToMidnight(tz) {
   const parts = new Intl.DateTimeFormat("en-GB", { timeZone: tz || "UTC", hour: "numeric", minute: "numeric", second: "numeric", hourCycle: "h23" }).formatToParts(new Date());
   const g = (t) => +parts.find((p) => p.type === t).value;
@@ -55,7 +57,9 @@ export function actsOf(s) { return Object.assign(allOn(), s.acts || {}); }
 export const SPIRIT_MS = 75 * 60 * 1000, SPIRIT_SAME_MS = 10 * 60 * 1000;
 /* Where a new phone's meter starts: 40, so a new guest can give the cheer straight away (SHARE_MIN to give). */
 export const SPIRIT_START = 40;
-function spiritNow(g, now) { const sp = g.sp || { v: SPIRIT_START, t: g.at || now }; return Math.max(0, Math.min(100, sp.v - ((now - sp.t) / SPIRIT_MS) * 100)); }
+/* After the event day (the afterglow week) the meter holds where it is: no running down to empty. */
+let SPIRIT_HOLD = false;
+function spiritNow(g, now) { const sp = g.sp || { v: SPIRIT_START, t: g.at || now }; return Math.max(0, Math.min(100, sp.v - (SPIRIT_HOLD ? 0 : ((now - sp.t) / SPIRIT_MS) * 100))); }
 /* The spirit meter runs when it can be refilled: at the zones, or by sharing the cheer. */
 export function spiritLive(s) { const a = actsOf(s); return a.spirit && (a.zones || a.share); }
 function refill(s, g, zone, now) {
@@ -217,7 +221,7 @@ export function notesPayload(s) {
   return { messages: s.notesOpen ? s.messages : [], notes: { open: !!s.notesOpen, count: s.messages.length, counts } };
 }
 export function publicState(s) {
-  return Object.assign({ rev: s.rev, srv: Date.now(), now: s.now, nowAt: s.nowAt || 0, sing: s.sing || null, cheers: s.cheers, requests: s.requests }, notesPayload(s), gameState(s));
+  return Object.assign({ rev: s.rev, srv: Date.now(), afterEnd: s.afterEnd || null, now: s.now, nowAt: s.nowAt || 0, sing: s.sing || null, cheers: s.cheers, requests: s.requests }, notesPayload(s), gameState(s));
 }
 export function me(s, gid) {
   const g = s.guests[gid];
@@ -227,7 +231,7 @@ export function me(s, gid) {
   if (s.visits["g:" + gid]) visits.me = s.visits["g:" + gid];
   return { nick: g.nick, team: g.team, baubles: g.baubles, unhung: g.baubles - g.hung, invites: g.invites, by: g.by,
     sticker: g.sticker || null, cards: g.cards || [], labels: g.labels || {}, visits,
-    spirit: g.sp ? { v: g.sp.v, t: g.sp.t, z: g.sp.z || "" } : { v: SPIRIT_START, t: g.at || Date.now(), z: "" }, spiritMs: SPIRIT_MS, srv: Date.now(),
+    spirit: g.sp ? { v: g.sp.v, t: g.sp.t, z: g.sp.z || "" } : { v: SPIRIT_START, t: g.at || Date.now(), z: "" }, spiritMs: SPIRIT_HOLD ? 0 : SPIRIT_MS, srv: Date.now(),
     jump: jumpState(s, g, Date.now()), giveMin: SHARE_MIN,
     star: s.star && s.starGid === gid ? { won: true, chose: !!s.star.chose, at: s.star.at, tickets: s.star.tickets, pool: s.star.pool, kids: (g.cards || []).filter((n) => (g.labels || {})[n] === "child") } : null };
 }
@@ -318,6 +322,7 @@ function seenCid(s, cid) {
 const MAX_REQ_PER_GUEST = 3, MAX_NOTES_PER_GUEST = 5;
 
 export function handle(s, method, path, body, ctx) {
+  SPIRIT_HOLD = !!(ctx.today && ctx.eventDay && ctx.today > ctx.eventDay);
   // state saved before stickers existed
   if (!s.stickers) { s.stickers = {}; s.cards = {}; s.tags = {}; s.visits = {}; }
   const ok = (b, extra) => Object.assign({ status: 200, body: b }, extra || {});
@@ -667,6 +672,11 @@ export function handle(s, method, path, body, ctx) {
       return body.minutes !== undefined ? game(b) : ok(b);
     }
     if (path === "/api/host/wipe") return ok({ ok: true }, { wipe: true });
+    if (path === "/api/host/afterglow") { // {end: true}: end the afterglow now (clears the room)
+      if (body.end !== true) return err(400, "end: true");
+      if (!(ctx.today > ctx.eventDay)) return err(409, "The afterglow starts after the event day.");
+      return ok({ ok: true }, { endAfterglow: true });
+    }
     if (path === "/api/host/teams") {
       const t = s.teams;
       if (Array.isArray(body.names)) body.names.slice(0, 4).forEach((nm, i) => { const v = text(nm, 24); if (v) t.names[i] = v; });
