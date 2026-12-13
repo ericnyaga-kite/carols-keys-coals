@@ -112,6 +112,10 @@ function route() {
   if (ANCHOR[h]) show(ANCHOR[h][0], h, ANCHOR[h][1]); else if (h.indexOf("carol-") === 0) { show("sing"); openCarol(h.slice(6)); } else if (/^(player|piece)-\d/.test(h)) { if (current !== "now" || segOf.now !== "prog") show("now", null, "prog"); openPV(h); } else show(h || "now");
 }
 window.addEventListener("hashchange", route);
+// a tab whose link matches the address already (after an in-page jump to another tab) gives no hashchange: show it anyway
+[].forEach.call(document.querySelectorAll("#tabs a[data-tab]"), function (a) {
+  a.addEventListener("click", function () { if (a.getAttribute("href") === location.hash && current !== a.dataset.tab) show(a.dataset.tab); });
+});
 
 /* ---------- festive tap feedback: a gentle haptic and a small gold sparkle ----------
    Android: the Vibration API. iPhone (Safari 18+): tapping a hidden switch control gives the system haptic.
@@ -312,7 +316,7 @@ function tourSteps() {
     text: A.stickers ? "Tap your card on the tablet at the Piano, the Garden or the Coals to fill right up. Visit all three for an extra ticket in the star draw."
                      : "Type the code from the sign at the Piano, the Garden or the Coals to fill right up. Visit all three for an extra ticket in the star draw." });
   out.push({ go: function () { show("tree"); }, el: function () { return document.querySelector('#tabs a[data-tab="tree"]'); }, title: "The big tree",
-    text: "Right answers in the games win you baubles to hang here, on the TV tree. Every bauble is another ticket in the star draw." });
+    text: "Get a game right or invite a friend to earn baubles, then hang them here on the TV tree. Every bauble is another ticket in the star draw." });
   return out.slice(0, 5);
 }
 function runTour(replay) {
@@ -328,6 +332,41 @@ function tourSoon() { // just after the welcome closes; waits (up to 10 minutes)
   tourT = setInterval(function () { tries++; if (store.get("ckc-tour") || tries > 120) { clearInterval(tourT); return; } if (ME && tourQuiet()) { clearInterval(tourT); runTour(false); } }, 5000);
   setTimeout(function () { if (!store.get("ckc-tour") && ME && tourQuiet()) { clearInterval(tourT); runTour(false); } }, 900);
 }
+$("earnInvite").addEventListener("click", function () { history.replaceState(null, "", "#tree"); show("tree", null, "spark"); });
+$("earnGames").addEventListener("click", function () { history.replaceState(null, "", "#play"); show("play", null, "team"); var d = document.querySelector('#view-play details.explain[data-in="team"]'); if (d) d.open = true; });
+var hbGuests = [];
+function hbDraw() { // one row per guest: nickname, baubles, and a big Give button
+  var q = $("hbFind").value.trim().toLowerCase(), ul = $("hbList"); ul.textContent = "";
+  var shown = hbGuests.filter(function (g) { return !q || g.nick.toLowerCase().indexOf(q) >= 0; });
+  shown.slice(0, 60).forEach(function (g) {
+    var li = el("li"), nm = el("span", "hbn", g.nick), ct = el("span", "hbc", g.baubles + (g.baubles === 1 ? " bauble" : " baubles"));
+    var b = el("button", "hbgive", "Give 1"); b.type = "button"; b.setAttribute("aria-label", "Give " + g.nick + " a bauble");
+    b.addEventListener("click", function () {
+      b.disabled = true;
+      post("/api/host/bauble", { nick: g.nick }, true).then(function (r) {
+        g.baubles = r && r.baubles != null ? r.baubles : g.baubles + 1; toast("Gave " + g.nick + " a bauble. They have " + g.baubles + " now."); hbDraw();
+      }, function (e) { b.disabled = false; toast(e.status === 404 ? "No one by that nickname." : e.status === 403 ? "Host key not accepted." : "Couldn’t reach the server."); });
+    });
+    li.appendChild(nm); li.appendChild(ct); li.appendChild(b); ul.appendChild(li);
+  });
+  $("hbCount").textContent = hbGuests.length ? (shown.length > 60 ? "Showing 60 of " + shown.length + ". Type more of the nickname." : hbGuests.length + (hbGuests.length === 1 ? " guest" : " guests") + " · " + hbGuests.reduce(function (t, g) { return t + g.baubles; }, 0) + " baubles given in all") : "No guests yet.";
+}
+function hbLoad() { getJSON("/api/host/guests", true).then(function (j) { hbGuests = j.guests || []; hbDraw(); hbJoinNote(j.joinGift | 0); }, function () { $("hbCount").textContent = "Couldn’t load the guest list. Check the host key."; }); }
+$("hbTile").addEventListener("toggle", function () { if (this.open) hbLoad(); });
+$("hbFind").addEventListener("input", hbDraw);
+var hbArm = 0;
+function hbN() { var r = document.querySelector('input[name="hbN"]:checked'); return r ? +r.value : 5; }
+function hbAllLabel() { var n = hbN(); $("hbAll").textContent = "Give everyone " + n + (n === 1 ? " bauble" : " baubles"); }
+function hbJoinNote(n) { $("hbJoin").textContent = n ? "New joiners get " + n + (n === 1 ? " bauble" : " baubles") + " when they join." : "New joiners start with none."; $("hbNew").checked = !!n; }
+[].forEach.call(document.querySelectorAll('input[name="hbN"]'), function (r) { r.addEventListener("change", function () { hbArm = 0; hbAllLabel(); }); });
+$("hbAll").addEventListener("click", function () { // a second tap within 4 seconds, so a stray tap never gives
+  var b = this, n = hbN();
+  if (Date.now() - hbArm > 4000) { hbArm = Date.now(); b.textContent = "Tap again: " + n + " for every guest" + ($("hbNew").checked ? " and new joiners" : ""); setTimeout(function () { if (Date.now() - hbArm >= 3900) hbAllLabel(); }, 4000); return; }
+  hbArm = 0; hbAllLabel();
+  post("/api/host/bauble", { all: true, n: n, newJoiners: $("hbNew").checked }, true).then(function (r) {
+    var g = (r && r.given) | 0; toast("Gave " + n + (n === 1 ? " bauble" : " baubles") + " to " + g + (g === 1 ? " guest." : " guests.")); hbJoinNote(r && r.joinGift); hbLoad();
+  }, function (e) { toast(e.status === 403 ? "Host key not accepted." : "Couldn’t reach the server."); });
+});
 $("tourAgain").addEventListener("click", function () { runTour(true); });
 
 /* ---------- sticker zones: pair numbers, typed codes, reveals ---------- */
@@ -993,10 +1032,19 @@ function renderCheers() {
 var myTree = CKCTree.create($("pTree"), { id: "ph", names: false });
 function renderLights() { myTree.setLights(CKCTree.lights(S)); myTree.setStar(!!S.star); }
 function renderTree() { myTree.setTree(S.tree); renderLights(); myTree.setPick(!!(ME && ME.unhung > 0), hangAt); renderSpark(); }
+function renderEarn(n) { // the count is always there; with nothing to hang, how to earn one
+  var b = ME ? ME.baubles | 0 : 0, A = acts();
+  $("bCount").hidden = !ME; $("earnCard").hidden = !ME || n > 0;
+  if (!ME) return;
+  $("bCount").textContent = "Your baubles: " + b + " earned · " + n + " to hang";
+  $("earnT").textContent = b ? "Earn another bauble" : "How to earn a bauble";
+  var inv = (ME.invites | 0) < 12; $("earnInv").hidden = !inv; $("earnInvite").hidden = !inv;
+}
 function renderTray() {
   var tray = $("tray"), n = ME ? ME.unhung : 0;
   tray.textContent = ""; tray.hidden = n <= 0;
   myTree.setPick(n > 0, hangAt);
+  renderEarn(n);
   if (n <= 0) return;
   var s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   s.setAttribute("class", "grab"); s.setAttribute("aria-hidden", "true");

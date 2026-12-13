@@ -107,6 +107,16 @@
     <nav class="segs" data-for="tree" aria-label="Sections"><button type="button" data-seg="tree" aria-pressed="true">Hang baubles</button><button type="button" data-seg="spark" aria-pressed="false">Invite someone</button><button type="button" data-seg="pic" aria-pressed="false">Save the tree</button></nav>
     <details class="explain" data-in="tree"><summary>How it works</summary><p class="intro" id="treeIntro">Every phone that joins, every cheer and every right answer lights the tree on the TV.</p></details>
     <div class="tray" id="tray" data-in="tree" hidden></div>
+    <p class="bcount" id="bCount" data-in="tree" hidden></p>
+    <div class="card earn" id="earnCard" data-in="tree" hidden>
+      <h3 id="earnT">How to earn a bauble</h3>
+      <ul class="earnlist">
+        <li id="earnGame"><b>Get a game right.</b> Games like Name That Tune pop up on your Now screen when the host starts one.</li>
+        <li id="earnInv"><b>Invite someone.</b> Each new phone that joins from your code earns you a bauble, up to 12.</li>
+        <li><b>Ask the host.</b> The host can give you one too.</li>
+      </ul>
+      <div class="row earnbtns"><button type="button" id="earnInvite">Invite someone</button><button type="button" class="alt" id="earnGames">How games work</button></div>
+    </div>
     <p class="formmsg" data-in="tree" id="hangMsg" role="status" aria-live="polite"></p>
     <div class="treebox" data-in="tree"><svg id="pTree" role="img" aria-label="The family tree"></svg></div>
 
@@ -440,6 +450,26 @@
         <p class="fine" id="hgNote"></p>
         </div>
       </details>
+      <details class="hostmore tile" name="host" id="hbTile">
+        <summary>Give baubles</summary>
+        <div class="sheet" role="dialog" aria-label="Give baubles">
+          <div class="sheethead"><b>Give baubles</b><button type="button" class="link sheetx">Close</button></div>
+        <label for="hbFind">Find a guest</label>
+        <input id="hbFind" type="search" maxlength="40" autocomplete="off" placeholder="Type part of a nickname">
+        <ul class="hblist" id="hbList" aria-label="Guests"></ul>
+        <p class="fine" id="hbCount"></p>
+        <fieldset class="hball">
+          <legend>Give everyone</legend>
+          <div class="hbamt" role="radiogroup" aria-label="How many baubles each">
+            <label><input type="radio" name="hbN" value="1"> 1</label><label><input type="radio" name="hbN" value="2"> 2</label><label><input type="radio" name="hbN" value="3"> 3</label><label><input type="radio" name="hbN" value="5" checked> 5</label><label><input type="radio" name="hbN" value="10"> 10</label>
+          </div>
+          <label class="hbnew"><input type="checkbox" id="hbNew"> Also give new joiners this many</label>
+          <div class="row"><button id="hbAll" type="button">Give everyone 5 baubles</button></div>
+          <p class="fine" id="hbJoin"></p>
+        </fieldset>
+        <p class="fine" id="hbNote">Each bauble is also one more ticket in the star draw, as usual.</p>
+        </div>
+      </details>
       <details class="hostmore tile" name="host">
         <summary>Team scores</summary>
         <div class="sheet" role="dialog" aria-label="Team scores">
@@ -589,8 +619,12 @@
   <div class="rdbar">
     <button type="button" class="rdx" id="phViewX" aria-label="Close the photo">&#x2715;</button>
     <h2 id="phViewT"></h2>
+    <span class="pvn" id="phViewN" aria-live="polite"></span>
   </div>
-  <div class="phstage" id="phViewBody"></div>
+  <div class="phstage pvstage" id="phViewBody"></div>
+  <button type="button" class="pvnav pvprev" id="phPrev" aria-label="Previous photo">&#x2039;</button>
+  <button type="button" class="pvnav pvnext" id="phNext" aria-label="Next photo">&#x203a;</button>
+  <p class="pvhint" id="phHint">Swipe for more · pinch to zoom · pull down to close</p>
   <div class="row phvrow">
     <a class="btn" id="phViewSave" href="#" download>Save to my phone</a>
     <button type="button" class="alt" id="phViewDel">Delete this photo</button>

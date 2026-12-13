@@ -943,3 +943,49 @@ html.touring .updpill{display:none}
 @media (prefers-reduced-motion:reduce){.tourring{transition:none}}
 /* key and easy chords above a carol's words, small so the words stay the star */
 .rdbody p.chords,#nsWords p.chords{font-size:.9rem;line-height:1.4;color:var(--muted);font-family:var(--sans);font-style:normal;margin-bottom:.9rem}
+/* Tree tab: the bauble count, and how to earn one when there is nothing to hang */
+.bcount{margin:.2rem 0 .5rem;font-family:var(--sans);font-size:.95rem;font-weight:700;color:var(--green)}
+.card.earn{padding:.9rem 1rem 1rem}
+.earn h3{margin-top:0}
+.earnlist{margin:.2rem 0 .8rem;padding-left:1.1rem;font-family:var(--sans);font-size:.95rem;line-height:1.45}
+.earnlist li{margin:.35rem 0}
+.earnlist li[hidden]{display:none}
+.earnbtns{flex-wrap:wrap;gap:.5rem}
+.earnbtns button{flex:1 1 9rem;min-height:48px;margin:0}
+/* photo browser: a square grid, and a light full-screen viewer you can swipe, pinch and pull down */
+.gallery{grid-template-columns:repeat(3,1fr);gap:2px;margin:0 -2px}
+.gallery .ph{border:0;border-radius:0;background:#EFE7D6}
+.gallery .ph img{opacity:0;transition:opacity .3s ease}
+.gallery .ph.in img{opacity:1}
+.gallery .ph:active{filter:brightness(.92)}
+@media (min-width:520px){.gallery{grid-template-columns:repeat(4,1fr)}}
+.phview{background:var(--paper);overflow:hidden}
+.phview .rdbar .pvn{flex:none;color:#FFF8E6;font-family:var(--sans);font-size:.85rem;opacity:.9;padding-right:.3rem}
+.pvstage{position:relative;padding:0;touch-action:none;overscroll-behavior:contain;user-select:none;-webkit-user-select:none}
+.pvslide{width:100%;height:100%;display:flex;align-items:center;justify-content:center;will-change:transform;transform-origin:50% 50%}
+.pvstage .pvslide img,.pvstage .pvslide video{max-width:100%;max-height:100%;object-fit:contain;border-radius:0;background:transparent;-webkit-user-drag:none;pointer-events:auto}
+.pvstage .pvslide img{box-shadow:0 2px 14px rgba(43,33,24,.14)}
+.phview.pvin .pvstage{animation:pvopen .22s ease-out}
+@keyframes pvopen{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+.pvnav{display:none;position:absolute;top:50%;z-index:2;width:48px;height:48px;min-height:48px;margin:0;padding:0;border-radius:50%;font-size:1.8rem;line-height:1;background:rgba(255,255,255,.88);color:var(--green);border:1px solid var(--line);box-shadow:0 2px 8px rgba(43,33,24,.15)}
+.pvprev{left:10px}.pvnext{right:10px}
+@media (hover:hover) and (pointer:fine){.pvnav:not([hidden]){display:block}}
+.pvhint{margin:0;padding:.3rem .8rem 0;text-align:center;font-family:var(--sans);font-size:.85rem;color:var(--muted)}
+.pvhint[hidden]{display:none}
+.phview .phvrow{padding:.5rem max(10px,env(safe-area-inset-left,0px)) calc(.6rem + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line);margin:0}
+@media (prefers-reduced-motion:reduce){.phview.pvin .pvstage{animation:none}.gallery .ph img{transition:none}}
+/* host: Give baubles picker */
+.hblist{list-style:none;margin:.4rem 0;padding:0;max-height:50vh;overflow-y:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.hblist li{display:flex;align-items:center;gap:.5rem;padding:.35rem .6rem;border-top:1px solid var(--line);font-family:var(--sans)}
+.hblist li:first-child{border-top:0}
+.hblist .hbn{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600}
+.hblist .hbc{flex:none;font-size:.85rem;color:var(--muted)}
+.hblist .hbgive{flex:none;min-height:44px;min-width:72px;margin:0;padding:.2rem .7rem}
+.hball{border:1px solid var(--line);border-radius:10px;padding:.5rem .8rem .7rem;margin:.6rem 0 0}
+.hball legend{font-family:var(--sans);font-weight:700;padding:0 .3rem}
+.hbamt{display:flex;flex-wrap:wrap;gap:.4rem;margin:.2rem 0 .5rem}
+.hbamt label{display:flex;align-items:center;gap:.3rem;min-height:44px;padding:0 .7rem;border:1px solid var(--line);border-radius:999px;background:var(--card);font-family:var(--sans);font-weight:600;margin:0}
+.hbamt label:has(input:checked){border-color:var(--green);background:#E8F0E8}
+.hbnew{display:flex;align-items:center;gap:.5rem;min-height:44px;font-family:var(--sans);margin:0 0 .3rem}
+.hbnew input,.hbamt input{width:22px;height:22px;min-height:0;flex:none;margin:0;padding:0}
+.hbnew{font-weight:600;color:var(--ink)}

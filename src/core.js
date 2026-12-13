@@ -328,12 +328,16 @@ export function handle(s, method, path, body, ctx) {
 
   if (method === "GET" && path === "/api/state") return ok(publicState(s));
   if (method === "GET" && path === "/api/host/notes") return ctx.host ? ok(Object.assign(notesPayload(s), { messages: s.messages })) : err(403, "host key");
+  if (method === "GET" && path === "/api/host/guests") { // nicknames and bauble counts, for the host's Give baubles picker
+    if (!ctx.host) return err(403, "host key");
+    return ok({ joinGift: s.joinGift | 0, guests: Object.values(s.guests).map((g) => ({ nick: g.nick, baubles: g.baubles, unhung: g.baubles - g.hung })).sort((a, b) => a.nick.localeCompare(b.nick)) });
+  }
   if (method === "GET" && path === "/api/me") {
     if (guest) return ok(me(s, ctx.gid));
     // A phone that joined before a wipe or before midnight still holds a signed guest id: give it a fresh nickname.
     if (!ctx.gid || !/^[A-Za-z0-9_-]{6,40}$/.test(ctx.gid) || !ctx.allow(ctx.ip, 1, 1200, "join")) return err(404, "not joined");
     const nick = nickname(s);
-    s.guests[ctx.gid] = { nick, team: smallestTeam(s), by: "", at: Date.now(), baubles: 0, hung: 0, invites: 0 };
+    s.guests[ctx.gid] = { nick, team: smallestTeam(s), by: "", at: Date.now(), baubles: s.joinGift | 0, hung: 0, invites: 0 };
     s.nicks[nick] = ctx.gid; s.spark.joins++; s.rev++;
     return ok(Object.assign(me(s, ctx.gid), { fresh: true }), { event: ["game", Object.assign({ rev: s.rev }, gameState(s))] });
   }
@@ -356,7 +360,7 @@ export function handle(s, method, path, body, ctx) {
     if (!ctx.allow(ctx.ip, 1, 1200, "join")) return err(429, "slow down");
     const gid = newId(), nick = nickname(s), ref = typeof body.ref === "string" ? body.ref : "";
     const parent = s.guests[ref];
-    s.guests[gid] = { nick, team: smallestTeam(s), by: parent ? parent.nick : (ref === "tv" ? "the TV" : ""), at: Date.now(), baubles: 0, hung: 0, invites: 0 };
+    s.guests[gid] = { nick, team: smallestTeam(s), by: parent ? parent.nick : (ref === "tv" ? "the TV" : ""), at: Date.now(), baubles: s.joinGift | 0, hung: 0, invites: 0 };
     s.nicks[nick] = gid;
     s.spark.joins++;
     if (parent) credit(s, parent, nick);
@@ -596,11 +600,19 @@ export function handle(s, method, path, body, ctx) {
       if (t >= 0 && t < s.teams.n) s.teams.score[t]++;
       return game();
     }
-    if (path === "/api/host/bauble") { // give a guest a bauble by nickname (host's own judgement, e.g. photo hunt)
-      const g = s.guests[s.nicks[body.nick]];
+    if (path === "/api/host/bauble") { // give a guest a bauble by nickname (host's own judgement, e.g. photo hunt), or {all: true} one each
+      if (body.all === true) { // {all: true, n: 1-10, newJoiners: bool}: n each for everyone now; newJoiners sets (or clears) n for later joins
+        const n = Math.max(1, Math.min(10, body.n | 0 || 1)), all = Object.values(s.guests);
+        all.forEach((x) => { x.baubles += n; });
+        if (body.newJoiners !== undefined) s.joinGift = body.newJoiners ? n : 0;
+        return game({ ok: true, given: all.length, n, joinGift: s.joinGift | 0 });
+      }
+      const want = String(body.nick || "").trim(), low = want.toLowerCase();
+      const gid = s.nicks[want] || s.nicks[Object.keys(s.nicks).find((n) => n.toLowerCase() === low)];
+      const g = s.guests[gid];
       if (!g) return err(404, "No one by that nickname");
       g.baubles++;
-      return game();
+      return game({ ok: true, nick: g.nick, baubles: g.baubles });
     }
     if (path === "/api/host/tags") { // tablets share one sticker-roll map: {set: {EPC: n}}
       const set = body.set && typeof body.set === "object" ? body.set : {};

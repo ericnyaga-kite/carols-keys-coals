@@ -466,35 +466,149 @@ function refresh() {
     hostTile();
   }, function () { $("phKeep").textContent = keepLine(); });
 }
+var order = []; // newest first, the same order as the grid
 function drawGrid() {
   var g = $("phGrid"); g.textContent = "";
   $("phEmpty").hidden = items.length > 0;
   $("phEmpty").textContent = POL.view === "hosts" && !POL.host ? "Only the hosts can see the whole gallery. Your own photos show here." : "No photos yet. Add the first one.";
-  items.slice().reverse().forEach(function (it) {
+  order = items.slice().reverse();
+  if (viewing) { var vi = order.map(function (x) { return x.id; }).indexOf(viewing.id); if (vi >= 0) { vIdx = vi; $("phPrev").hidden = vi <= 0; $("phNext").hidden = vi >= order.length - 1; } }
+  order.forEach(function (it, i) {
     var li = el("li"), b = el("button", "ph" + (it.kind === "video" ? " vid" : "")); b.type = "button";
     b.setAttribute("aria-label", (it.kind === "video" ? "Video" : "Photo") + " from " + (it.nick || "a guest") + " at " + when(it.at) + (it.mine ? " (yours)" : ""));
-    if (it.thumb || it.kind !== "video") { var im = el("img"); im.loading = "lazy"; im.alt = ""; im.src = "/api/photos/" + it.id + (it.thumb ? "/thumb" : ""); b.appendChild(im); }
-    else b.appendChild(el("span", "vidph", "Video"));
+    if (it.thumb || it.kind !== "video") {
+      var im = el("img"); im.loading = "lazy"; im.decoding = "async"; im.alt = "";
+      im.addEventListener("load", function () { b.classList.add("in"); }); im.addEventListener("error", function () { b.classList.add("in"); });
+      im.src = "/api/photos/" + it.id + (it.thumb ? "/thumb" : ""); b.appendChild(im);
+    } else { b.classList.add("in"); b.appendChild(el("span", "vidph", "Video")); }
     if (it.kind === "video") b.appendChild(el("span", "play", "▶"));
-    b.addEventListener("click", function () { view(it); });
+    b.addEventListener("click", function () { view(order.indexOf(it) >= 0 ? order.indexOf(it) : i); });
     li.appendChild(b); g.appendChild(li);
   });
 }
-var viewing = null;
-function view(it) {
-  viewing = it; lastFocus = document.activeElement;
-  var body = $("phViewBody"); body.textContent = "";
+
+/* ---------- the viewer: swipe between photos, pinch or double-tap to zoom, pull down to close ---------- */
+var viewing = null, vIdx = -1, still = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+var Z = { s: 1, x: 0, y: 0 };
+function slideEl() { return $("phViewBody").querySelector(".pvslide"); }
+function setT(el, x, y, sc, anim, op) {
+  if (!el) return;
+  el.style.transition = anim && !still ? "transform .26s cubic-bezier(.2,.8,.2,1), opacity .26s ease" : "none";
+  el.style.transform = "translate3d(" + x + "px," + y + "px,0) scale(" + sc + ")";
+  el.style.opacity = op == null ? "" : String(op);
+}
+function mediaFor(it) {
   var src = "/api/photos/" + it.id, m;
   if (it.kind === "video") { m = el("video"); m.controls = true; m.setAttribute("playsinline", ""); m.preload = "metadata"; m.src = src; }
-  else { m = el("img"); m.alt = "Photo from " + (it.nick || "a guest"); m.src = src; }
-  body.appendChild(m);
-  $("phViewT").textContent = (it.nick || "A guest") + ", " + when(it.at);
-  var a = $("phViewSave"); a.href = src; a.setAttribute("download", "carols-" + it.id + (it.kind === "video" ? ".mp4" : ".jpg"));
-  $("phViewDel").hidden = !(it.mine || POL.host);
-  $("phView").hidden = false; document.body.classList.add("phopen"); $("phViewX").focus();
+  else { m = el("img"); m.alt = "Photo from " + (it.nick || "a guest"); m.decoding = "async"; m.draggable = false; m.src = src; }
+  return m;
 }
-function closeView() { var v = $("phViewBody").querySelector("video"); if (v) v.pause(); $("phViewBody").textContent = ""; $("phView").hidden = true; document.body.classList.remove("phopen"); viewing = null; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
+var pre = {};
+function preload(i) { var it = order[i]; if (!it || it.kind === "video" || pre[it.id]) return; var im = new Image(); im.decoding = "async"; im.src = "/api/photos/" + it.id; pre[it.id] = im; }
+function fill(i, fromX) {
+  var it = order[i]; if (!it) return;
+  viewing = it; vIdx = i; Z = { s: 1, x: 0, y: 0 };
+  var body = $("phViewBody"), old = body.querySelector("video"); if (old) old.pause();
+  body.textContent = "";
+  var sl = el("div", "pvslide"); sl.appendChild(mediaFor(it)); body.appendChild(sl);
+  if (fromX) { setT(sl, fromX, 0, 1, false); sl.getBoundingClientRect(); setT(sl, 0, 0, 1, true); }
+  $("phViewT").textContent = it.nick || "A guest";
+  $("phViewN").textContent = (order.length > 1 ? (i + 1) + " of " + order.length + " · " : "") + when(it.at);
+  var a = $("phViewSave"); a.href = "/api/photos/" + it.id; a.setAttribute("download", "carols-" + it.id + (it.kind === "video" ? ".mp4" : ".jpg"));
+  $("phViewDel").hidden = !(it.mine || POL.host); $("phViewDel").textContent = "Delete this photo";
+  $("phPrev").hidden = i <= 0; $("phNext").hidden = i >= order.length - 1;
+  preload(i + 1); preload(i - 1); preload(i + 2);
+}
+function view(i) {
+  if (typeof i === "object") i = order.indexOf(i);
+  if (i < 0 || !order[i]) return;
+  lastFocus = document.activeElement;
+  $("phView").hidden = false; document.body.classList.add("phopen");
+  $("phView").classList.remove("pvin"); $("phView").getBoundingClientRect(); $("phView").classList.add("pvin");
+  fill(i, 0);
+  $("phHint").hidden = order.length < 2 || ls("ckc-pv-hint") === "1";
+  $("phViewX").focus();
+}
+function go(d) {
+  var j = vIdx + d; if (!order[j]) { var s0 = slideEl(); setT(s0, 0, 0, Z.s, true); return false; }
+  var w = $("phViewBody").clientWidth || 360, sl = slideEl();
+  ls("ckc-pv-hint", "1"); $("phHint").hidden = true;
+  if (still || !sl) { fill(j, 0); return true; }
+  setT(sl, -d * w, 0, 1, true, 0.4);
+  setTimeout(function () { if (!$("phView").hidden) fill(j, d * w * 0.6); }, 180);
+  return true;
+}
+function closeView() {
+  var v = $("phViewBody").querySelector("video"); if (v) v.pause();
+  $("phViewBody").textContent = ""; $("phView").hidden = true; $("phView").classList.remove("pvin"); document.body.classList.remove("phopen");
+  viewing = null; vIdx = -1; if (lastFocus && lastFocus.focus) lastFocus.focus();
+}
 $("phViewX").addEventListener("click", closeView);
+$("phPrev").addEventListener("click", function () { go(-1); });
+$("phNext").addEventListener("click", function () { go(1); });
+document.addEventListener("keydown", function (e) {
+  if ($("phView").hidden || !$("phOk").hidden) return;
+  if (e.key === "ArrowRight") { e.preventDefault(); go(1); } else if (e.key === "ArrowLeft") { e.preventDefault(); go(-1); }
+});
+(function pvGestures() {
+  var stage = $("phViewBody"), P = {}, mode = null, st = null, lastTap = { t: 0, x: 0, y: 0 }, moved = false;
+  function n() { return Object.keys(P).length; }
+  function two() { var k = Object.keys(P), a = P[k[0]], b = P[k[1]]; return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; }
+  function centre() { var r = stage.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height }; }
+  function isVid() { return viewing && viewing.kind === "video"; }
+  function clampPan() {
+    var c = centre(), m = slideEl() && slideEl().firstChild, mw = m ? m.clientWidth : c.w, mh = m ? m.clientHeight : c.h;
+    var lx = Math.max(0, (mw * Z.s - c.w) / 2), ly = Math.max(0, (mh * Z.s - c.h) / 2);
+    Z.x = Math.max(-lx, Math.min(lx, Z.x)); Z.y = Math.max(-ly, Math.min(ly, Z.y));
+  }
+  stage.addEventListener("pointerdown", function (e) {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    P[e.pointerId] = { x: e.clientX, y: e.clientY };
+    if (n() === 1) { mode = null; moved = false; st = { x: e.clientX, y: e.clientY, t: performance.now(), zx: Z.x, zy: Z.y }; }
+    else if (n() === 2 && !isVid()) { var q = two(), c = centre(); mode = "pinch"; st = { d: q.d, s: Z.s, px: q.x - c.x - Z.x, py: q.y - c.y - Z.y }; }
+  });
+  window.addEventListener("pointermove", function (e) {
+    if (!P[e.pointerId] || $("phView").hidden) return;
+    P[e.pointerId] = { x: e.clientX, y: e.clientY };
+    var sl = slideEl(); if (!sl || !st) return;
+    if (mode === "pinch" && n() >= 2) {
+      var q = two(), c = centre(), ns = Math.max(1, Math.min(4, st.s * q.d / st.d)), k = ns / st.s;
+      Z.s = ns; Z.x = q.x - c.x - st.px * k; Z.y = q.y - c.y - st.py * k; setT(sl, Z.x, Z.y, Z.s, false); moved = true; return;
+    }
+    var dx = e.clientX - st.x, dy = e.clientY - st.y;
+    if (!mode) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      moved = true;
+      mode = Z.s > 1.01 ? "pan" : Math.abs(dx) > Math.abs(dy) ? "swipe" : dy > 0 ? "pull" : "none";
+    }
+    if (mode === "pan") { Z.x = st.zx + dx; Z.y = st.zy + dy; clampPan(); setT(sl, Z.x, Z.y, Z.s, false); }
+    else if (mode === "swipe") { var edge = (dx > 0 && vIdx <= 0) || (dx < 0 && vIdx >= order.length - 1); setT(sl, edge ? dx * 0.3 : dx, 0, 1, false); }
+    else if (mode === "pull") { setT(sl, 0, Math.max(0, dy), 1 - Math.min(0.15, dy / 2000), false, Math.max(0.35, 1 - dy / 500)); $("phView").style.setProperty("--pull", String(Math.min(1, dy / 300))); }
+  });
+  function up(e) {
+    if (!P[e.pointerId]) return;
+    delete P[e.pointerId];
+    var sl = slideEl(); if (!st || !sl) return;
+    if (mode === "pinch") { if (n() === 1) { var k = Object.keys(P)[0]; st = { x: P[k].x, y: P[k].y, t: performance.now(), zx: Z.x, zy: Z.y }; mode = Z.s > 1.01 ? "pan" : null; } if (Z.s < 1.05) { Z = { s: 1, x: 0, y: 0 }; } clampPan(); setT(sl, Z.x, Z.y, Z.s, true); return; }
+    if (n()) return;
+    var dx = e.clientX - st.x, dy = e.clientY - st.y, dt = Math.max(1, performance.now() - st.t), w = stage.clientWidth || 360;
+    $("phView").style.removeProperty("--pull");
+    if (mode === "swipe") { if (Math.abs(dx) > w * 0.18 || Math.abs(dx) / dt > 0.5) { if (!go(dx < 0 ? 1 : -1)) setT(sl, 0, 0, 1, true); } else setT(sl, 0, 0, 1, true); }
+    else if (mode === "pull") { if (dy > 110 || dy / dt > 0.6) { setT(sl, 0, Math.max(dy, 200), 0.85, true, 0); setTimeout(closeView, still ? 0 : 200); } else setT(sl, 0, 0, 1, true, 1); }
+    else if (mode === "pan") { clampPan(); setT(sl, Z.x, Z.y, Z.s, true); }
+    else if (!moved && !isVid()) { // a tap: two quick taps zoom in, or back out
+      var now = performance.now();
+      if (now - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) {
+        lastTap.t = 0;
+        if (Z.s > 1.01) Z = { s: 1, x: 0, y: 0 };
+        else { var c = centre(); Z.s = 2.5; Z.x = -(e.clientX - c.x) * 1.5; Z.y = -(e.clientY - c.y) * 1.5; clampPan(); }
+        setT(sl, Z.x, Z.y, Z.s, true);
+      } else lastTap = { t: now, x: e.clientX, y: e.clientY };
+    }
+    mode = null; st = null;
+  }
+  window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
+})();
 var delArm = 0;
 $("phViewDel").addEventListener("click", function () {
   var b = this;
