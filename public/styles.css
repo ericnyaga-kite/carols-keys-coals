@@ -1098,3 +1098,79 @@ body[data-stage="glow"] #view-tree .explain{display:none}
 .bcols .bcol{flex:none;width:48px;height:48px;min-height:48px;padding:0;margin:0;border-radius:50%;border:2px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:none}
 .bcols .bcol span{display:block;width:30px;height:30px;border-radius:50%;box-shadow:inset 0 -3px 5px rgba(0,0,0,.25),inset 0 3px 4px rgba(255,255,255,.45)}
 .bcols .bcol[aria-pressed="true"]{border:3px solid var(--green)}
+
+/* ===== v58: the Tree tab. One slim control row, one line of text, the tree filling the rest of the screen,
+   the bauble tray pinned just above the tab bar (app.js fitTree sets the sizes). Spots glow only while a bauble is held. */
+.treesegs{gap:8px}
+.treesegs button{min-height:48px;font-size:1rem;padding:.3rem .6rem}
+.treesegs .segi{flex:0 0 48px;width:48px;min-width:48px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%;color:var(--green)}
+.segi svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.treeline{min-height:28px;margin:4px 0 0;font-family:var(--sans);font-size:1rem;line-height:1.3;font-weight:700;color:var(--green);text-align:center}
+.treeline.err{color:var(--red)}
+.treeline .treemore{font-family:var(--sans);font-size:1rem;font-weight:700;min-height:44px;padding:0 .2rem;margin:0;color:var(--green);text-decoration:underline;text-underline-offset:3px;background:none;border:0;box-shadow:none;width:auto}
+body.treefit{overflow:hidden;overscroll-behavior:none}
+body.treefit .treebox{display:flex;align-items:center;justify-content:center;margin:4px 0 0;padding:4px;overflow:hidden}
+body.treefit .treebox svg{width:100%;height:100%;max-height:none}
+#view-tree .tray{position:fixed;top:auto;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:96px;z-index:24;
+  max-width:34rem;margin:0 auto;display:flex;flex-wrap:nowrap;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:0 4px 14px rgba(43,33,24,.14)}
+#view-tree .tray[hidden]{display:none}
+.tray .grabbtn{position:relative;flex:none;width:56px;height:64px;min-height:48px;padding:0;margin:0;border:0;border-radius:12px;background:none;box-shadow:none;touch-action:none}
+.tray .grabbtn[aria-pressed="true"]{background:#FFF3D0;outline:3px solid var(--gold);outline-offset:-3px}
+.tray .grab{width:48px;height:62px}
+.trayn{position:absolute;right:-4px;top:-2px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:var(--green);color:#FFF8E6;font-family:var(--sans);font-size:.8rem;font-weight:700;line-height:22px;text-align:center}
+#view-tree .bcols{flex:1 1 auto;min-width:0;flex-wrap:nowrap;overflow-x:auto;gap:8px;padding:2px;scrollbar-width:none}
+#view-tree .bcols::-webkit-scrollbar{display:none}
+#pTree:not(.holding) .spot{display:none}
+#pTree.holding .spot circle{fill:rgba(255,232,150,.3);stroke:rgba(255,246,214,.7);stroke-width:1;stroke-dasharray:none;animation:glow 1.6s ease-in-out infinite}
+#pTree.holding .spot.near circle{fill:rgba(255,214,90,.9);stroke:#fff;stroke-width:2.6;animation:none}
+body.holding{overflow:hidden;touch-action:none}
+@media (prefers-reduced-motion:reduce){#pTree.holding .spot circle{animation:none}.tray .grab{animation:none}}
+/* the (i) sheet */
+.bsheet{position:fixed;inset:0;z-index:60;background:rgba(43,33,24,.45);display:flex;align-items:flex-end;justify-content:center}
+.bsheet[hidden]{display:none}
+.bsheetcard{width:100%;max-width:34rem;max-height:85vh;overflow:auto;background:var(--paper);border-radius:18px 18px 0 0;padding:16px max(16px,env(safe-area-inset-left,0px)) calc(16px + env(safe-area-inset-bottom,0px))}
+.bsheethead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.bsheethead h3{margin:0;font-size:1.25rem}
+.bsheethead .link{min-height:48px;padding:0 .4rem;font-size:1rem}
+.bsheet .bcount{font-size:1rem;margin:0 0 8px}
+.bsheet .intro{font-size:1rem;margin:0 0 16px}
+.bsheet .card{margin:0 0 16px}
+body.sheetopen{overflow:hidden}
+
+/* ===== v58: the Now tab. One banner at a time; in the Encore a hero, Relive Saturday and a tree peek, on one spacing
+   scale (8/16/24), one card style and one heading style. */
+.qwait{display:none!important}
+.bqmore{position:static;flex:none;align-self:center;min-height:48px;padding:0 .9rem;margin:0;width:auto;font-family:var(--sans);font-size:1rem;font-weight:700;border-radius:99px;background:var(--card);color:var(--green);border:1px solid var(--line);box-shadow:none}
+.install .bqmore{display:block;margin:8px 0 0 auto}
+#notice,#keepNote,#install{position:relative}
+/* a slim masthead once the recital is under way, and in the Encore, so the hero is on the first screen */
+body:is([data-stage="glow"],[data-stage="play"],[data-stage="sing"],[data-stage="after"])[data-view="now"] .masthead{padding:.55rem 0 .15rem}
+body:is([data-stage="glow"],[data-stage="play"],[data-stage="sing"],[data-stage="after"])[data-view="now"] .masthead :is(.garland,.sub,.orn){display:none}
+body:is([data-stage="glow"],[data-stage="play"],[data-stage="sing"],[data-stage="after"])[data-view="now"] .masthead h1{font-size:1.35rem;letter-spacing:.04em}
+/* the keep note is a slim banner above the hero, not a card */
+body[data-stage] #view-now>.keepnote.card{display:flex;align-items:center;gap:8px;margin:0 0 16px;padding:8px 8px 8px 16px;border:0;border-radius:12px;background:#FFF3D0}
+#view-now>.keepnote[hidden]{display:none}
+#view-now>.keepnote p{margin:0;font-family:var(--sans);font-size:1rem;line-height:1.35}
+#view-now>.keepnote button{flex:none;min-height:48px;min-width:56px;margin:0}
+body[data-stage="glow"] #view-now>.card,body[data-stage="glow"] #view-now>.nowcard,body[data-stage="glow"] #view-now>.cheer{margin:0 0 16px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:none}
+body[data-stage="glow"] #view-now .nowcard h2{font-size:1.6rem;margin:4px 0 8px}
+body[data-stage="glow"] #view-now .nowcard .pieces{display:none}
+.glowtoday{margin:0 0 8px;font-family:var(--sans);font-size:1.05rem;font-weight:700;color:var(--ink,#2B2118);line-height:1.35}
+.glowtoday .label{display:block;margin:0 0 2px}
+.glowcarol{display:inline-flex;align-items:center;min-height:44px;font-family:var(--sans);font-size:1rem;color:var(--green);text-underline-offset:3px}
+.nowcard .glowbtns{margin:8px 0 0}
+.nowcard .glowbtns .btn{flex:1 1 100%;width:100%;min-height:52px;text-align:center}
+.cardh{font-size:1.3rem;margin:0 0 8px;color:var(--red)}
+body[data-stage="glow"] .relive .rvh{font-size:1.05rem;margin:16px 0 4px}
+body[data-stage="glow"] .rvhi{display:flex;grid-template-columns:none;overflow-x:auto;gap:8px;margin:0 0 8px;scrollbar-width:none;scroll-snap-type:x mandatory}
+body[data-stage="glow"] .rvhi li{flex:0 0 38%;scroll-snap-align:start}
+.rvdet{margin:16px 0 0}
+.rvdet summary{min-height:44px;display:flex;align-items:center;font-family:var(--sans);font-weight:700;color:var(--green);cursor:pointer}
+.treepeek{display:flex;align-items:center;gap:16px;text-decoration:none;color:inherit}
+.treepeek[hidden]{display:none}
+.treepeek svg{flex:none;width:96px;height:120px}
+.tpk{display:flex;flex-direction:column;align-items:flex-start;gap:8px;font-family:var(--sans);font-size:1rem}
+.tpk .btn{min-height:44px;display:inline-flex;align-items:center}
+body[data-stage="glow"] #view-now .cheer.card{display:flex;align-items:center;gap:16px}
+body[data-stage="glow"] #view-now .cheerbtn{flex:0 0 auto;width:auto;min-height:52px;font-size:1.15rem;padding:0 1.2rem}
+body[data-stage="glow"] #view-now .cheer .fine{margin:0;font-size:.95rem}

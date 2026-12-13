@@ -125,7 +125,9 @@ const IPHONE = devices["iPhone 13"]; // 390px
 
   act("Hang a bauble");
   await tab(A, "tree");
-  await soft(A.waitForSelector("#pTree .spot", { timeout: 8000 }), "glowing spots appear for the earned bauble");
+  await soft(A.waitForSelector("#tray .grabbtn", { timeout: 8000 }), "the earned bauble is in the tray");
+  await A.click("#tray .grabbtn"); // v58: tap the bauble, then a spot
+  await soft(A.waitForSelector("#pTree .spot", { timeout: 8000 }), "glowing spots appear once it is picked up");
   await A.locator("#pTree .spot").nth(12).click();
   await soft(A.waitForFunction(() => /Hung/.test(document.getElementById("hangMsg").textContent), null, { timeout: 8000 }), "tap a spot to hang it");
   await soft(tv.waitForFunction((n) => document.getElementById("tvTree").textContent.includes(n), nickA, { timeout: 8000 }), "the bauble with the nickname appears on the TV");

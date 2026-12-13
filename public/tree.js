@@ -9,7 +9,8 @@
  *   t.unhang(spot)                takes that bauble back off
  *   t.toLocal(clientX, clientY)   screen point -> tree units
  *   CKCTree.icon(kind, px, team)  drawn icons: star bauble bell tree snowman reindeer cheer sparkle
- *   t.setPick(on, onPick)         glowing free spots; onPick(spot) on tap or Enter
+ *   t.setPick(on, onPick)         free spots you can hang on; onPick(spot) on tap or Enter
+ *   t.setHolding(on)              the spots glow only while a bauble is held (dragged, or picked up with a tap)
  *   t.nearest(clientX, clientY)   nearest free spot for drag-to-hang, or -1
  *   t.highlight(spot)
  *   CKCTree.lights(state)         lit bulbs from the live state
@@ -29,7 +30,7 @@
   ];
   var LIGHT = { silver: 1, white: 1, gold: 1 }; // pale baubles: the team mark is drawn dark so it still shows
   function colourOf(id) { for (var i = 0; i < COLOURS.length; i++) if (COLOURS[i].id === id) return COLOURS[i]; return null; }
-  var R = 13, DROP = 26, MARGIN_MAX = 12; // names in each margin of a busy tree
+  var R = 14.5, DROP = 26, MARGIN_MAX = 12; // names in each margin of a busy tree
   var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function el(tag, attrs, parent) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
@@ -395,6 +396,7 @@
         el("circle", { cx: p[0], cy: p[1], r: R + 2 }, g);
       });
     }
+    tree.setHolding = function (on) { svg.classList.toggle("holding", !!on); if (!on) tree.highlight(-1); };
     tree.setPick = function (on, cb) { tree.pickOn = !!on; tree.onPick = cb || tree.onPick; drawSpots(); };
     svg.addEventListener("click", function (e) { var t = e.target.closest && e.target.closest(".spot"); if (t && tree.pickOn && tree.onPick) tree.onPick(+t.getAttribute("data-i")); });
     svg.addEventListener("keydown", function (e) { var t = e.target.closest && e.target.closest(".spot"); if (t && (e.key === "Enter" || e.key === " ") && tree.onPick) { e.preventDefault(); tree.onPick(+t.getAttribute("data-i")); } });
@@ -402,7 +404,7 @@
       var q = tree.toLocal(cx, cy); if (!q) return -1;
       var best = -1, bd = 1e9;
       SPOTS.forEach(function (p, i) { if (tree.have[i]) return; var d = Math.hypot(p[0] - q.x, p[1] - q.y); if (d < bd) { bd = d; best = i; } });
-      return bd < 40 ? best : -1;
+      return bd < 60 ? best : -1; // the magnet: a free spot within about one and a half spot widths
     };
     tree.highlight = function (spot) { [].forEach.call(tree.spots.querySelectorAll(".spot"), function (s) { s.classList.toggle("near", +s.getAttribute("data-i") === spot); }); };
     trees.push(tree);

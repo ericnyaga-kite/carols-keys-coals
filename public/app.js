@@ -98,6 +98,7 @@ function showSeg(view, seg) {
   segOf[view] = seg; if (view === "now") document.body.dataset.nowseg = seg;
   btns.forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.seg === seg ? "true" : "false"); });
   [].forEach.call(document.querySelectorAll("#view-" + view + " [data-in]"), function (e) { e.classList.toggle("segoff", e.dataset.in !== seg); });
+  if (view === "tree") { if (holding && seg !== "tree") setHolding(false); setTimeout(fitTree, 0); }
 }
 [].forEach.call(document.querySelectorAll(".segs"), function (nav) {
   nav.addEventListener("click", function (e) {
@@ -112,7 +113,7 @@ function refreshSegs() { if (segOf[current]) showSeg(current, segOf[current]); }
 var singShown = null;
 function show(name, anchor, seg) {
   if (VIEWS.indexOf(name) < 0) name = "now"; // "host" when signed out is the host sign-in screen
-  current = name; document.body.dataset.view = name;
+  current = name; document.body.dataset.view = name; setTimeout(fitTree, 0);
   // arriving on Sing during the sing-along opens the carol everyone is singing, once per carol
   if (name === "sing" && lastSing && singShown !== lastSing && !rdKey && !/^#carol-/.test(location.hash)) { singShown = lastSing; var sk = lastSing; setTimeout(function () { if (!rdKey && current === "sing") { rdPushed = true; location.hash = "#carol-" + sk; } }, 0); }
   [].forEach.call(document.querySelectorAll("details.tile[open]"), function (d) { d.open = false; });
@@ -361,8 +362,8 @@ function tourSoon() { // just after the welcome closes; waits (up to 10 minutes)
   tourT = setInterval(function () { tries++; if (store.get("ckc-tour") || tries > 120) { clearInterval(tourT); return; } if (ME && tourQuiet()) { clearInterval(tourT); runTour(false); } }, 5000);
   setTimeout(function () { if (!store.get("ckc-tour") && ME && tourQuiet()) { clearInterval(tourT); runTour(false); } }, 900);
 }
-$("earnInvite").addEventListener("click", function () { history.replaceState(null, "", "#tree"); show("tree", null, "spark"); });
-$("earnGames").addEventListener("click", function () { history.replaceState(null, "", "#play"); show("play", null, "team"); var d = document.querySelector('#view-play details.explain[data-in="team"]'); if (d) d.open = true; });
+$("earnInvite").addEventListener("click", function () { closeTreeSheet(); history.replaceState(null, "", "#tree"); show("tree", null, "spark"); });
+$("earnGames").addEventListener("click", function () { closeTreeSheet(); history.replaceState(null, "", "#play"); show("play", null, "team"); var d = document.querySelector('#view-play details.explain[data-in="team"]'); if (d) d.open = true; });
 var hbGuests = [];
 function hbDraw() { // one row per guest: nickname, baubles, and a big Give button
   var q = $("hbFind").value.trim().toLowerCase(), ul = $("hbList"); ul.textContent = "";
@@ -456,20 +457,21 @@ function earned() { toast("You earned a gold-ribbon bauble! Hang it on the Tree 
 var rvBuilt = false, rvHearts = 0, rvTouched = false, glowPhotosAt = 0;
 function renderKeepNote() { // the one-time retention banner, for guests already in as well as new ones
   var show = !!ME && (glowOn() || todayKey() === C.EVENT_DAY) && store.get("ckc-afterkeep") !== "0" && store.get("ckc-keepnote") !== "1";
-  $("keepNote").hidden = !show;
+  var k = $("keepNote"), nc = $("nowCard");
+  if (nc && k.parentNode === nc.parentNode) { // Encore week: a slim banner above the hero; event day: where it always was, under the Playing-now card
+    if (glowOn() ? k.nextElementSibling !== nc : nc.nextElementSibling !== k) glowOn() ? nc.before(k) : nc.after(k);
+  }
+  k.hidden = !show;
 }
 $("keepNoteOk").addEventListener("click", function () { store.set("ckc-keepnote", "1"); $("keepNote").hidden = true; });
 function renderGlow() {
   var on = glowOn(), G = S.glow || { fav: [], reviews: 0, likes: {} };
-  $("relive").hidden = !on; $("reviewForm").hidden = !on || !ME; $("glowStats").hidden = !on; $("noteHead").hidden = !on;
+  $("relive").hidden = !on; $("treePeek").hidden = !on; $("reviewForm").hidden = !on || !ME;
+  if (on) renderPeek(); $("glowStats").hidden = !on; $("noteHead").hidden = !on;
   [].forEach.call(document.querySelectorAll(".earnglow"), function (li) { li.hidden = !on; });
   $("earnGame").hidden = on; // live games need the host, so in the afterglow they are not a way to earn
   $("earnHang").hidden = !on; $("earnMore").hidden = !on; $("earnSub").hidden = !on; $("earnGames").hidden = on;
   if (on) $("earnSub").textContent = "Keep sharing until " + C.shortDay(C.afterEnd());
-  /* the Encore: the tree first, the counts and the short card under it */
-  var tb = document.querySelector("#view-tree .treebox"), hm = $("hangMsg");
-  if (on && tb.nextElementSibling !== $("earnCard")) { tb.after($("earnCard")); $("earnCard").after($("glowStats")); }
-  else if (!on && hm.previousElementSibling !== $("earnCard")) { hm.before($("glowStats")); hm.before($("earnCard")); }
   renderEarnTitle();
   renderKeepNote();
   if (!on) return;
@@ -499,11 +501,19 @@ function renderGlow() {
   drawHearts();
   if (Date.now() - glowPhotosAt > 30000 && window.ckcPhotos) { glowPhotosAt = Date.now(); ckcPhotos.refresh(); }
 }
+/* Now, in the Encore: a small look at the tree, which opens the Tree tab */
+var peekTree = null;
+function renderPeek() {
+  if (!peekTree) peekTree = CKCTree.create($("peekTree"), { id: "pk", names: false });
+  peekTree.setTree(S.tree || {}, true); peekTree.setLights(CKCTree.lights(S)); peekTree.setStar(!!S.star);
+  var n = Object.keys(S.tree || {}).length, mine = ME ? ME.unhung | 0 : 0;
+  $("peekN").textContent = (n === 1 ? "1 bauble" : n + " baubles") + " on our tree" + (mine ? " · " + mine + " of yours to hang" : "");
+}
 function renderHighlights(likes) {
   var list = window.ckcPhotos ? ckcPhotos.items() : [], ul = $("rvHiList");
   var loved = list.filter(function (it) { return it.kind !== "video" && likes[it.id]; }).sort(function (a, b) { return (likes[b.id] | 0) - (likes[a.id] | 0) || b.at - a.at; });
   var pick = (loved.length ? loved : list.filter(function (it) { return it.kind !== "video"; })).slice(0, 6);
-  $("rvHi").hidden = !pick.length; $("rvHi").querySelector("h3").textContent = loved.length ? "Most-loved photos" : "The latest photos";
+  $("rvHi").hidden = !pick.length;
   var key = pick.map(function (it) { return it.id + ":" + (likes[it.id] | 0); }).join(",");
   if (ul.dataset.k === key) return; ul.dataset.k = key; ul.textContent = "";
   pick.forEach(function (it) {
@@ -1117,7 +1127,13 @@ function renderNow() {
     $("ncLabel").textContent = (pr ? "Practice · " : "") + st.label; nc.textContent = st.name; $("ncNext").textContent = st.next;
     if (st.preview) scheduleList(ul); else if (st.kind === "soon") pieceList(ul, PERF[0]); else ul.textContent = "";
     if (st.kind === "sing" && !(S.sing && HAS[S.sing])) { var a = el("a", "btn", "Open the words"); a.href = "#sing"; $("ncNext").appendChild(a); }
-    if (st.kind === "glow") { var gr = el("p", "row glowbtns"); [["See the photos", "#photos", ""], ["Hang a bauble", "#tree", " alt"], ["Write a note", "#notes", " alt"]].forEach(function (b) { var a = el("a", "btn" + b[2], b[0]); a.href = b[1]; gr.appendChild(a); }); $("ncNext").appendChild(gr); }
+    if (st.kind === "glow") { // the Encore hero: today's prompt, the carol of the day, and one thing to do
+      $("ncNext").textContent = ""; $("ncLabel").textContent = "Encore week"; // the ribbon above already says until when
+      var tp = el("p", "glowtoday"); tp.appendChild(el("span", "label", "Today")); tp.appendChild(document.createTextNode(C.challenge())); $("ncNext").appendChild(tp);
+      var cd = C.carolOfDay();
+      if (cd) { var cl = el("a", "glowcarol", "Carol of the day: " + cd.title); cl.href = "#sing"; $("ncNext").appendChild(cl); }
+      var gr = el("p", "row glowbtns"), go = el("a", "btn", "Send a message to the performers"); go.href = "#notes"; gr.appendChild(go); $("ncNext").appendChild(gr);
+    }
     if (st.kind === "end") { var r = el("p", "row"); var t1 = el("a", "btn", "Save our tree"); t1.href = "#keepTree"; var t2 = el("a", "btn alt", "Read your notes"); t2.href = "#keepsakes"; r.appendChild(t1); r.appendChild(t2); $("ncNext").appendChild(r); }
   }
   $("hsLabel").textContent = $("ncLabel").textContent; $("hsNow").textContent = nc.textContent; $("hsNext").textContent = st.kind === "play" ? $("ncNext").textContent : st.next || "";
@@ -1221,25 +1237,55 @@ var myTree = CKCTree.create($("pTree"), { id: "ph", names: false });
 function renderLights() { myTree.setLights(CKCTree.lights(S)); myTree.setStar(!!S.star); }
 function renderTree() { myTree.setTree(S.tree); renderLights(); myTree.setPick(!!(ME && ME.unhung > 0), hangAt); renderSpark(); }
 function renderEarnTitle() { var b = ME ? ME.baubles | 0 : 0; $("earnT").textContent = glowOn() ? "Encore" : b ? "Earn another bauble" : "How to earn a bauble"; }
-function renderEarn(n) { // the count is always there; with nothing to hang, how to earn one
-  var b = ME ? ME.baubles | 0 : 0, A = acts();
-  $("bCount").hidden = !ME; $("earnCard").hidden = !ME || n > 0;
+function renderEarn(n) { // the earned count and how to earn more live in the (i) sheet
+  var b = ME ? ME.baubles | 0 : 0;
+  $("bCount").hidden = !ME; $("earnCard").hidden = !ME;
   if (!ME) return;
-  $("bCount").textContent = "Your baubles: " + b + " earned · " + n + " to hang";
+  $("bCount").textContent = "You’ve earned " + b + (b === 1 ? " bauble" : " baubles") + (n ? ", " + n + " still to hang." : ", and hung " + (b === 1 ? "it." : "them all."));
   renderEarnTitle();
   var inv = (ME.invites | 0) < 12; $("earnInv").hidden = !inv; $("earnInvite").hidden = !inv;
+}
+/* ---------- the one line on the Tree tab: it says what to do now, and nothing else ---------- */
+var holding = false, lineT = 0, lineHold = 0;
+function treeLineText() {
+  var n = ME ? ME.unhung | 0 : 0;
+  if (!ME) return "Join to hang baubles on the family tree.";
+  if (holding) return "Drop it on a glowing spot";
+  if (n > 0) return n === 1 ? "1 bauble to hang" : n + " baubles to hang";
+  return "";
+}
+function renderTreeLine() {
+  if (Date.now() < lineHold) return;
+  var p = $("hangMsg"), n = ME ? ME.unhung | 0 : 0;
+  p.classList.remove("err"); p.textContent = "";
+  if (ME && n <= 0 && !holding) { // none left: a short pointer to the how-to sheet
+    var a = el("button", "link treemore", "Earn more: games, inviting, or ask the host"); a.type = "button";
+    if (glowOn()) a.textContent = "Earn more: notes, photos, inviting, or ask the host";
+    a.addEventListener("click", openTreeSheet); p.appendChild(a);
+  } else p.textContent = treeLineText();
+}
+/* a passing message in the line (after hanging, or when something goes wrong), then back to the usual line */
+function treeSay(msg, err, ms) { var p = $("hangMsg"); p.textContent = msg; p.classList.toggle("err", !!err); lineHold = Date.now() + (ms || 3000); clearTimeout(lineT); lineT = setTimeout(function () { lineHold = 0; renderTreeLine(); }, ms || 3000); }
+function setHolding(on) {
+  holding = !!on && !!(ME && ME.unhung > 0);
+  myTree.setHolding(holding); document.body.classList.toggle("holding", holding);
+  var g = document.querySelector("#tray .grabbtn"); if (g) g.setAttribute("aria-pressed", String(holding));
+  lineHold = 0; renderTreeLine();
 }
 function renderTray() {
   var tray = $("tray"), n = ME ? ME.unhung : 0;
   tray.textContent = ""; tray.hidden = n <= 0;
   myTree.setPick(n > 0, hangAt);
   renderEarn(n);
-  if (n <= 0) return;
+  if (n <= 0) { if (holding) setHolding(false); renderTreeLine(); fitTree(); return; }
+  /* the bauble: drag it to the tree, or tap it and then tap a spot */
+  var gb = el("button", "grabbtn"); gb.type = "button"; gb.setAttribute("aria-label", "Pick up a bauble, then choose a spot on the tree"); gb.setAttribute("aria-pressed", String(holding));
   var s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   s.setAttribute("class", "grab"); s.setAttribute("aria-hidden", "true");
-  CKCTree.bauble(s, "tr", ME.team, bColour()); tray.appendChild(s);
-  tray.appendChild(el("span", null, n === 1 ? "Drag your bauble onto a glowing spot, or tap a spot." : "You have " + n + " baubles. Drag one onto a glowing spot, or tap a spot."));
+  CKCTree.bauble(s, "tr", ME.team, bColour()); gb.appendChild(s); tray.appendChild(gb);
+  if (n > 1) gb.appendChild(el("span", "trayn", "×" + n));
   s.addEventListener("pointerdown", startDrag);
+  gb.addEventListener("click", function () { if (dragMoved) { dragMoved = false; return; } setHolding(!holding); });
   /* pick its colour: the choice is remembered on this phone; until then each bauble takes the next colour */
   var row = el("div", "bcols"); row.setAttribute("role", "group"); row.setAttribute("aria-label", "Bauble colour");
   CKCTree.COLOURS.forEach(function (c) {
@@ -1249,7 +1295,43 @@ function renderTray() {
     row.appendChild(b);
   });
   tray.appendChild(row);
+  renderTreeLine(); fitTree();
 }
+/* ---------- the (i) sheet: earned count, how to earn more, the Encore counts ---------- */
+var sheetFocus = null;
+function openTreeSheet() { sheetFocus = document.activeElement; $("treeSheet").hidden = false; document.body.classList.add("sheetopen"); $("treeSheetX").focus(); }
+function closeTreeSheet() { if ($("treeSheet").hidden) return; $("treeSheet").hidden = true; document.body.classList.remove("sheetopen"); if (sheetFocus && sheetFocus.focus) sheetFocus.focus(); }
+$("treeInfo").addEventListener("click", openTreeSheet);
+$("treeSheetX").addEventListener("click", closeTreeSheet);
+$("treeSheet").addEventListener("click", function (e) { if (e.target === this) closeTreeSheet(); });
+document.addEventListener("keydown", function (e) { if (e.key === "Escape") { closeTreeSheet(); if (holding) setHolding(false); } });
+/* tapping away from the tree and the tray puts a held bauble back */
+document.addEventListener("click", function (e) { if (holding && !e.target.closest("#pTree, #tray")) setHolding(false); });
+/* ---------- the tree fills the screen between the line and the tray, so the whole tree shows without scrolling ---------- */
+function tabsTop() { // the top of the tab bar, counting the raised round button
+  var t = $("tabs"); if (!t || !t.offsetParent && getComputedStyle(t).position !== "fixed") return window.innerHeight;
+  var top = t.getBoundingClientRect().top; [].forEach.call(t.querySelectorAll("*"), function (c) { var r = c.getBoundingClientRect(); if (r.height && r.top < top) top = r.top; });
+  return top;
+}
+var fitRaf = 0;
+function fitTree() {
+  cancelAnimationFrame(fitRaf);
+  fitRaf = requestAnimationFrame(function () {
+    var on = current === "tree" && segOf.tree === "tree", box = document.querySelector("#view-tree .treebox");
+    document.body.classList.toggle("treefit", on);
+    if (!on) { box.style.height = ""; return; }
+    var vh = window.innerHeight, tt = Math.min(tabsTop(), vh), tray = $("tray");
+    if (!tray.hidden) tray.style.bottom = Math.round(vh - tt + 12) + "px";
+    var trayH = tray.hidden ? 0 : tray.offsetHeight + 12;
+    var top = box.getBoundingClientRect().top;
+    var avail = Math.floor(tt - 16 - trayH - top), w = box.clientWidth || 360; // 16: clear of the tab bar's lights and raised button
+    box.style.height = Math.max(200, Math.min(avail, Math.round(w * 1.45))) + "px"; // a tall tablet doesn't get a tall empty frame
+  });
+}
+addEventListener("resize", fitTree);
+/* the raised Tree button lifts in with an animation: measure again once it has settled */
+$("tabs").addEventListener("animationend", fitTree);
+if (window.visualViewport) visualViewport.addEventListener("resize", fitTree);
 var BCOL_ROT = ["red", "gold", "blue", "silver", "green", "purple", "pink"];
 function bColour() {
   var c = store.get("ckc-bcol"), ok = CKCTree.COLOURS.some(function (x) { return x.id === c; });
@@ -1271,36 +1353,42 @@ function hangFrom(spot, cx, cy, pxPerUnit) {
   var q = cx == null ? null : myTree.toLocal(cx, cy), t = myTree.spotAt(spot);
   var from = q && t ? { x: q.x - t.x, y: q.y - t.y, scale: (pxPerUnit || BAUBLE_PX) / q.ppu } : null;
   var colour = bColour();
+  holding = false; myTree.setHolding(false); document.body.classList.remove("holding");
   myTree.hang(spot, ME.nick, ME.team, from, colour);
   post("/api/hang", { spot: spot, colour: colour }).then(function (r) {
-    hanging = false; ME = r.me; renderMe(); formMsg("hangMsg", "Hung! Look at the TV.");
+    hanging = false; ME = r.me; treeSay("Hung! Look at the TV."); renderMe();
   }, function (e) {
     hanging = false; myTree.unhang(spot);
-    formMsg("hangMsg", isNetErr(e) ? "That didn’t send. Try again when you have signal." : e.message, true); loadMe();
+    treeSay(isNetErr(e) ? "That didn’t send. Try again when you have signal." : e.message, true, 4500); loadMe();
   });
 }
-var drag = null;
+var drag = null, dragMoved = false, LIFT = 56; // the dragged bauble's centre is drawn 56 px above the finger, so the finger doesn't hide it
+/* the ghost is 72x94 px: its hook is 18 px from the top and the ball's centre 65 px, so the ghost's top is the ball centre less 65 */
+function ghostTop(y) { return y - LIFT - 65; }
 function startDrag(e) {
-  e.preventDefault();
+  e.preventDefault(); dragMoved = false;
   var gh = document.createElementNS("http://www.w3.org/2000/svg", "svg"); gh.setAttribute("class", "ghost"); CKCTree.bauble(gh, "gh", ME.team, bColour()); document.body.appendChild(gh);
-  drag = { gh: gh, lastX: e.clientX, vx: 0, near: -1, x: e.clientX, y: e.clientY, rot: 0 }; e.currentTarget.style.opacity = .25;
+  drag = { gh: gh, lastX: e.clientX, vx: 0, near: -1, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, rot: 0, live: false }; e.currentTarget.style.opacity = .25;
+  gh.style.visibility = "hidden"; // shown once the finger moves; a plain tap is "pick it up", handled by the click
   moveDrag(e); addEventListener("pointermove", moveDrag); addEventListener("pointerup", endDrag, { once: true }); addEventListener("pointercancel", cancelDrag, { once: true });
 }
 function moveDrag(e) {
   if (!drag) return;
   drag.vx = drag.vx * .7 + (e.clientX - drag.lastX) * .3; drag.lastX = e.clientX; drag.x = e.clientX; drag.y = e.clientY;
+  if (!drag.live) { if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 8) return; drag.live = true; dragMoved = true; drag.gh.style.visibility = ""; holding = true; myTree.setHolding(true); document.body.classList.add("holding"); renderTreeLine(); }
   drag.rot = Math.max(-25, Math.min(25, -drag.vx * 2.5));
-  drag.gh.style.transform = "translate(" + (e.clientX - 36) + "px," + (e.clientY - 20) + "px) rotate(" + drag.rot + "deg)";
-  var n = myTree.nearest(e.clientX, e.clientY);
+  drag.gh.style.transform = "translate(" + (e.clientX - 36) + "px," + ghostTop(e.clientY) + "px) rotate(" + drag.rot + "deg)";
+  var n = myTree.nearest(e.clientX, e.clientY - LIFT); // where the bauble itself is, not the finger
   if (n !== drag.near) { drag.near = n; myTree.highlight(n); if (n >= 0 && navigator.vibrate) try { navigator.vibrate(8); } catch (x) {} }
 }
 function endDrag() {
   removeEventListener("pointermove", moveDrag); removeEventListener("pointercancel", cancelDrag); if (!drag) return;
   var d = drag, near = d.near; drag = null; myTree.highlight(-1);
-  if (near >= 0) { d.gh.remove(); var g = document.querySelector("#tray .grab"); if (g) g.style.opacity = ""; hangFrom(near, d.x, d.y - 2, BAUBLE_PX); }
-  else { formMsg("hangMsg", "Drop it on a glowing spot."); springBack(d); }
+  if (!d.live) { d.gh.remove(); var g0 = document.querySelector("#tray .grab"); if (g0) g0.style.opacity = ""; return; } // a tap: the click picks it up
+  if (near >= 0) { d.gh.remove(); var g = document.querySelector("#tray .grab"); if (g) g.style.opacity = ""; hangFrom(near, d.x, ghostTop(d.y) + 18, BAUBLE_PX); } // launched from the ghost's hook
+  else { setHolding(false); springBack(d); treeSay("Drop it on a glowing spot.", false, 2500); }
 }
-function cancelDrag() { removeEventListener("pointermove", moveDrag); removeEventListener("pointerup", endDrag); if (!drag) return; var d = drag; drag = null; myTree.highlight(-1); springBack(d); }
+function cancelDrag() { removeEventListener("pointermove", moveDrag); removeEventListener("pointerup", endDrag); if (!drag) return; var d = drag; drag = null; myTree.highlight(-1); setHolding(false); if (d.live) springBack(d); else d.gh.remove(); }
 /* a drop that misses springs back to the tray instead of vanishing */
 function springBack(d) {
   var g = document.querySelector("#tray .grab");
@@ -1308,11 +1396,10 @@ function springBack(d) {
   if (!g || !d.gh.animate || stillMotion) return done();
   var r = g.getBoundingClientRect(), tx = r.left + r.width * .5 - 36, ty = r.top + 16 - 18 - 2;
   var a = d.gh.animate([
-    { transform: "translate(" + (d.x - 36) + "px," + (d.y - 20) + "px) rotate(" + d.rot + "deg) scale(1)" },
+    { transform: "translate(" + (d.x - 36) + "px," + ghostTop(d.y) + "px) rotate(" + d.rot + "deg) scale(1)" },
     { transform: "translate(" + tx + "px," + ty + "px) rotate(0deg) scale(" + (r.width / 40 / BAUBLE_PX) + ")" }
   ], { duration: 560, easing: "cubic-bezier(.34,1.45,.5,1)", fill: "forwards" });
   a.onfinish = done; a.oncancel = done;
-  formMsg("hangMsg", "Drop it on a glowing spot.");
 }
 
 /* ---------- your spark: your generation, who lit you, who you lit ---------- */
@@ -1912,6 +1999,26 @@ function safeToReload() {
   return true;
 }
 var pill = null;
+/* ---------- one banner at a time: the hosts' announcement, an update, the keep note, install steps ----------
+ * Each banner still decides for itself whether it wants to show (its hidden attribute). The queue lets the first
+ * one that wants to show through and holds the rest back (class qwait), with a small "1 more" badge to see the next. */
+var bqSkip = [];
+/* the banners above the Now cards show one at a time; the rest wait behind "N more". The update pill is a small corner button, not a banner, so it never waits. */
+function bannerList() { return [$("notice"), $("keepNote"), $("install")].filter(Boolean); }
+function bannerQueue() {
+  var want = bannerList().filter(function (b) { return !b.hidden; });
+  want.sort(function (a, b) { return bqSkip.indexOf(a) - bqSkip.indexOf(b); });
+  bannerList().forEach(function (b) { b.classList.remove("qwait"); var x = b.querySelector(".bqmore"); if (x) x.remove(); });
+  want.forEach(function (b, i) { if (i) b.classList.add("qwait"); });
+  if (want.length > 1) {
+    var m = el("button", "bqmore", (want.length - 1) + " more"); m.type = "button"; m.setAttribute("aria-label", "Show the next notice (" + (want.length - 1) + " more)");
+    m.addEventListener("click", function (e) { e.stopPropagation(); bqSkip = bqSkip.filter(function (x) { return x !== want[0]; }); bqSkip.push(want[0]); bannerQueue(); });
+    var dismiss = want[0].querySelector("#noticeX, #keepNoteOk"); // sit beside the banner's own close button, never over it
+    want[0].insertBefore(m, dismiss || null);
+  }
+  if (typeof placePill === "function") placePill();
+}
+if (window.MutationObserver) { var bqObs = new MutationObserver(function () { bannerQueue(); }); [$("notice"), $("keepNote"), $("install")].forEach(function (b) { if (b) bqObs.observe(b, { attributes: true, attributeFilter: ["hidden"] }); }); }
 function showUpdatePill() {
   if (pill) return;
   pill = document.createElement("button"); pill.type = "button"; pill.className = "updpill";
@@ -1919,13 +2026,13 @@ function showUpdatePill() {
   pill.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5l1.2 3.3 3.3 1.2-3.3 1.2L8 10.5 6.8 7.2 3.5 6 6.8 4.8z"/></svg>';
   pill.appendChild(document.createTextNode("Update ready"));
   pill.addEventListener("click", function () { applyUpdate(true); });
-  document.body.appendChild(pill); placePill();
+  document.body.appendChild(pill); placePill(); bannerQueue();
   requestAnimationFrame(function () { pill.classList.add("in"); });
 }
 /* the pill sits just under the ribbon, or under the announcement card when one is showing */
 function placePill() {
   if (!pill) return;
-  var nb = $("notice"), h = nb.hidden ? 0 : nb.offsetHeight + 10;
+  var nb = $("notice"), h = nb.hidden || nb.classList.contains("qwait") ? 0 : nb.offsetHeight + 10;
   pill.style.top = "calc(env(safe-area-inset-top, 0px) + var(--ribh, 3.4rem) + " + (h ? (h + 4) + "px" : ".7rem") + ")";
 }
 function applyUpdate(force) {

@@ -21,7 +21,9 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   /* a new guest: count and the earn card */
   const g = await join(); const gm = await me(g);
   await g.click('#tabs a[data-tab="tree"]'); await g.waitForTimeout(500);
-  check(await g.isVisible("#bCount") && /0 earned · 0 to hang/.test(await g.textContent("#bCount")), "Tree tab shows the count at zero: " + await g.textContent("#bCount"));
+  check(/Earn more/.test(await g.textContent("#hangMsg")) && await g.isHidden("#tray"), "with none to hang, the one line says Earn more: " + await g.textContent("#hangMsg"));
+  await g.click("#hangMsg .treemore"); await g.waitForTimeout(200);
+  check(await g.isVisible("#treeSheet") && /earned 0 baubles/.test(await g.textContent("#bCount")), "it opens the (i) sheet, which has the count at zero: " + await g.textContent("#bCount"));
   check(await g.isVisible("#earnCard") && /How to earn a bauble/.test(await g.textContent("#earnT")), "a guest with no baubles sees How to earn a bauble");
   const lines = await g.textContent("#earnCard");
   check(/game right/.test(lines) && /Name That Tune/.test(lines) && /up to 12/.test(lines) && /host/.test(lines), "the card names games, invites (up to 12) and the host");
@@ -30,6 +32,7 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   await g.click("#earnInvite"); await g.waitForTimeout(400);
   check(await g.isVisible("#passon"), "Invite someone opens the invite code");
   await g.click('#tabs a[data-tab="tree"]'); await g.click('.segs[data-for="tree"] button[data-seg="tree"]'); await g.waitForTimeout(300);
+  await g.click("#treeInfo"); await g.waitForTimeout(200);
   await g.click("#earnGames"); await g.waitForTimeout(400);
   check(/#play/.test(g.url()) || await g.isVisible("#myTeam"), "How games work opens the Team section of Play");
 
@@ -41,10 +44,10 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   const one = await H("/api/host/bauble", { nick: gm.nick.toUpperCase() });
   check(one.s === 200 && one.j.baubles === 1, "host gives one by nickname, any case: now " + one.j.baubles);
   await g.click('#tabs a[data-tab="tree"]');
-  await g.waitForFunction(() => /1 earned/.test(document.getElementById("bCount").textContent), null, { timeout: 10000 }).catch(() => {});
+  await g.waitForFunction(() => /earned 1 bauble/.test(document.getElementById("bCount").textContent), null, { timeout: 10000 }).catch(() => {});
   await g.waitForTimeout(300);
-  const tv = [await g.isVisible("#tray"), await g.isHidden("#earnCard"), await g.evaluate(() => [document.getElementById("tray").hidden, document.getElementById("earnCard").hidden, location.hash])];
-  check(tv[0] && /1 earned · 1 to hang/.test(await g.textContent("#bCount")) && tv[1], "the guest's tray appears, the count updates and the earn card steps aside: " + await g.textContent("#bCount"));
+  const tv = [await g.isVisible("#tray"), await g.textContent("#hangMsg")];
+  check(tv[0] && /^1 bauble to hang$/.test(tv[1].trim()) && /1 still to hang/.test(await g.textContent("#bCount")), "the guest's tray appears and the one line says 1 bauble to hang: " + tv[1]);
   const cap = await H("/api/host/bauble", { all: true, n: 50 });
   check(cap.s === 200 && cap.j.n === 10, "give everyone is capped at 10 a press: " + cap.j.n);
   check((await me(g)).baubles === 11, "the guest got the 10");

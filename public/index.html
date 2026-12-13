@@ -70,6 +70,10 @@
       <div class="nswords" id="nsWords"></div>
       <p class="row"><a class="btn alt" href="#sing" id="nsAll">All the carols</a></p>
     </div>
+    <div class="card keepnote" id="keepNote" data-in="now" hidden role="note">
+      <p id="keepNoteT"></p>
+      <button type="button" class="alt small" id="keepNoteOk">OK</button>
+    </div>
     <article class="nowcard" id="nowCard" data-in="now">
       <span class="label" id="ncLabel">Now playing</span>
       <h2 id="ncName">Starting soon</h2>
@@ -77,24 +81,23 @@
       <p class="upnext" id="ncNext"></p>
     </article>
 
-    <div class="card keepnote" id="keepNote" data-in="now" hidden role="note">
-      <p id="keepNoteT"></p>
-      <button type="button" class="alt small" id="keepNoteOk">OK</button>
-    </div>
+    <!-- v58 Encore: the hero (nowCard), then Relive Saturday (photos first), then a peek at the tree -->
     <section class="card relive" id="relive" data-in="now" hidden aria-labelledby="rvT">
-      <span class="label">Relive Saturday</span>
-      <h2 id="rvT">Seven players, one piano</h2>
-      <ol class="rvprog" id="rvProg"></ol>
+      <h2 class="cardh" id="rvT">Relive Saturday</h2>
+      <div id="rvHi" hidden>
+        <ul class="rvhi" id="rvHiList"></ul>
+        <p class="row"><a class="btn alt small" href="#photos">See all the photos</a></p>
+      </div>
       <h3 class="rvh">Your favourite moment</h3>
       <p class="fine" id="favNote">Pick the moment you loved most. It earns you a gold-ribbon bauble.</p>
       <div class="favs" id="favs" role="group" aria-label="Favourite moment"></div>
       <p class="formmsg" id="favMsg" role="status" aria-live="polite"></p>
-      <div id="rvHi" hidden>
-        <h3 class="rvh">Most-loved photos</h3>
-        <ul class="rvhi" id="rvHiList"></ul>
-        <p class="row"><a class="btn alt small" href="#photos">See all the photos</a></p>
-      </div>
+      <details class="rvdet"><summary>The programme: seven players, one piano</summary><ol class="rvprog" id="rvProg"></ol></details>
     </section>
+    <a class="card treepeek" id="treePeek" data-in="now" hidden href="#tree">
+      <svg id="peekTree" role="img" aria-label="Our tree"></svg>
+      <span class="tpk"><b id="peekN">The tree</b><span class="btn alt small">Hang a bauble</span></span>
+    </a>
     <div class="cheer card" data-in="now">
       <button type="button" class="cheerbtn" id="cheerBtn">Cheer<span class="cn" id="cheerN"></span></button>
       <p class="fine" id="cheerText">Every cheer twinkles the lights on the TV tree.</p>
@@ -123,35 +126,41 @@
   <!-- ============ TREE ============ -->
   <section class="view" id="view-tree" data-view="tree" hidden>
     <h2 class="vh">Light the Spark</h2>
-    <nav class="segs" data-for="tree" aria-label="Sections"><button type="button" data-seg="tree" aria-pressed="true">Hang baubles</button><button type="button" data-seg="spark" aria-pressed="false">Invite someone</button><button type="button" data-seg="pic" aria-pressed="false">Save the tree</button></nav>
-    <details class="explain" data-in="tree"><summary>How it works</summary><p class="intro" id="treeIntro">Every phone that joins, every cheer and every right answer lights the tree on the TV.</p></details>
-    <div class="tray" id="tray" data-in="tree" hidden></div>
-    <p class="bcount" id="bCount" data-in="tree" hidden></p>
-    <div class="card glowstats" id="glowStats" data-in="tree" hidden>
-      <p class="gsnums" id="gsNums"></p>
-      <ul class="ticker" id="ticker" aria-label="What’s been happening"></ul>
-    </div>
-    <div class="card earn" id="earnCard" data-in="tree" hidden>
-      <h3 id="earnT">How to earn a bauble</h3>
-      <p class="earnsub" id="earnSub" hidden></p>
-      <ul class="earnlist">
-        <li id="earnGame"><b>Get a game right.</b> Games like Name That Tune pop up on your Now screen when the host starts one.</li>
-        <li id="earnHang" hidden><b>Hang your baubles</b> on the tree above.</li>
-        <li id="earnInv"><b>Invite someone.</b> Each new phone that joins from your code earns you a bauble, up to 12.</li>
-        <li><b>Ask the host.</b> The host can give you one too.</li>
-      </ul>
-      <details class="earnmore" id="earnMore" hidden><summary>More ways to earn one</summary>
-        <ul class="earnlist">
-          <li class="earnglow" hidden><b>Pick your favourite moment</b> on the Now tab.</li>
-          <li class="earnglow" hidden><b>Write a short review</b> on More: what did you like most?</li>
-          <li class="earnglow" hidden><b>Leave a note for a player</b> on More (one bauble a day).</li>
-          <li class="earnglow" hidden><b>Add a photo</b> to the gallery (one bauble a day).</li>
-        </ul>
-      </details>
-      <div class="row earnbtns"><button type="button" id="earnInvite">Invite someone</button><button type="button" class="alt" id="earnGames">How games work</button></div>
-    </div>
-    <p class="formmsg" data-in="tree" id="hangMsg" role="status" aria-live="polite"></p>
+    <nav class="segs treesegs" data-for="tree" aria-label="Sections"><button type="button" data-seg="tree" aria-pressed="true">Hang</button><button type="button" data-seg="spark" aria-pressed="false">Invite</button><button type="button" data-seg="pic" aria-pressed="false">Save</button><button type="button" class="segi" id="treeInfo" aria-haspopup="dialog" aria-label="How baubles work"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 11v6M12 7.2v.1"/></svg></button></nav>
+    <!-- v58: one line that changes with what you're doing; the tree fills the rest; the tray sits above the tab bar -->
+    <p class="treeline" data-in="tree" id="hangMsg" role="status" aria-live="polite"></p>
     <div class="treebox" data-in="tree"><svg id="pTree" role="img" aria-label="The family tree"></svg></div>
+    <div class="tray" id="tray" data-in="tree" hidden></div>
+    <div class="bsheet" id="treeSheet" data-in="tree" hidden role="dialog" aria-modal="true" aria-labelledby="tsT">
+      <div class="bsheetcard">
+        <div class="bsheethead"><h3 id="tsT">How baubles work</h3><button type="button" class="link" id="treeSheetX">Close</button></div>
+        <p class="bcount" id="bCount" hidden></p>
+        <p class="intro" id="treeIntro">Every phone that joins, every cheer and every right answer lights the tree on the TV.</p>
+      <div class="card earn" id="earnCard" hidden>
+        <h3 id="earnT">How to earn a bauble</h3>
+        <p class="earnsub" id="earnSub" hidden></p>
+        <ul class="earnlist">
+          <li id="earnGame"><b>Get a game right.</b> Games like Name That Tune pop up on your Now screen when the host starts one.</li>
+          <li id="earnHang" hidden><b>Hang your baubles</b> on the tree.</li>
+          <li id="earnInv"><b>Invite someone.</b> Each new phone that joins from your code earns you a bauble, up to 12.</li>
+          <li><b>Ask the host.</b> The host can give you one too.</li>
+        </ul>
+        <details class="earnmore" id="earnMore" hidden><summary>More ways to earn one</summary>
+          <ul class="earnlist">
+            <li class="earnglow" hidden><b>Pick your favourite moment</b> on the Now tab.</li>
+            <li class="earnglow" hidden><b>Write a short review</b> on More: what did you like most?</li>
+            <li class="earnglow" hidden><b>Leave a note for a player</b> on More (one bauble a day).</li>
+            <li class="earnglow" hidden><b>Add a photo</b> to the gallery (one bauble a day).</li>
+          </ul>
+        </details>
+        <div class="row earnbtns"><button type="button" id="earnInvite">Invite someone</button><button type="button" class="alt" id="earnGames">How games work</button></div>
+      </div>
+      <div class="card glowstats" id="glowStats" hidden>
+        <p class="gsnums" id="gsNums"></p>
+        <ul class="ticker" id="ticker" aria-label="What’s been happening"></ul>
+      </div>
+      </div>
+    </div>
 
     <div class="card passon" id="passon" data-in="spark" hidden>
       <h3>Invite someone</h3>

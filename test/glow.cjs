@@ -23,8 +23,9 @@ const shift = (iso) => `(() => { let at = ${Date.parse(iso)}; try { const v = lo
   check(/kept until the end of Saturday 19 December/.test(await p.textContent("#wKeep")), "the welcome says what is kept and until when: " + await p.textContent("#wKeep"));
   await p.click("#wOk"); await p.waitForTimeout(800);
   const nick = await p.evaluate(() => fetch("/api/me").then((r) => r.json()).then((j) => j.nick));
-  check(/Relive it/.test(await p.textContent("#nowCard")) && /until Saturday 19 December/.test(await p.textContent("#nowCard")), "Now says Thanks for joining, relive it, until Saturday 19 December");
-  check(await p.isVisible(".glowbtns") && (await p.$$eval(".glowbtns a", (a) => a.map((x) => x.textContent))).join("|") === "See the photos|Hang a bauble|Write a note", "with buttons for photos, baubles and notes");
+  check(/Relive it/.test(await p.textContent("#nowCard")) && /Encore until Sat 19 Dec/.test(await p.textContent("#ribbon")), "Now says Thanks for joining, relive it; the ribbon says Encore until Sat 19 Dec");
+  check(await p.isVisible(".glowbtns") && (await p.$$eval(".glowbtns a", (a) => a.map((x) => x.textContent))).join("|") === "Send a message to the performers" && /^Today/.test(await p.textContent(".glowtoday")), "v58 hero: today's prompt and one action, Send a message to the performers");
+  check(await p.isVisible("#relive") && await p.isVisible("#treePeek"), "then Relive Saturday and a peek at the tree");
   check(await p.isVisible("#cheerBtn"), "the cheer button is still there");
   check((await p.getAttribute("body", "data-stage")) === "glow", "the page is in the afterglow");
   if (SHOTS) await p.screenshot({ path: SHOTS + "/glow-now.png" });

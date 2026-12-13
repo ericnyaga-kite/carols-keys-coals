@@ -14,17 +14,9 @@
   var H = KEY ? { "X-Host-Key": KEY } : {};
   var SCENE_MS = 24000, JUST_MS = 8000, calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   var st = null, photos = [], seenPhoto = null, seenNotes = null, on = false, idx = -1, sceneT = 0, justT = 0, qrT = 0;
-  var CHALLENGES = [
-    "Pick your favourite moment of Saturday",
-    "Leave a kind note for one of the players",
-    "Add a photo from Saturday to the gallery",
-    "Write a short review: what did you like most?",
-    "Give a heart to the photos you love",
-    "Hang your gold-ribbon bauble on the tree",
-    "Save a picture of our tree to keep"
-  ];
+  var CHALLENGES = C.CHALLENGES; // shared with the phones (data.js)
   function today() { return (C.testClock || C.clock)().day; }
-  function dayIndex() { var a = Date.parse(C.EVENT_DAY + "T12:00:00Z"), b = Date.parse(today() + "T12:00:00Z"); return Math.max(0, Math.round((b - a) / 86400000) - 1); }
+  function dayIndex() { return C.glowDay(); }
   function perfName(n) { return n >= 0 && n < C.PERF.length ? C.PERF[n].name : n === C.PERF.length ? "The carol sing-along" : ""; }
   function likes() { return (st && st.glow && st.glow.likes) || {}; }
 

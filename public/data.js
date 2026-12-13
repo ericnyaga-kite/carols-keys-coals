@@ -348,6 +348,19 @@ window.CKC = {
   C.MOMENTS = ["The BBQ feast", "The recital", "Name That Tune", "The carol sing-along", "The star lucky draw", "Hanging baubles on the tree"];
   /* C.LOCKED: the server says the afterglow is over and the room is locked (the hosts keep the archive). */
   C.afterEnd = function () { return C.AFTER_END || nextDays(C.EVENT_DAY, C.AFTER_DAYS); };
+  /* the Encore's day prompts, shared by the phones (Now) and the TV loop: today's bauble challenge and carol of the day */
+  C.CHALLENGES = [
+    "Pick your favourite moment of Saturday",
+    "Leave a kind note for one of the players",
+    "Add a photo from Saturday to the gallery",
+    "Write a short review: what did you like most?",
+    "Give a heart to the photos you love",
+    "Hang your gold-ribbon bauble on the tree",
+    "Save a picture of our tree to keep"
+  ];
+  C.glowDay = function () { var a = Date.parse(C.EVENT_DAY + "T12:00:00Z"), b = Date.parse((C.testClock || eat)().day + "T12:00:00Z"); return Math.max(0, Math.round((b - a) / 86400000) - 1); };
+  C.challenge = function () { return C.CHALLENGES[C.glowDay() % C.CHALLENGES.length]; };
+  C.carolOfDay = function () { var L = C.LYR; if (!L || !L.length) return null; var c = L[(C.glowDay() * 5) % L.length]; return { key: c[0], title: C.PIECE[c[0]].t, verse: c[1][0][0] }; };
   C.inAfterglow = function (day) { day = day || (C.testClock || eat)().day; return day > C.EVENT_DAY && day <= C.afterEnd(); };
   C.shortDay = function (d) { try { return new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).replace(",", ""); } catch (e) { return d; } };
   C.dayName = function (d) { try { return new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }); } catch (e) { return d; } };

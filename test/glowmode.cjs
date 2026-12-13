@@ -46,7 +46,9 @@ const shot = async (p, n) => { if (SHOTS) await p.screenshot({ path: SHOTS + "/"
 
   /* the tree */
   await p.click('#tabs a[data-tab="tree"]'); await p.waitForTimeout(500);
-  check(await p.isVisible("#glowStats") && /1 guest/.test(await p.textContent("#gsNums")), "Tree tab: baubles, guests and photos counted");
+  await p.click("#treeInfo"); await p.waitForTimeout(200);
+  check(await p.isVisible("#glowStats") && /1 guest/.test(await p.textContent("#gsNums")), "Tree tab (i) sheet: baubles, guests and photos counted");
+  await p.click("#treeSheetX");
   check(await p.evaluate(() => [...document.querySelectorAll(".earnglow")].every((li) => !li.hidden) && document.getElementById("earnGame").hidden), "the afterglow ways to earn a bauble, not live games");
   const hang = await p.evaluate(() => fetch("/api/hang", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ spot: 12 }) }).then((r) => r.status));
   await p.waitForTimeout(900);
@@ -83,7 +85,7 @@ const shot = async (p, n) => { if (SHOTS) await p.screenshot({ path: SHOTS + "/"
   await shot(p, "glowmode-viewer");
   await p.click("#phViewX");
   await p.goto(BASE + "/#now"); await p.waitForTimeout(1500);
-  check(await p.isVisible("#rvHi") && /Most-loved/.test(await p.textContent("#rvHi")) && /♥ 1/.test(await p.textContent("#rvHiList")), "Relive Saturday shows the most-loved photos");
+  check(await p.isVisible("#rvHi") && /♥ 1/.test(await p.textContent("#rvHiList")) && await p.evaluate(() => document.querySelector("#relive .cardh").nextElementSibling.id === "rvHi"), "Relive Saturday opens with the photo strip, most-loved first"); // v58: no separate label over the strip
   const tvState = await (await fetch(BASE + "/api/state", { headers: { "X-Host-Key": KEY } })).json();
   check(tvState.glow && tvState.glow.reviews === 1 && !JSON.stringify(tvState).includes("all of us together"), "the shared state counts reviews but never carries their words");
 

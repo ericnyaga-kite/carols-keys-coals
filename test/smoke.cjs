@@ -101,6 +101,7 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
 
   /* hang a bauble by tapping a glowing spot */
   await a.waitForSelector("#tray:not([hidden])", { timeout: 8000 });
+  await a.click("#tray .grabbtn"); // v58: spots show once a bauble is picked up
   await a.locator("#pTree .spot").nth(20).click();
   await a.waitForFunction(() => /Hung/.test(document.getElementById("hangMsg").textContent), null, { timeout: 8000 });
   await tv.waitForFunction((n) => [...document.querySelectorAll("#tvTree .tag")].some((t) => t.textContent === n), nickA, { timeout: 8000 })

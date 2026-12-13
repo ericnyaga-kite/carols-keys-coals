@@ -231,7 +231,9 @@ const T = (hhmm, day) => new Date("2026-12-" + (day || "12") + "T" + hhmm + ":00
   await shot(tv, "14-tv-reveal");
   await host.click("#hgClear");
   await tab(A, "tree");
-  await soft(A.waitForSelector("#pTree .spot", { timeout: 8000 }), "the bauble can be hung");
+  await soft(A.waitForSelector("#tray .grabbtn", { timeout: 8000 }), "the bauble can be hung");
+  await A.click("#tray .grabbtn");
+  await soft(A.waitForSelector("#pTree .spot", { timeout: 8000 }), "spots glow once it is picked up");
   await A.locator("#pTree .spot").nth(10).click();
   await soft(tv.waitForFunction((n) => document.getElementById("tvTree").textContent.includes(n), nickA, { timeout: 8000 }), "it appears on the TV tree with the nickname");
 
