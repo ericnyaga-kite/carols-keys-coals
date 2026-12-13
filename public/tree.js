@@ -92,6 +92,13 @@
     return sw;
   }
 
+  /* an afterglow bauble (hung after the event day): a gold ribbon round the middle and a bow at the cap */
+  function ribbon(sw) {
+    var r = el("g", { transform: "translate(0 " + DROP + ")", "class": "ribbon" }, sw);
+    el("path", { d: "M" + (-R + .6) + " 1 Q0 5.2 " + (R - .6) + " 1", stroke: "#E9C768", "stroke-width": 2.6, fill: "none" }, r);
+    el("path", { d: "M" + (-R + .6) + " 1 Q0 5.2 " + (R - .6) + " 1", stroke: "#9C7420", "stroke-width": .5, fill: "none" }, r);
+    el("path", { d: "M0 " + (-R - 1.4) + " L-5.2 " + (-R - 4.4) + " L-5.2 " + (-R + 1.2) + " Z M0 " + (-R - 1.4) + " L5.2 " + (-R - 4.4) + " L5.2 " + (-R + 1.2) + " Z", fill: "#E9C768", stroke: "#9C7420", "stroke-width": .5 }, r);
+  }
   /* one animation loop for every tree on the page */
   var live = [], fx = [], trees = [];
   function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
@@ -331,6 +338,7 @@
     function addBauble(spot, b, quiet, from) {
       var x = SPOTS[spot][0], yy = SPOTS[spot][1] - DROP;
       var g = el("g", { transform: "translate(" + x + " " + yy + ")" }, tree.bb), sw = bauble(id, b.team);
+      if (b.glow) ribbon(sw);
       g.appendChild(sw);
       var tag = null;
       if (opts.names) { tag = el("text", { "class": "tag" + (quiet ? " on" : ""), "font-weight": 800, fill: "#2B2118", "paint-order": "stroke", stroke: "#fff8e8", "stroke-width": 3, "stroke-linejoin": "round" }, g); tag.setAttribute("transform", ""); }

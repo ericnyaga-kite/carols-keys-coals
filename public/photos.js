@@ -453,25 +453,42 @@ $("phOkGo").addEventListener("click", function () { ls("ckc-photo-ok", "1"); $("
 $("phOkNo").addEventListener("click", function () { $("phOk").hidden = true; afterOk = null; $("phUp").focus(); });
 
 /* ---------- the gallery ---------- */
-var items = [], lastList = "";
+var lastLikes = "", items = [], lastList = "", perfFilter = -2, LIKES = {}, MINE = {};
+/* performance names for tags: the players, then the carol sing-along (index = PERF length) */
+function perfName(n) { var P = (window.CKC && CKC.PERF) || []; return n >= 0 && n < P.length ? P[n].name : n === P.length ? "The carol sing-along" : ""; }
+function perfCount() { return ((window.CKC && CKC.PERF) || []).length + 1; }
 function when(t) { var d = new Date(t); return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
 function refresh() {
   if (location.protocol === "file:") return Promise.resolve();
+  loadLikes();
   return fetch("/api/photos", { headers: hdr(), cache: "no-store", credentials: "same-origin" }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || r.status); return j; }); }).then(function (j) {
     POL = j; items = j.items || [];
     $("phKeep").textContent = keepLine();
     $("phUp") && ($("phUp").hidden = !POL.uploads);
-    var key = JSON.stringify(items.map(function (i) { return i.id + i.thumb; })) + POL.host + POL.view;
+    var key = JSON.stringify(items.map(function (i) { return i.id + i.thumb + i.perf; })) + POL.host + POL.view + perfFilter + JSON.stringify(LIKES);
     if (key !== lastList) { lastList = key; drawGrid(); }
     hostTile();
   }, function () { $("phKeep").textContent = keepLine(); });
 }
 var order = []; // newest first, the same order as the grid
+function drawFilter() { // "Photos by performance": All, then each performance that has photos (hosts see every one)
+  var box = $("phFilter"); if (!box) return;
+  var has = {}; items.forEach(function (it) { if (it.perf >= 0) has[it.perf] = (has[it.perf] || 0) + 1; });
+  var any = Object.keys(has).length > 0;
+  box.hidden = !any && perfFilter < 0; box.textContent = "";
+  if (box.hidden) return;
+  function chip(label, v) { var b = el("button", null, label); b.type = "button"; b.setAttribute("aria-pressed", String(perfFilter === v)); b.addEventListener("click", function () { setFilter(perfFilter === v ? -2 : v); }); box.appendChild(b); }
+  chip("All", -2);
+  for (var n = 0; n < perfCount(); n++) if (has[n] || perfFilter === n) chip(perfName(n) + (has[n] ? " (" + has[n] + ")" : ""), n);
+}
+function setFilter(v) { perfFilter = v; lastList = ""; drawGrid(); }
 function drawGrid() {
   var g = $("phGrid"); g.textContent = "";
-  $("phEmpty").hidden = items.length > 0;
-  $("phEmpty").textContent = POL.view === "hosts" && !POL.host ? "Only the hosts can see the whole gallery. Your own photos show here." : "No photos yet. Add the first one.";
-  order = items.slice().reverse();
+  drawFilter();
+  var shown = perfFilter >= 0 ? items.filter(function (it) { return it.perf === perfFilter; }) : items;
+  $("phEmpty").hidden = shown.length > 0;
+  $("phEmpty").textContent = perfFilter >= 0 && items.length ? "No photos tagged with " + perfName(perfFilter) + " yet." : POL.view === "hosts" && !POL.host ? "Only the hosts can see the whole gallery. Your own photos show here." : "No photos yet. Add the first one.";
+  order = shown.slice().reverse();
   if (viewing) { var vi = order.map(function (x) { return x.id; }).indexOf(viewing.id); if (vi >= 0) { vIdx = vi; $("phPrev").hidden = vi <= 0; $("phNext").hidden = vi >= order.length - 1; } }
   order.forEach(function (it, i) {
     var li = el("li"), b = el("button", "ph" + (it.kind === "video" ? " vid" : "")); b.type = "button";
@@ -482,6 +499,7 @@ function drawGrid() {
       im.src = "/api/photos/" + it.id + (it.thumb ? "/thumb" : ""); b.appendChild(im);
     } else { b.classList.add("in"); b.appendChild(el("span", "vidph", "Video")); }
     if (it.kind === "video") b.appendChild(el("span", "play", "▶"));
+    if (LIKES[it.id]) b.appendChild(el("span", "lk", "\u2665 " + LIKES[it.id]));
     b.addEventListener("click", function () { view(order.indexOf(it) >= 0 ? order.indexOf(it) : i); });
     li.appendChild(b); g.appendChild(li);
   });
@@ -513,7 +531,10 @@ function fill(i, fromX) {
   var sl = el("div", "pvslide"); sl.appendChild(mediaFor(it)); body.appendChild(sl);
   if (fromX) { setT(sl, fromX, 0, 1, false); sl.getBoundingClientRect(); setT(sl, 0, 0, 1, true); }
   $("phViewT").textContent = it.nick || "A guest";
-  $("phViewN").textContent = (order.length > 1 ? (i + 1) + " of " + order.length + " · " : "") + when(it.at);
+  $("phViewN").textContent = (order.length > 1 ? (i + 1) + " of " + order.length + " · " : "") + when(it.at) + (it.perf >= 0 ? " · " + perfName(it.perf) : "");
+  likeBtn(it);
+  var tl = $("phViewTagL"); tl.hidden = !POL.host;
+  if (POL.host) { tagOptions($("phViewTag"), "Not tagged"); $("phViewTag").value = String(it.perf >= 0 ? it.perf : -1); }
   var a = $("phViewSave"); a.href = "/api/photos/" + it.id; a.setAttribute("download", "carols-" + it.id + (it.kind === "video" ? ".mp4" : ".jpg"));
   $("phViewDel").hidden = !(it.mine || POL.host); $("phViewDel").textContent = "Delete this photo";
   $("phPrev").hidden = i <= 0; $("phNext").hidden = i >= order.length - 1;
@@ -618,6 +639,51 @@ $("phViewDel").addEventListener("click", function () {
     .then(function () { toast("Deleted."); closeView(); refresh(); }, function (e) { toast(e.message || "Couldn’t delete it. Try again."); });
 });
 
+/* ---------- hearts: one per phone, counted by the room ---------- */
+function likeBtn(it) {
+  var b = $("phViewLike"); if (!b) return;
+  b.hidden = POL.host && !ls("ckc-cid"); // a host-only device (the TV, a tablet) can't heart
+  var on = !!MINE[it.id], n = LIKES[it.id] | 0;
+  b.setAttribute("aria-pressed", String(on)); b.textContent = (on ? "\u2665" : "\u2661") + (n ? " " + n : " Love it");
+  b.setAttribute("aria-label", (on ? "You love this photo" : "Love this photo") + (n ? ", " + n + (n === 1 ? " heart" : " hearts") : ""));
+}
+function loadLikes() {
+  return fetch("/api/likes", { cache: "no-store", credentials: "same-origin" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    if (!j) return; LIKES = j.likes || {}; MINE = {}; (j.mine || []).forEach(function (id) { MINE[id] = 1; });
+  }, function () {});
+}
+$("phViewLike").addEventListener("click", function () {
+  var it = viewing; if (!it) return;
+  var on = !MINE[it.id];
+  if (on) MINE[it.id] = 1; else delete MINE[it.id];
+  LIKES[it.id] = Math.max(0, (LIKES[it.id] | 0) + (on ? 1 : -1)); likeBtn(it);
+  fetch("/api/like", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: it.id, on: on }), credentials: "same-origin" })
+    .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || r.status); return j; }); })
+    .then(function (j) { LIKES[it.id] = j.n | 0; if (viewing === it) likeBtn(it); }, function () { if (on) delete MINE[it.id]; else MINE[it.id] = 1; loadLikes().then(function () { if (viewing === it) likeBtn(it); }); toast("Couldn’t save the heart. Try again."); });
+});
+/* ---------- the hosts tag photos with a performance ---------- */
+function tagOptions(sel, none) {
+  if (sel.options.length === perfCount() + 1) return;
+  sel.textContent = ""; var o = el("option", null, none); o.value = "-1"; sel.appendChild(o);
+  for (var n = 0; n < perfCount(); n++) { o = el("option", null, perfName(n)); o.value = String(n); sel.appendChild(o); }
+}
+function tagSend(body) {
+  return fetch("/api/host/photos/tag", { method: "POST", headers: hdr({ "Content-Type": "application/json" }), body: JSON.stringify(body), credentials: "same-origin" })
+    .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || r.status); return j; }); });
+}
+$("phViewTag").addEventListener("change", function () {
+  var it = viewing, v = +this.value; if (!it) return;
+  tagSend({ ids: [it.id], perf: v }).then(function () { it.perf = v; fill(vIdx, 0); toast(v >= 0 ? "Tagged: " + perfName(v) + "." : "Tag taken off."); refresh(); }, function () { toast("Couldn’t tag it. Try again."); });
+});
+$("hpTagGo").addEventListener("click", function () {
+  var v = +$("hpTagPerf").value, f = $("hpTagFrom").value, t = $("hpTagTo").value, day = (window.CKC && CKC.EVENT_DAY) || "2026-12-12";
+  if (!f || !t) { msg("hpTagMsg", "Pick both times.", true); return; }
+  var from = Date.parse(day + "T" + f + ":00+03:00"), to = Date.parse(day + "T" + t + ":59+03:00");
+  if (!(to >= from)) { msg("hpTagMsg", "The second time must be after the first.", true); return; }
+  tagSend({ from: from, to: to, perf: v }).then(function (j) { msg("hpTagMsg", (j.tagged | 0) + ((j.tagged | 0) === 1 ? " photo" : " photos") + (v >= 0 ? " tagged " + perfName(v) + "." : " untagged.")); refresh(); },
+    function () { msg("hpTagMsg", "Couldn’t tag them. Check the host key and try again.", true); });
+});
+
 /* ---------- host tile ---------- */
 function hostTile() {
   if (!$("hpTile")) return;
@@ -625,6 +691,8 @@ function hostTile() {
   $("hpSum").textContent = "Photos: " + n + (n === 1 ? " in the gallery" : " in the gallery");
   $("hpNote").textContent = POL.mode === "off" ? "The gallery is switched off. Guests can still save filtered photos to their own phones." : "Kept " + (POL.mode === "day" ? "until midnight" : POL.days + " days") + ", then deleted. They are not cleared by the midnight wipe or Wipe everything.";
   [].forEach.call(document.querySelectorAll('input[name="hpView"]'), function (r) { r.checked = r.value === POL.view; });
+  tagOptions($("hpTagPerf"), "Take the tag off");
+  if ($("hpTagPerf").value === "-1" && !$("hpTagPerf").dataset.set) { $("hpTagPerf").value = "0"; $("hpTagPerf").dataset.set = "1"; }
 }
 [].forEach.call(document.querySelectorAll('input[name="hpView"]'), function (r) {
   r.addEventListener("change", function () {
@@ -661,5 +729,8 @@ window.addEventListener("hashchange", function () { setTimeout(watch, 50); });
 document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest('[data-seg],[data-tab]')) setTimeout(watch, 50); });
 $("phKeep").textContent = keepLine();
 refresh(); watch();
-window.ckcPhotos = { refresh: refresh, filters: FILTERS, frames: FRAMES, props: PROPS, setPlaced: function (L) { placed = L.map(function (q) { return { p: PROPS.filter(function (x) { return x.id === q.id; })[0], x: q.x, y: q.y, s: q.s, r: q.r || 0 }; }); sel = -1; propState(); draw(); }, placed: function () { return placed.map(function (q) { return { id: q.p.id, x: q.x, y: q.y, s: q.s, r: q.r }; }); } };
+window.ckcPhotos = { refresh: refresh, items: function () { return items; },
+  filter: function (n) { setFilter(n >= 0 ? n : -2); var g = $("phGal"); if (g && g.scrollIntoView) setTimeout(function () { g.scrollIntoView({ block: "start" }); }, 80); },
+  open: function (id) { var it = items.filter(function (x) { return x.id === id; })[0]; if (!it) return; if (perfFilter >= 0 && it.perf !== perfFilter) setFilter(-2); view(order.indexOf(it)); },
+  likes: function (L) { LIKES = L || {}; var k = JSON.stringify(LIKES); if (k !== lastLikes) { lastLikes = k; lastList = ""; drawGrid(); } if (viewing) likeBtn(viewing); }, filters: FILTERS, frames: FRAMES, props: PROPS, setPlaced: function (L) { placed = L.map(function (q) { return { p: PROPS.filter(function (x) { return x.id === q.id; })[0], x: q.x, y: q.y, s: q.s, r: q.r || 0 }; }); sel = -1; propState(); draw(); }, placed: function () { return placed.map(function (q) { return { id: q.p.id, x: q.x, y: q.y, s: q.s, r: q.r }; }); } };
 })();

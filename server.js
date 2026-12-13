@@ -29,6 +29,7 @@ const env = {
   PHOTO_VIEW: process.env.PHOTO_VIEW || "guests",
   EVENT_AFTER_DAYS: process.env.EVENT_AFTER_DAYS || "7",
   AFTER_WIPE: process.env.AFTER_WIPE || "end",
+  ARCHIVE_DAYS: process.env.ARCHIVE_DAYS || "30",
   TEST_DAY: process.env.TEST_DAY || "", // tests only: pretend the room's date is this day
 };
 

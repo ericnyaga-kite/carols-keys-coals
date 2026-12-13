@@ -11,6 +11,11 @@ export const SPOTS = 60;           // bauble spots on the tree (positions live i
 const MAX_REQUESTS = 60;
 const MAX_MESSAGES = 400;
 const MAX_INVITE_BAUBLES = 12;
+/* The afterglow (after the event day, until the end date): moments to pick a favourite from. Never a player:
+ * nothing ranks the young performers. Names live in public/data.js (C.MOMENTS); keep the count in step. */
+export const MOMENTS = 6;
+const GLOW_CAP = 5;           // afterglow baubles one phone can earn in a day
+const MAX_LIKED = 3000;       // photos with hearts the room keeps track of
 export const ZONES = ["piano", "garden", "coals"];
 const ZONE_CODES = { PIANO: "piano", STAR: "garden", COALS: "coals" }; // typed fallback when a tablet can't read a sticker
 const MAX_CARDS = 12;    // cards and stickers one phone can follow (the whole family)
@@ -188,6 +193,35 @@ export function emptyState(day) {
   };
 }
 
+/* An afterglow bauble (gold ribbon once hung): at most GLOW_CAP a day per phone. */
+function glowEarn(g, today) {
+  if (g.gd !== today) { g.gd = today; g.gn = 0; }
+  if (g.gn >= GLOW_CAP) return false;
+  g.gn++; g.baubles++;
+  return true;
+}
+function likeCounts(s) { const o = {}; for (const [id, who] of Object.entries(s.likes || {})) { const n = Object.keys(who).length; if (n) o[id] = n; } return o; }
+/* What everyone may see of the afterglow: the favourite-moment tally and how many reviews (never the words or hearts). */
+export function glowState(s) {
+  const fav = new Array(MOMENTS).fill(0);
+  for (const k of Object.values(s.fav || {})) if (k >= 0 && k < MOMENTS) fav[k]++;
+  return { fav, reviews: Object.keys(s.reviews || {}).length, likes: likeCounts(s) };
+}
+/* The host's keepsake of the whole week, nicknames only: no phone ids, no sticker numbers, no IP addresses.
+ * Player names are added by the host's phone from the programme. */
+export function archive(s) {
+  const gs = Object.values(s.guests);
+  return {
+    made: new Date().toISOString(), lockedOn: s.lockedOn || null, afterEnd: s.afterEnd || null,
+    counts: { guests: gs.length, baubles: Object.keys(s.tree).length, notes: s.messages.length, reviews: Object.keys(s.reviews || {}).length, cheers: s.cheers, requests: s.requests.length, likes: Object.values(likeCounts(s)).reduce((a, b) => a + b, 0) },
+    tree: Object.entries(s.tree).map(([spot, b]) => ({ spot: +spot, nick: b.nick, team: s.teams.names[b.team] || "", glow: !!b.glow, at: b.at })),
+    notes: s.messages.map((m) => ({ to: m.to, by: m.by, text: m.text, at: m.at })),
+    reviews: Object.values(s.reviews || {}).map((r) => ({ by: r.by, hearts: r.hearts, text: r.text, at: r.at })),
+    favourite: glowState(s).fav, requests: s.requests.map((r) => ({ title: r.title, votes: r.votes, sung: r.sung })),
+    star: s.star ? { nick: s.star.nick } : null, teams: s.teams.names.slice(0, s.teams.n).map((n, i) => ({ name: n, score: s.teams.score[i] })),
+  };
+}
+
 function leaders(s) {
   return Object.values(s.guests).filter((g) => g.baubles > 0)
     .sort((a, b) => b.baubles - a.baubles || a.at - b.at).slice(0, 6)
@@ -221,7 +255,7 @@ export function notesPayload(s) {
   return { messages: s.notesOpen ? s.messages : [], notes: { open: !!s.notesOpen, count: s.messages.length, counts } };
 }
 export function publicState(s) {
-  return Object.assign({ rev: s.rev, srv: Date.now(), afterEnd: s.afterEnd || null, now: s.now, nowAt: s.nowAt || 0, sing: s.sing || null, cheers: s.cheers, requests: s.requests }, notesPayload(s), gameState(s));
+  return Object.assign({ rev: s.rev, srv: Date.now(), afterEnd: s.afterEnd || null, afterKeep: s.afterKeep !== false, glow: glowState(s), now: s.now, nowAt: s.nowAt || 0, sing: s.sing || null, cheers: s.cheers, requests: s.requests }, notesPayload(s), gameState(s));
 }
 export function me(s, gid) {
   const g = s.guests[gid];
@@ -233,6 +267,7 @@ export function me(s, gid) {
     sticker: g.sticker || null, cards: g.cards || [], labels: g.labels || {}, visits,
     spirit: g.sp ? { v: g.sp.v, t: g.sp.t, z: g.sp.z || "" } : { v: SPIRIT_START, t: g.at || Date.now(), z: "" }, spiritMs: SPIRIT_HOLD ? 0 : SPIRIT_MS, srv: Date.now(),
     jump: jumpState(s, g, Date.now()), giveMin: SHARE_MIN,
+    fav: s.fav && s.fav[gid] != null ? s.fav[gid] : null, review: s.reviews && s.reviews[gid] ? { hearts: s.reviews[gid].hearts, text: s.reviews[gid].text } : null,
     star: s.star && s.starGid === gid ? { won: true, chose: !!s.star.chose, at: s.star.at, tickets: s.star.tickets, pool: s.star.pool, kids: (g.cards || []).filter((n) => (g.labels || {})[n] === "child") } : null };
 }
 
@@ -323,6 +358,7 @@ const MAX_REQ_PER_GUEST = 3, MAX_NOTES_PER_GUEST = 5;
 
 export function handle(s, method, path, body, ctx) {
   SPIRIT_HOLD = !!(ctx.today && ctx.eventDay && ctx.today > ctx.eventDay);
+  const glow = SPIRIT_HOLD; // after the event day: the afterglow (the room locks when it ends, so no guest call gets here then)
   // state saved before stickers existed
   if (!s.stickers) { s.stickers = {}; s.cards = {}; s.tags = {}; s.visits = {}; }
   const ok = (b, extra) => Object.assign({ status: 200, body: b }, extra || {});
@@ -333,12 +369,16 @@ export function handle(s, method, path, body, ctx) {
 
   if (method === "GET" && path === "/api/state") return ok(publicState(s));
   if (method === "GET" && path === "/api/host/notes") return ctx.host ? ok(Object.assign(notesPayload(s), { messages: s.messages })) : err(403, "host key");
+  if (method === "GET" && path === "/api/likes") return ok({ likes: likeCounts(s), mine: ctx.gid ? Object.keys(s.likes || {}).filter((id) => s.likes[id][ctx.gid]) : [] });
+  if (method === "GET" && path === "/api/host/reviews") return ctx.host ? ok({ reviews: Object.values(s.reviews || {}).sort((a, b) => b.at - a.at) }) : err(403, "host key");
+  if (method === "GET" && path === "/api/host/archive") return ctx.host ? ok(archive(s)) : err(403, "host key");
   if (method === "GET" && path === "/api/host/guests") { // nicknames and bauble counts, for the host's Give baubles picker
     if (!ctx.host) return err(403, "host key");
     return ok({ joinGift: s.joinGift | 0, guests: Object.values(s.guests).map((g) => ({ nick: g.nick, baubles: g.baubles, unhung: g.baubles - g.hung })).sort((a, b) => a.nick.localeCompare(b.nick)) });
   }
   if (method === "GET" && path === "/api/me") {
-    if (guest) return ok(me(s, ctx.gid));
+    // perf: who is on right now, on the event day only, so the gallery can tag a new photo with the performance
+    if (guest) return ok(Object.assign(me(s, ctx.gid), { perf: ctx.today === ctx.eventDay && s.now >= 0 && s.now <= PLAYERS ? s.now : -1 }));
     // A phone that joined before a wipe or before midnight still holds a signed guest id: give it a fresh nickname.
     if (!ctx.gid || !/^[A-Za-z0-9_-]{6,40}$/.test(ctx.gid) || !ctx.allow(ctx.ip, 1, 1200, "join")) return err(404, "not joined");
     const nick = nickname(s);
@@ -496,7 +536,7 @@ export function handle(s, method, path, body, ctx) {
     if (spot < 0 || spot >= SPOTS) return err(400, "spot");
     if (s.tree[spot]) return err(409, "Someone just hung one there. Pick another spot.");
     guest.hung++;
-    s.tree[spot] = { nick: guest.nick, team: guest.team, at: Date.now() };
+    s.tree[spot] = glow ? { nick: guest.nick, team: guest.team, at: Date.now(), glow: 1 } : { nick: guest.nick, team: guest.team, at: Date.now() };
     return changed("hang", Object.assign({ spot, bauble: s.tree[spot] }, gameState(s)), { ok: true, me: me(s, ctx.gid) });
   }
 
@@ -539,7 +579,50 @@ export function handle(s, method, path, body, ctx) {
     if (guest) guest.notes = (guest.notes || 0) + 1;
     const msg = { id: newId(), to, by, text: t, at: Date.now() };
     s.messages.push(msg);
-    return changed("messages", notesPayload(s), { ok: true, id: msg.id });
+    if (ctx.gid) (s.owners || (s.owners = {}))[msg.id] = ctx.gid; // kept off the public state: for a later "remove mine"
+    let earned = false;
+    if (glow && guest && guest.gnote !== ctx.today) { guest.gnote = ctx.today; earned = glowEarn(guest, ctx.today); }
+    return changed("messages", notesPayload(s), { ok: true, id: msg.id, earned, me: guest ? me(s, ctx.gid) : undefined });
+  }
+  /* ---- the afterglow: a favourite moment, a short review, hearts on photos ---- */
+  if (path === "/api/fav") {
+    if (!guest) return err(401, "join first");
+    if (!glow) return err(409, "Picking a favourite moment opens after the day.");
+    const k = body.moment | 0;
+    if (k < 0 || k >= MOMENTS) return err(400, "Pick a moment");
+    const fav = s.fav || (s.fav = {}), first = fav[ctx.gid] == null;
+    fav[ctx.gid] = k;
+    const earned = first && glowEarn(guest, ctx.today);
+    return changed("glow", { glow: glowState(s) }, { ok: true, earned, me: me(s, ctx.gid) });
+  }
+  if (path === "/api/review") {
+    if (!guest) return err(401, "join first");
+    if (!glow) return err(409, "Reviews open after the day.");
+    const t = text(body.text, 280), h = Math.max(0, Math.min(5, body.hearts | 0));
+    if (!t && !h) return err(400, "Write a few words or pick some hearts");
+    if (!ctx.allow(ctx.ip, 1, 60, "rev")) return err(429, "Too many. Try again in a minute.");
+    const rv = s.reviews || (s.reviews = {}), old = rv[ctx.gid];
+    rv[ctx.gid] = { id: old ? old.id : newId(), by: guest.nick, hearts: h, text: t, at: Date.now() };
+    const earned = !old && glowEarn(guest, ctx.today);
+    return changed("glow", { glow: glowState(s) }, { ok: true, earned, me: me(s, ctx.gid) });
+  }
+  if (path === "/api/like") { // {id, on}: one heart per phone on a gallery photo
+    if (!guest) return err(401, "join first");
+    const id = String(body.id || "");
+    if (id.length > 40 || !/^[a-z0-9]+-[a-z0-9]+$/.test(id)) return err(400, "id");
+    if (!ctx.allow(ctx.ip, 1, 300, "like")) return err(429, "slow down");
+    const L = s.likes || (s.likes = {});
+    if (body.on === false) { if (L[id]) { delete L[id][ctx.gid]; if (!Object.keys(L[id]).length) delete L[id]; } }
+    else { if (!L[id] && Object.keys(L).length >= MAX_LIKED) return err(409, "full"); (L[id] || (L[id] = {}))[ctx.gid] = 1; }
+    const c = likeCounts(s);
+    return changed("likes", { likes: c }, { ok: true, n: c[id] || 0 });
+  }
+  if (path === "/api/glow/photo") { // from the edge after a guest's photo upload: one afterglow bauble a day for adding photos
+    if (!ctx.internal) return err(403, "internal");
+    if (!guest || !glow || guest.gphoto === ctx.today) return ok({ ok: true, earned: false });
+    guest.gphoto = ctx.today;
+    const earned = glowEarn(guest, ctx.today);
+    return earned ? game({ ok: true, earned }) : ok({ ok: true, earned });
   }
   if (path === "/api/answer") {
     const mo = s.moment, key = ctx.gid || (typeof body.cid === "string" ? "c:" + body.cid.slice(0, 24) : "");
@@ -663,6 +746,7 @@ export function handle(s, method, path, body, ctx) {
     if (path === "/api/host/hide") {
       if (body.kind === "message") { s.messages = s.messages.filter((x) => x.id !== body.id); return changed("messages", notesPayload(s)); }
       if (body.kind === "bauble") { delete s.tree[body.spot | 0]; return game(); }
+      if (body.kind === "review") { for (const [k, r] of Object.entries(s.reviews || {})) if (r.id === body.id) delete s.reviews[k]; return changed("glow", { glow: glowState(s) }); }
       s.requests = s.requests.filter((x) => x.id !== body.id);
       return changed("requests", { requests: s.requests });
     }
@@ -672,7 +756,8 @@ export function handle(s, method, path, body, ctx) {
       return body.minutes !== undefined ? game(b) : ok(b);
     }
     if (path === "/api/host/wipe") return ok({ ok: true }, { wipe: true });
-    if (path === "/api/host/afterglow") { // {end: true}: end the afterglow now (clears the room)
+    if (path === "/api/host/archive/delete") return ok({ ok: true }, { wipe: true, all: true });
+    if (path === "/api/host/afterglow") { // {end: true}: end the afterglow now (the room locks; the hosts keep the archive)
       if (body.end !== true) return err(400, "end: true");
       if (!(ctx.today > ctx.eventDay)) return err(409, "The afterglow starts after the event day.");
       return ok({ ok: true }, { endAfterglow: true });

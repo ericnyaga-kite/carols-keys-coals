@@ -7,6 +7,14 @@
  *     room.fetch(Request)   -> Response   the live room (src/room.js)
  */
 import { photos } from "./photos.js";
+
+/* Is the room locked (the afterglow is over)? Asked before guest gallery calls; remembered for 20 seconds. */
+let lockSeen = { at: 0, v: false };
+async function roomLocked(io, url) {
+  if (Date.now() - lockSeen.at < 20000) return lockSeen.v;
+  try { const r = await io.room.fetch(new Request(new URL("/api/lockst", url))); lockSeen = { at: Date.now(), v: r.ok && !!(await r.json()).locked }; } catch (e) { return false; }
+  return lockSeen.v;
+}
 import { isPublicPath, normalisePasscode, safeEqual, secretOf, guestOf, gidCookie, gateCookie, hasGate, joinPath, checkJoin, printPath, verifyGid, signGid } from "./auth.js";
 
 const SECURITY = {
@@ -143,14 +151,20 @@ export async function edge(request, env, io) {
     return json(200, { url: url.origin + j.path, expires: j.expires, now: Date.now() });
   }
   if (p === "/api/photos" || p === "/api/photos.zip" || p.startsWith("/api/photos/") || p.startsWith("/api/host/photos/")) {
-    let nick = "";
-    if (gid && request.method === "POST" && p === "/api/photos") { // the uploader's festive nickname, from the room
+    let nick = "", perf = -1;
+    // Once the afterglow has ended the room is locked: the gallery is for the hosts only (their archive).
+    if (!isHostReq && p !== "/api/photos.zip" && (await roomLocked(io, url))) return json(410, { error: "The afterglow has ended. Thank you for coming!", locked: true });
+    const upload = gid && request.method === "POST" && p === "/api/photos";
+    if (upload) { // the uploader's festive nickname, and who was on when it was taken (event day only), from the room
       try {
         const r = await io.room.fetch(new Request(new URL("/api/me", url), { headers: { "X-Edge-Guest": gid, "X-Edge-IP": io.ip || "?" } }));
-        if (r.ok) { const j = await r.json(); nick = (j.me || j).nick || ""; }
+        if (r.ok) { const j = await r.json(); nick = (j.me || j).nick || ""; perf = typeof j.perf === "number" ? j.perf : -1; }
       } catch (e) {}
     }
-    const r = await photos(request, env, io, { gid, host: isHostReq, hostDevice: !gid && (await hasGate(cookieHeader, secret)), secret, nick });
+    const r = await photos(request, env, io, { gid, host: isHostReq, hostDevice: !gid && (await hasGate(cookieHeader, secret)), secret, nick, perf });
+    if (upload && r.status === 200) { // adding a photo in the afterglow earns a bauble, once a day
+      try { await io.room.fetch(new Request(new URL("/api/glow/photo", url), { method: "POST", body: "{}", headers: { "Content-Type": "application/json", "X-Edge-Guest": gid, "X-Edge-IP": io.ip || "?", "X-Edge-Internal": "1" } })); } catch (e) {}
+    }
     return withHeaders(r);
   }
   if (p.startsWith("/api/")) {

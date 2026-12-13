@@ -24,8 +24,9 @@ new_sqlite_classes = ["Recital"]  # SQLite-backed Durable Objects work on the fr
 EVENT_TZ = "Africa/Nairobi"       # live data is wiped at midnight in this time zone
 EVENT_DAY = "2026-12-12"          # the programme's day: before it, the host's Start is a practice on their phone only
 PHOTO_DAYS = "30"                 # gallery photos are deleted after this many days; "day" = at midnight; "0" = no uploads
-EVENT_AFTER_DAYS = "7"            # the afterglow: guests keep reacting this many days after EVENT_DAY; the room is wiped after the last one
+EVENT_AFTER_DAYS = "7"            # the afterglow: guests keep reacting this many days after EVENT_DAY; the room locks after the last one
 AFTER_WIPE = "end"                # "end" = one room for the event day and the afterglow; "nightly" = wiped every midnight as before
+ARCHIVE_DAYS = "30"               # after the afterglow the room is locked for guests and the hosts keep a read-only archive this many days ("0" = clear at the end)
 PHOTO_VIEW = "guests"             # who sees the gallery at first: "guests" (everyone signed in) or "hosts"; hosts can switch it in the app
 
 # The gallery's private storage. Create it once before deploying:  npx wrangler r2 bucket create ckc-photos

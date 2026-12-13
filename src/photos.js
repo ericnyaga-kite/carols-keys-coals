@@ -16,6 +16,10 @@
  *   POST   /api/host/photos/cfg {view: "guests"|"hosts"}
  *   POST   /api/host/photos/link       -> {url} a 10-minute link to download everything as one zip
  *   GET    /api/photos.zip?t=...       the zip (streamed, stored without compression)
+ *   POST   /api/host/photos/tag {perf, ids?: [...], from?, to?}   tag photos with a performance (-1 clears);
+ *                                     by id, or every photo taken between from and to (ms). Kept in tags.json.
+ *   POST   /api/host/photos/deleteall  delete every photo and video now (the hosts' "Delete archive")
+ * Each photo keeps its owner ("g:"+guest id) so a later "remove mine" can find it; the gallery shows nicknames only.
  */
 import { zipStream } from "./zip.js";
 
@@ -24,6 +28,7 @@ const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic", "ima
 const VIDEO_TYPES = ["video/mp4", "video/quicktime", "video/webm", "video/3gpp", "video/x-m4v"];
 const EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "image/heif": "heif", "image/gif": "gif", "video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm", "video/3gpp": "3gp", "video/x-m4v": "m4v" };
 const enc = new TextEncoder();
+const PERF_MAX = 7; // performance tags 0..PERF_MAX (the players, then the carol sing-along); keep in step with PLAYERS
 
 async function hmac(key, msg) {
   const k = await crypto.subtle.importKey("raw", enc.encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
@@ -84,6 +89,8 @@ export async function photos(request, env, io, who) {
   if (!me) return json(403, { error: "join first" });
 
   const cfg = cfg0, items = items0;
+  async function tags0() { const t = await store.get("tags.json"); if (!t) return {}; try { return JSON.parse(await new Response(t.body).text()) || {}; } catch (e) { return {}; } }
+  const perfOf = (it, tags) => { const v = tags[it.key.slice(2)]; return v != null ? v : it.meta.perf != null && it.meta.perf !== "" ? +it.meta.perf : -1; };
   const canSee = (it, c) => who.host || who.hostDevice || c.view !== "hosts" || it.meta.owner === me;
 
   /* ---- host: who can see, and download everything ---- */
@@ -99,11 +106,37 @@ export async function photos(request, env, io, who) {
     const exp = now + 10 * 60000;
     return json(200, { url: "/api/photos.zip?t=" + exp + "." + (await hmac(who.secret, "zip:" + exp)) });
   }
+  if (p === "/api/host/photos/tag") {
+    if (!who.host) return json(403, { error: "host key" });
+    let b = {}; try { b = await request.json(); } catch (e) {}
+    const perf = Math.max(-1, Math.min(PERF_MAX, parseInt(b.perf, 10)));
+    if (isNaN(perf)) return json(400, { error: "perf" });
+    const list = await items(), tags = await tags0();
+    const ids = Array.isArray(b.ids) ? new Set(b.ids.map(String)) : null, from = +b.from || 0, to = +b.to || 0;
+    if (!ids && !(from && to && to >= from)) return json(400, { error: "Pick photos or a time range" });
+    let n = 0;
+    for (const it of list) {
+      const id = it.key.slice(2), at = +it.meta.at || 0;
+      if (ids ? !ids.has(id) : at < from || at > to) continue;
+      if (perf < 0) tags[id] = -1; else tags[id] = perf;
+      n++;
+    }
+    for (const id of Object.keys(tags)) if (!list.some((it) => it.key === "p/" + id)) delete tags[id]; // forget deleted photos
+    await store.put("tags.json", JSON.stringify(tags), { type: "application/json", meta: {} });
+    return json(200, { ok: true, tagged: n });
+  }
+  if (p === "/api/host/photos/deleteall") {
+    if (!who.host) return json(403, { error: "host key" });
+    const all = (await store.list("p/")).concat(await store.list("t/"));
+    for (const it of all) await store.delete(it.key);
+    await store.delete("tags.json");
+    return json(200, { ok: true, deleted: all.filter((it) => it.key.startsWith("p/")).length });
+  }
   if (p === "/api/photos" && method === "GET") {
-    const c = await cfg(), list = await items(), thumbs = new Set((await store.list("t/")).map((t) => t.key.slice(2)));
+    const c = await cfg(), list = await items(), tags = await tags0(), thumbs = new Set((await store.list("t/")).map((t) => t.key.slice(2)));
     return json(200, {
       view: c.view, days: pol.days, mode: pol.mode, uploads: pol.uploads, host: !!who.host,
-      items: list.filter((it) => canSee(it, c)).map((it) => ({ id: it.key.slice(2), kind: it.meta.kind, nick: it.meta.nick || "", at: +it.meta.at || 0, mine: it.meta.owner === me, thumb: thumbs.has(it.key.slice(2)), size: it.size, type: it.type })),
+      items: list.filter((it) => canSee(it, c)).map((it) => ({ id: it.key.slice(2), kind: it.meta.kind, nick: it.meta.nick || "", at: +it.meta.at || 0, mine: it.meta.owner === me, thumb: thumbs.has(it.key.slice(2)), size: it.size, type: it.type, perf: perfOf(it, tags) })),
     });
   }
   if (p === "/api/photos" && method === "POST") {
@@ -119,7 +152,7 @@ export async function photos(request, env, io, who) {
     const mine = (await store.list("p/")).filter((it) => it.meta.owner === me && now - (+it.meta.at || 0) < 86400000);
     if (!who.host && mine.length >= PER_GUEST_DAY) return json(429, { error: "That’s a lot of photos! Ask the hosts if you have more." });
     const id = newId();
-    await store.put("p/" + id, request.body, { type, size, meta: { owner: me, nick: String(who.nick || (who.host ? "Hosts" : "")).slice(0, 40), at: String(now), kind } });
+    await store.put("p/" + id, request.body, { type, size, meta: { owner: me, nick: String(who.nick || (who.host ? "Hosts" : "")).slice(0, 40), at: String(now), kind, perf: String(who.perf >= 0 && who.perf <= PERF_MAX ? who.perf : -1) } });
     return json(200, { id });
   }
   let m = p.match(/^\/api\/photos\/([a-z0-9]+-[a-z0-9]+)(\/thumb)?$/);

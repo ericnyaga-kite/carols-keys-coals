@@ -77,6 +77,24 @@
       <p class="upnext" id="ncNext"></p>
     </article>
 
+    <div class="card keepnote" id="keepNote" data-in="now" hidden role="note">
+      <p id="keepNoteT"></p>
+      <button type="button" class="alt small" id="keepNoteOk">OK</button>
+    </div>
+    <section class="card relive" id="relive" data-in="now" hidden aria-labelledby="rvT">
+      <span class="label">Relive Saturday</span>
+      <h2 id="rvT">Seven players, one piano</h2>
+      <ol class="rvprog" id="rvProg"></ol>
+      <h3 class="rvh">Your favourite moment</h3>
+      <p class="fine" id="favNote">Pick the moment you loved most. It earns you a gold-ribbon bauble.</p>
+      <div class="favs" id="favs" role="group" aria-label="Favourite moment"></div>
+      <p class="formmsg" id="favMsg" role="status" aria-live="polite"></p>
+      <div id="rvHi" hidden>
+        <h3 class="rvh">Most-loved photos</h3>
+        <ul class="rvhi" id="rvHiList"></ul>
+        <p class="row"><a class="btn alt small" href="#photos">See all the photos</a></p>
+      </div>
+    </section>
     <div class="cheer card" data-in="now">
       <button type="button" class="cheerbtn" id="cheerBtn">Cheer<span class="cn" id="cheerN"></span></button>
       <p class="fine" id="cheerText">Every cheer twinkles the lights on the TV tree.</p>
@@ -109,11 +127,19 @@
     <details class="explain" data-in="tree"><summary>How it works</summary><p class="intro" id="treeIntro">Every phone that joins, every cheer and every right answer lights the tree on the TV.</p></details>
     <div class="tray" id="tray" data-in="tree" hidden></div>
     <p class="bcount" id="bCount" data-in="tree" hidden></p>
+    <div class="card glowstats" id="glowStats" data-in="tree" hidden>
+      <p class="gsnums" id="gsNums"></p>
+      <ul class="ticker" id="ticker" aria-label="What’s been happening"></ul>
+    </div>
     <div class="card earn" id="earnCard" data-in="tree" hidden>
       <h3 id="earnT">How to earn a bauble</h3>
       <ul class="earnlist">
         <li id="earnGame"><b>Get a game right.</b> Games like Name That Tune pop up on your Now screen when the host starts one.</li>
         <li id="earnInv"><b>Invite someone.</b> Each new phone that joins from your code earns you a bauble, up to 12.</li>
+        <li class="earnglow" hidden><b>Pick your favourite moment</b> on the Now tab.</li>
+        <li class="earnglow" hidden><b>Write a short review</b> on More: what did you like most?</li>
+        <li class="earnglow" hidden><b>Leave a note for a player</b> on More (one bauble a day).</li>
+        <li class="earnglow" hidden><b>Add a photo</b> to the gallery (one bauble a day).</li>
         <li><b>Ask the host.</b> The host can give you one too.</li>
       </ul>
       <div class="row earnbtns"><button type="button" id="earnInvite">Invite someone</button><button type="button" class="alt" id="earnGames">How games work</button></div>
@@ -280,6 +306,16 @@
       <button type="submit">Send the note</button>
       <p class="formmsg" id="noteMsg" role="status" aria-live="polite"></p>
     </form>
+    <form id="reviewForm" data-in="notes" class="card form review" autocomplete="off" hidden>
+      <h3>What did you like most?</h3>
+      <p class="fine">A few words about the afternoon for the hosts. Only the hosts read reviews; the hearts are optional.</p>
+      <div class="hearts" id="rvHearts" role="radiogroup" aria-label="Hearts, optional"></div>
+      <label for="rvText">Your review</label>
+      <textarea id="rvText" maxlength="280" rows="3" placeholder="The sing-along at the end, all of us together!"></textarea>
+      <p class="count"><span id="rvCount">0</span>/280</p>
+      <button type="submit" id="rvSend">Send my review</button>
+      <p class="formmsg" id="rvMsg" role="status" aria-live="polite"></p>
+    </form>
     <div class="keepsake card" id="keepsakes" data-in="keep">
       <h3>Read your notes</h3>
       <p class="intro">Players, tap your name to read your notes and save them.</p>
@@ -314,6 +350,7 @@
     </div>
     <div class="photos card" data-in="photos" id="phGal">
       <h3 id="phGalT">The gallery</h3>
+      <div class="chips phfilter" id="phFilter" role="group" aria-label="Photos by performance" hidden></div>
       <ul class="gallery" id="phGrid" aria-labelledby="phGalT"></ul>
       <p class="empty" id="phEmpty">No photos yet. Add the first one.</p>
     </div>
@@ -515,6 +552,15 @@
           <button id="hpZip" type="button">Download all photos and videos (zip)</button>
         </div>
         <p class="fine">To delete a photo, open it in the gallery on the More tab and choose Delete.</p>
+        <details class="hostsub" id="hpTagBox">
+          <summary>Tag photos by performance</summary>
+          <p class="fine">Photos added while a player was on are tagged already. Tag Saturday’s others by the time they were added, or open one in the gallery and pick its performance.</p>
+          <label for="hpTagPerf">Performance</label>
+          <select id="hpTagPerf"></select>
+          <div class="row hptime"><label>From <input type="time" id="hpTagFrom" value="15:00"></label><label>To <input type="time" id="hpTagTo" value="15:10"></label></div>
+          <button id="hpTagGo" type="button">Tag the photos added between these times on Saturday</button>
+          <p class="formmsg" id="hpTagMsg" role="status" aria-live="polite"></p>
+        </details>
         </div>
       </details>
       <details class="hostmore tile" name="host" id="agTile">
@@ -523,6 +569,20 @@
           <div class="sheethead"><b>The afterglow</b><button type="button" class="link sheetx">Close</button></div>
         <p class="fine" id="agNote"></p>
         <button id="agEnd" class="alt" type="button" hidden>End the afterglow now</button>
+        <div class="agarc" id="agArc">
+          <h3>The archive</h3>
+          <p class="fine" id="agArcNote">When the afterglow ends the app locks for guests and the hosts keep a read-only copy: the tree, counts, notes, reviews, the favourite-moment tally and the photos. Nicknames only.</p>
+          <div class="row">
+            <button id="agDl" class="alt" type="button">Download the archive (JSON)</button>
+            <button id="agZip" class="alt" type="button">Download all photos (zip)</button>
+          </div>
+          <button id="agDel" class="danger" type="button">Delete the archive and every photo</button>
+          <p class="formmsg" id="agMsg" role="status" aria-live="polite"></p>
+        </div>
+        <details class="hostsub" id="agRevBox">
+          <summary id="agRevSum">Reviews</summary>
+          <ul class="agrev" id="agRev"></ul>
+        </details>
         </div>
       </details>
       <details class="hostmore tile danger" name="host" id="wipeTile">
@@ -635,6 +695,8 @@
   <button type="button" class="pvnav pvnext" id="phNext" aria-label="Next photo">&#x203a;</button>
   <p class="pvhint" id="phHint">Swipe for more · pinch to zoom · pull down to close</p>
   <div class="row phvrow">
+    <button type="button" class="alt pvlike" id="phViewLike" aria-pressed="false" hidden>&#x2661; Love it</button>
+    <label class="pvtag" id="phViewTagL" hidden><span class="vh">Performance</span><select id="phViewTag"></select></label>
     <a class="btn" id="phViewSave" href="#" download>Save to my phone</a>
     <button type="button" class="alt" id="phViewDel">Delete this photo</button>
   </div>

@@ -992,3 +992,49 @@ html.touring .updpill{display:none}
 /* the afterglow: relive-it buttons on the Now card */
 .glowbtns{flex-wrap:wrap;gap:.5rem;margin-top:.6rem}
 .glowbtns .btn{flex:1 1 8.5rem;min-height:48px;margin:0;text-align:center}
+
+/* ---------- the afterglow (after the event day, until the end date) ---------- */
+body[data-stage="glow"] .runshow, body[data-stage="after"] .runshow, body[data-stage="glow"] #singPick, body[data-stage="after"] #singPick{display:none}
+.keepnote{display:flex;gap:.8rem;align-items:center;justify-content:space-between;border-left:4px solid var(--gold);padding:.8rem 1rem}
+.keepnote p{margin:0;font-family:var(--sans);font-size:.95rem;color:var(--ink)}
+.keepnote button{flex:none}
+.relive{padding:1rem 1.1rem}
+.relive h2{margin:.2rem 0 .6rem}
+.rvh{font-size:1.1rem;margin:1.1rem 0 .3rem}
+.rvprog{list-style:none;margin:0;padding:0;font-family:var(--sans);font-size:.95rem}
+.rvprog li{display:grid;grid-template-columns:1fr auto;gap:0 .6rem;padding:.5rem 0;border-top:1px solid var(--line)}
+.rvprog li:first-child{border-top:0}
+.rvprog b{color:var(--green)}
+.rvprog .rvp{grid-column:1;color:var(--muted);font-size:.88rem}
+.rvprog .rvph{grid-column:2;grid-row:1 / span 2;align-self:center;min-height:44px;display:inline-flex;align-items:center;padding:0 .4rem}
+.favs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+.favs .fav{min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:.4rem;text-align:left;font-size:.95rem;padding:.4rem .7rem;width:100%;margin:0}
+.favs .fav[aria-pressed="true"]{background:var(--green);color:#FFF6DC;border-color:var(--green)}
+.favs .fn{font-weight:700;font-size:.85rem;min-width:1.6em;text-align:right}
+.rvhi{list-style:none;margin:.3rem 0 .6rem;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.rvhb{position:relative;display:block;width:100%;aspect-ratio:1;padding:0;margin:0;border:0;border-radius:6px;overflow:hidden;background:#EDE7D8;min-height:0}
+.rvhb img{width:100%;height:100%;object-fit:cover;display:block}
+.lk{position:absolute;right:4px;bottom:4px;background:rgba(252,251,248,.94);color:var(--red);font:700 .78rem/1 var(--sans);padding:.22rem .4rem;border-radius:999px}
+.gallery .ph .lk{z-index:2}
+.glowstats{padding:.8rem 1rem}
+.gsnums{margin:0 0 .4rem;font:700 1rem/1.4 var(--sans);color:var(--green)}
+.ticker{list-style:none;margin:0;padding:0;font-family:var(--sans);font-size:.9rem}
+.ticker li{padding:.3rem 0;border-top:1px solid var(--line)}
+.ticker small{color:var(--muted)}
+.review h3{margin-bottom:.2rem}
+.hearts{display:flex;gap:.3rem;margin:.4rem 0 .6rem}
+.hearts .heart{min-width:48px;min-height:48px;padding:0;margin:0;font-size:1.6rem;line-height:1;background:transparent;color:var(--red);border:1px solid var(--line);border-radius:10px}
+.hearts .heart.on{background:#FBEDEC;border-color:var(--red)}
+.phfilter{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px}
+.phfilter button{flex:none}
+.pvlike{min-width:48px}
+.pvlike[aria-pressed="true"]{color:var(--red);border-color:var(--red)}
+.pvtag select{min-height:44px;max-width:12rem}
+.hptime{gap:.8rem}
+.hptime label{display:flex;flex-direction:column;font-size:.9rem}
+.agarc{margin-top:1rem;border-top:1px solid var(--line);padding-top:.8rem}
+.agarc h3{font-size:1.05rem;margin-bottom:.2rem}
+.agrev{list-style:none;margin:.4rem 0 0;padding:0;font-family:var(--sans);font-size:.92rem}
+.agrev li{padding:.45rem 0;border-top:1px solid var(--line)}
+.agrev .hh{color:var(--red)}
+.agrev .link{margin-left:.5rem;min-height:36px}

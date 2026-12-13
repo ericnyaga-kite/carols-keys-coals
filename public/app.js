@@ -12,7 +12,7 @@ var store = {
 
 /* ---------- nothing kept past the day ---------- */
 function todayKey() { return (C.testClock || C.clock)().day; } // Nairobi date, like the programme
-var PERSONAL = ["ckc-cheers", "ckc-outbox", "ckc-seen", "ckc-notice-x", "ckc-family", "ckc-voted", "ckc-day", "ckc-install", "ckc-welcomed", "ckc-cid", "ckc-team", "ckc-claps", "ckc-name", "ckc-photo-ok", "ckc-playseg", "ckc-tour"];
+var PERSONAL = ["ckc-cheers", "ckc-outbox", "ckc-seen", "ckc-notice-x", "ckc-family", "ckc-voted", "ckc-day", "ckc-install", "ckc-welcomed", "ckc-cid", "ckc-team", "ckc-claps", "ckc-name", "ckc-photo-ok", "ckc-playseg", "ckc-tour", "ckc-keepnote"];
 /* Through the afterglow (the event day and the week after) this phone keeps its nickname and things; a new day
    outside it, or any day after it, starts clean. The server sends the last day (afterEnd) and whether the room
    is kept across the week (afterKeep); until it has, the defaults in data.js stand. */
@@ -30,10 +30,15 @@ function applyAfter(d) { // the afterglow's last day, from the server (the host 
 }
 function keepTexts() { // what is kept, and until when, in the words guests read
   var g = C.inAfterglow() || todayKey() === C.EVENT_DAY, keep = store.get("ckc-afterkeep") !== "0" && g, until = "the end of " + C.dayName(C.afterEnd());
-  if ($("treeKeep")) $("treeKeep").textContent = keep ? "The live tree is kept until " + until + ", so save yours before then." : "The live tree is cleared at midnight, so save yours before then.";
-  if ($("notesKeep")) $("notesKeep").textContent = keep ? "Notes are kept until " + until + ". Save yours before then." : "Notes are cleared at the end of the day. Save yours before midnight.";
-  if ($("footKeep")) $("footKeep").textContent = keep ? "kept until " + until + ", then cleared" : "cleared at the end of the day";
-  if ($("wKeep")) $("wKeep").textContent = keep ? "Your nickname, notes and baubles are kept until " + until + ", then cleared." : "Your nickname, notes and baubles are cleared at midnight.";
+  if ($("treeKeep")) $("treeKeep").textContent = keep ? "The live tree is kept until " + until + ", so save your picture before then." : "The live tree is cleared at midnight, so save yours before then.";
+  if ($("notesKeep")) $("notesKeep").textContent = keep ? "Notes are kept here until " + until + ". Save yours before then." : "Notes are cleared at the end of the day. Save yours before midnight.";
+  if ($("footKeep")) $("footKeep").textContent = keep ? "kept until " + until + ", then locked and kept by the hosts, nicknames only" : "cleared at the end of the day";
+  if ($("wKeep")) $("wKeep").textContent = keep ? "All kept until the end of " + C.dayName(C.afterEnd()) + ", then locked and held by the hosts." : "Your nickname, notes and baubles are cleared at midnight.";
+  if ($("keepNoteT")) $("keepNoteT").textContent = KEEP_LINE();
+}
+/* the retention notice on the one-time banner (the welcome card says it more briefly, to fit small phones) */
+function KEEP_LINE() {
+  return "Everything you share here is kept until the end of " + C.dayName(C.afterEnd()) + ". Then the app locks and the hosts keep a copy, with nicknames only. Ask the hosts if you’d like yours removed.";
 }
 
 var toastT;
@@ -239,7 +244,12 @@ function loadHostNotes() {
 }
 function apply(type, d) {
   if (type === "state" || type === "reset") {
-    applyAfter(d); S.now = d.now; S.nowAt = d.nowAt || 0; S.sing = d.sing || null; if (d.srv) srvSkew = Date.now() - d.srv; S.cheers = d.cheers || 0; S.requests = d.requests; applyNotes(d); applyGame(d); renderHostNotes();
+    if (d.locked) { // the afterglow is over: only the thank-you, and nothing personal left on this phone
+      if (!C.LOCKED) PERSONAL.forEach(store.del);
+      C.LOCKED = true; applyAfter(d); ME = null; renderMe(); renderAll(); return;
+    }
+    C.LOCKED = false;
+    applyAfter(d); if (d.glow) S.glow = d.glow; S.now = d.now; S.nowAt = d.nowAt || 0; S.sing = d.sing || null; if (d.srv) srvSkew = Date.now() - d.srv; S.cheers = d.cheers || 0; S.requests = d.requests; applyNotes(d); applyGame(d); renderHostNotes();
     if (type === "reset") { shownCheers = S.cheers; myTree.setTree({}); }
     renderAll(); loadMe(); return;
   }
@@ -262,7 +272,9 @@ function apply(type, d) {
     return;
   }
   if (type === "zone") { applyGame(d); renderGames(); renderTree(); if (ME && (ME.sticker === d.n || (ME.cards || []).indexOf(d.n) >= 0)) { showReveal(d.zone, d.n, d.k, d.spirit); loadMeSoon(); } return; }
-  if (type === "game" || type === "hang") { applyGame(d); renderGames(); renderTree(); loadMeSoon(); }
+  if (type === "game" || type === "hang") { applyGame(d); renderGames(); renderTree(); loadMeSoon(); renderGlow(); }
+  if (type === "glow") { S.glow = d.glow; renderGlow(); }
+  if (type === "likes") { if (S.glow) S.glow.likes = d.likes; if (window.ckcPhotos) ckcPhotos.likes(d.likes); renderGlow(); }
 }
 var es = null, pollT = null;
 function poll() {
@@ -273,7 +285,7 @@ function stopPolling() { clearInterval(pollT); pollT = null; }
 function connect() {
   if (!("EventSource" in window)) { startPolling(); return; }
   es = new EventSource("/api/events");
-  ["state", "reset", "now", "sing", "cheers", "requests", "messages", "game", "hang", "zone", "share"].forEach(function (t) {
+  ["state", "reset", "now", "sing", "cheers", "requests", "messages", "game", "hang", "zone", "share", "glow", "likes"].forEach(function (t) {
     es.addEventListener(t, function (ev) { try { apply(t, JSON.parse(ev.data)); } catch (e) {} });
   });
   es.onopen = function () { setConn(true); stopPolling(); };
@@ -288,7 +300,7 @@ function loadMeSoon() { clearTimeout(meT); meT = setTimeout(loadMe, 250); }
 function loadMe() {
   getJSON("/api/me").then(function (m) {
     var had = ME && ME.unhung;
-    ME = m; if (m.srv) clockSkew = Date.now() - m.srv; renderMe(); checkVisits(); renderSpark(); renderActs(); renderStarWin(); // renderActs: the Share the cheer card needs ME, then the meter
+    ME = m; if (m.srv) clockSkew = Date.now() - m.srv; renderMe(); checkVisits(); renderSpark(); renderActs(); renderStarWin(); renderGlow(); // renderActs: the Share the cheer card needs ME, then the meter
     if (m.fresh) toast("The day started afresh. You’re " + m.nick + " now.");
     if (m.unhung > 0 && !had && current !== "tree") { $("treeDot").hidden = false; toast("You earned a bauble! Hang it on the Tree tab."); }
   }, function () { ME = null; renderMe(); });
@@ -386,20 +398,149 @@ $("hbAll").addEventListener("click", function () { // a second tap within 4 seco
 });
 var agArm = 0;
 function renderAfterTile() {
-  var t = todayKey(), end = C.afterEnd(), on = C.inAfterglow(t) || t === C.EVENT_DAY;
-  $("agSum").textContent = t > end ? "The afterglow is over" : "Afterglow until " + C.dayName(end);
-  $("agNote").textContent = t > end ? "Guests see the thank-you. Photos stay in the gallery for their own time." : "Until the end of " + C.dayName(end) + " guests keep their nicknames and can cheer, share photos, leave notes, hang baubles and play. Then everything except photos is cleared.";
-  $("agEnd").hidden = !(t > C.EVENT_DAY && t <= end);
+  var t = todayKey(), end = C.afterEnd(), over = t > end || C.LOCKED;
+  $("agSum").textContent = over ? "The afterglow is over" : "Afterglow until " + C.dayName(end);
+  $("agNote").textContent = over ? (C.LOCKED ? "The app is locked: guests see only the thank-you. The archive below is kept for 30 days unless you delete it sooner." : "Guests see the thank-you.")
+    : "Until the end of " + C.dayName(end) + " guests keep their nicknames and can cheer, share photos, leave notes, review, hang baubles and play. Then the app locks for guests and you keep the archive.";
+  $("agEnd").hidden = !(t > C.EVENT_DAY && t <= end) || C.LOCKED;
+  $("agDel").hidden = !over;
 }
 $("agTile").addEventListener("toggle", function () { if (this.open) renderAfterTile(); });
 $("agEnd").addEventListener("click", function () { // a second tap within 4 seconds, so a stray tap never ends it
   var b = this;
-  if (Date.now() - agArm > 4000) { agArm = Date.now(); b.textContent = "Tap again to end it and clear everything"; setTimeout(function () { b.textContent = "End the afterglow now"; }, 4000); return; }
+  if (Date.now() - agArm > 4000) { agArm = Date.now(); b.textContent = "Tap again to lock the app for guests now"; setTimeout(function () { b.textContent = "End the afterglow now"; }, 4000); return; }
   agArm = 0; b.textContent = "End the afterglow now";
-  post("/api/host/afterglow", { end: true }, true).then(function (r) { C.AFTER_END = r.afterEnd; store.set("ckc-afterend", r.afterEnd); toast("The afterglow has ended. Everything except photos was cleared."); renderAfterTile(); renderNow(); },
+  post("/api/host/afterglow", { end: true }, true).then(function (r) { C.AFTER_END = r.afterEnd; store.set("ckc-afterend", r.afterEnd); toast("The afterglow has ended. Guests see the thank-you; you keep the archive."); renderAfterTile(); renderNow(); },
     function (e) { toast(e.status === 403 ? "Host key not accepted." : e.message || "Couldn’t reach the server."); });
 });
+/* the archive: the hosts' read-only copy, nicknames only; player and moment names are added here from the programme */
+$("agDl").addEventListener("click", function () {
+  getJSON("/api/host/archive", true).then(function (a) {
+    a.notes.forEach(function (n) { n.to = PERF[n.to] ? PERF[n.to].name : n.to; });
+    a.favourite = C.MOMENTS.map(function (m, i) { return { moment: m, votes: a.favourite[i] | 0 }; });
+    var blob = new Blob([JSON.stringify(a, null, 2)], { type: "application/json" }), u = URL.createObjectURL(blob), l = el("a");
+    l.href = u; l.download = "carols-keys-coals-archive.json"; document.body.appendChild(l); l.click(); l.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000);
+    var pl = function (n, w) { return n + " " + w + (n === 1 ? "" : "s"); };
+    formMsg("agMsg", "Downloaded: " + pl(a.counts.guests, "guest") + ", " + pl(a.counts.baubles, "bauble") + ", " + pl(a.counts.notes, "note") + ", " + pl(a.counts.reviews, "review") + ".");
+  }, function (e) { formMsg("agMsg", e.status === 403 ? "Host key not accepted." : "Couldn’t reach the server.", true); });
+});
+$("agZip").addEventListener("click", function () { $("hpZip").click(); });
+var agDelArm = 0;
+$("agDel").addEventListener("click", function () { // two taps; it cannot be undone
+  var b = this;
+  if (Date.now() - agDelArm > 5000) { agDelArm = Date.now(); b.textContent = "Tap again: delete it all for good"; setTimeout(function () { b.textContent = "Delete the archive and every photo"; }, 5000); return; }
+  agDelArm = 0; b.textContent = "Delete the archive and every photo";
+  post("/api/host/photos/deleteall", {}, true).then(function () { return post("/api/host/archive/delete", {}, true); }).then(function () {
+    formMsg("agMsg", "Deleted: the archive and every photo and video are gone."); toast("The archive has been deleted."); if (window.ckcPhotos) ckcPhotos.refresh();
+  }, function (e) { formMsg("agMsg", e.status === 403 ? "Host key not accepted." : "Couldn’t delete everything. Try again.", true); });
+});
+function agReviews() {
+  getJSON("/api/host/reviews", true).then(function (j) {
+    var ul = $("agRev"), L = j.reviews || []; ul.textContent = "";
+    $("agRevSum").textContent = "Reviews (" + L.length + ")";
+    if (!L.length) ul.appendChild(el("li", "empty", "No reviews yet."));
+    L.forEach(function (r) {
+      var li = el("li"); li.appendChild(el("span", "hh", r.hearts ? new Array(r.hearts + 1).join("♥") + " " : ""));
+      li.appendChild(el("span", null, r.text || "(hearts only)")); li.appendChild(el("small", null, " · " + r.by));
+      var x = el("button", "link", "Hide"); x.type = "button";
+      x.addEventListener("click", function () { post("/api/host/hide", { kind: "review", id: r.id }, true).then(agReviews, function () { toast("Couldn’t hide it. Try again."); }); });
+      li.appendChild(x); ul.appendChild(li);
+    });
+  }, function () { $("agRev").textContent = "Couldn’t load the reviews."; });
+}
+$("agRevBox").addEventListener("toggle", function () { if (this.open) agReviews(); });
+
+/* ---------- the afterglow on guests' phones: Relive Saturday, favourite moment, review, tree counts ---------- */
+function glowOn() { return document.body.dataset.stage === "glow"; }
+function earned() { toast("You earned a gold-ribbon bauble! Hang it on the Tree tab."); loadMeSoon(); }
+var rvBuilt = false, rvHearts = 0, rvTouched = false, glowPhotosAt = 0;
+function renderKeepNote() { // the one-time retention banner, for guests already in as well as new ones
+  var show = !!ME && (glowOn() || todayKey() === C.EVENT_DAY) && store.get("ckc-afterkeep") !== "0" && store.get("ckc-keepnote") !== "1";
+  $("keepNote").hidden = !show;
+}
+$("keepNoteOk").addEventListener("click", function () { store.set("ckc-keepnote", "1"); $("keepNote").hidden = true; });
+function renderGlow() {
+  var on = glowOn(), G = S.glow || { fav: [], reviews: 0, likes: {} };
+  $("relive").hidden = !on; $("reviewForm").hidden = !on || !ME; $("glowStats").hidden = !on;
+  [].forEach.call(document.querySelectorAll(".earnglow"), function (li) { li.hidden = !on; });
+  $("earnGame").hidden = on; // live games need the host, so in the afterglow they are not a way to earn
+  renderKeepNote();
+  if (!on) return;
+  if (!rvBuilt) {
+    rvBuilt = true;
+    PERF.forEach(function (P, i) {
+      var li = el("li"); li.appendChild(el("b", null, P.name));
+      li.appendChild(el("span", "rvp", P.p.map(function (k) { return PIECE[k].t; }).join(" · ")));
+      var a = el("a", "rvph", "Photos"); a.href = "#photos"; a.setAttribute("aria-label", "Photos of " + P.name + "’s performance");
+      a.addEventListener("click", function () { setTimeout(function () { if (window.ckcPhotos) ckcPhotos.filter(i); }, 0); });
+      li.appendChild(a); $("rvProg").appendChild(li);
+    });
+  }
+  var box = $("favs"), mine = ME && ME.fav != null ? ME.fav : -1; box.textContent = "";
+  C.MOMENTS.forEach(function (m, i) {
+    var b = el("button", "alt fav"); b.type = "button"; b.setAttribute("aria-pressed", String(mine === i));
+    b.appendChild(el("span", null, m));
+    if (mine >= 0) b.appendChild(el("span", "fn", String(G.fav[i] | 0)));
+    b.addEventListener("click", function () { pickFav(i); }); box.appendChild(b);
+  });
+  $("favNote").textContent = mine >= 0 ? "Thanks! You picked " + C.MOMENTS[mine] + ". Tap another to change it. The numbers are everyone’s picks." : "Pick the moment you loved most. It earns you a gold-ribbon bauble.";
+  renderHighlights(G.likes || {});
+  var hung = Object.keys(S.tree || {}).length, np = window.ckcPhotos ? ckcPhotos.items().length : 0;
+  $("gsNums").textContent = hung + (hung === 1 ? " bauble" : " baubles") + " hung · " + (S.guests | 0) + (S.guests === 1 ? " guest" : " guests") + " · " + np + (np === 1 ? " photo" : " photos");
+  renderTicker();
+  if (ME && ME.review && !rvTouched) { rvHearts = ME.review.hearts | 0; $("rvText").value = ME.review.text || ""; $("rvCount").textContent = String($("rvText").value.length); $("rvSend").textContent = "Update my review"; }
+  drawHearts();
+  if (Date.now() - glowPhotosAt > 30000 && window.ckcPhotos) { glowPhotosAt = Date.now(); ckcPhotos.refresh(); }
+}
+function renderHighlights(likes) {
+  var list = window.ckcPhotos ? ckcPhotos.items() : [], ul = $("rvHiList");
+  var loved = list.filter(function (it) { return it.kind !== "video" && likes[it.id]; }).sort(function (a, b) { return (likes[b.id] | 0) - (likes[a.id] | 0) || b.at - a.at; });
+  var pick = (loved.length ? loved : list.filter(function (it) { return it.kind !== "video"; })).slice(0, 6);
+  $("rvHi").hidden = !pick.length; $("rvHi").querySelector("h3").textContent = loved.length ? "Most-loved photos" : "The latest photos";
+  var key = pick.map(function (it) { return it.id + ":" + (likes[it.id] | 0); }).join(",");
+  if (ul.dataset.k === key) return; ul.dataset.k = key; ul.textContent = "";
+  pick.forEach(function (it) {
+    var li = el("li"), b = el("button", "rvhb"); b.type = "button"; b.setAttribute("aria-label", "Photo from " + (it.nick || "a guest") + (likes[it.id] ? ", " + likes[it.id] + " hearts" : ""));
+    var im = el("img"); im.alt = ""; im.loading = "lazy"; im.src = "/api/photos/" + it.id + (it.thumb ? "/thumb" : ""); b.appendChild(im);
+    if (likes[it.id]) b.appendChild(el("span", "lk", "♥ " + likes[it.id]));
+    b.addEventListener("click", function () { ckcPhotos.open(it.id); });
+    li.appendChild(b); ul.appendChild(li);
+  });
+}
+function renderTicker() { // the newest few things: phones joining and baubles hung (nicknames only)
+  var ev = [];
+  (S.chain || []).forEach(function (c) { ev.push({ at: c.at, t: c.to + " joined from " + c.from + "’s code" }); });
+  Object.keys(S.tree || {}).forEach(function (k) { var b = S.tree[k]; if (b.at) ev.push({ at: b.at, t: b.nick + " hung a" + (b.glow ? " gold-ribbon" : "") + " bauble" }); });
+  ev.sort(function (a, b) { return b.at - a.at; });
+  var ul = $("ticker"); ul.textContent = "";
+  ev.slice(0, 5).forEach(function (e) { var li = el("li"); li.appendChild(el("span", null, e.t)); li.appendChild(el("small", null, " · " + agoText(e.at))); ul.appendChild(li); });
+  ul.hidden = !ev.length;
+}
+function agoText(t) {
+  var m = Math.round((Date.now() - srvSkew - t) / 60000);
+  if (m < 1) return "just now"; if (m < 60) return m + " min ago";
+  var h = Math.round(m / 60); if (h < 24) return h + (h === 1 ? " hour ago" : " hours ago");
+  var d = Math.round(h / 24); return d + (d === 1 ? " day ago" : " days ago");
+}
+function pickFav(i) {
+  post("/api/fav", { moment: i }).then(function (r) { if (r.me) ME = r.me; formMsg("favMsg", ""); if (r.earned) earned(); renderGlow(); renderTray(); },
+    function (e) { formMsg("favMsg", isNetErr(e) ? "Couldn’t reach the server. Try again." : e.message, true); });
+}
+function drawHearts() {
+  var box = $("rvHearts"); if (box.childNodes.length !== 5) { box.textContent = ""; for (var i = 1; i <= 5; i++) (function (n) { var b = el("button", "heart"); b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-label", n + (n === 1 ? " heart" : " hearts")); b.addEventListener("click", function () { rvTouched = true; rvHearts = rvHearts === n ? 0 : n; drawHearts(); }); box.appendChild(b); })(i); }
+  [].forEach.call(box.childNodes, function (b, i) { b.textContent = i < rvHearts ? "♥" : "♡"; b.setAttribute("aria-checked", String(i + 1 === rvHearts)); b.classList.toggle("on", i < rvHearts); });
+}
+$("rvText").addEventListener("input", function () { rvTouched = true; $("rvCount").textContent = String(this.value.length); });
+$("reviewForm").addEventListener("submit", function (ev) {
+  ev.preventDefault();
+  var t = $("rvText").value.trim();
+  if (!t && !rvHearts) { formMsg("rvMsg", "Write a few words or pick some hearts first.", true); return; }
+  post("/api/review", { text: t.slice(0, 280), hearts: rvHearts }).then(function (r) {
+    if (r.me) ME = r.me; rvTouched = false; formMsg("rvMsg", "Thank you! The hosts will love reading it."); $("rvSend").textContent = "Update my review"; if (r.earned) earned(); renderTray();
+  }, function (e) { formMsg("rvMsg", isNetErr(e) ? "Couldn’t reach the server. Try again." : e.message, true); });
+});
 $("tourAgain").addEventListener("click", function () { runTour(true); });
+
 
 /* ---------- sticker zones: pair numbers, typed codes, reveals ---------- */
 var ZONE_NAME = { piano: "At the piano", garden: "In the garden", coals: "By the coals" };
@@ -827,6 +968,9 @@ function renderPick() {
   box.appendChild(h);
   var ul = el("ul", "pieces"); pieceList(ul, P); box.appendChild(ul);
   if (P.note) box.appendChild(el("p", "story", P.note));
+  var ph = el("a", "words", "Photos and videos of " + P.name + "’s performance"); ph.href = "#photos";
+  ph.addEventListener("click", function () { var k = picked; setTimeout(function () { if (window.ckcPhotos) ckcPhotos.filter(k); }, 0); });
+  box.appendChild(ph);
   var a = el("a", "words", "Write " + P.name + " a kind note"); a.href = "#notes";
   a.addEventListener("click", function () { setTimeout(function () { $("noteTo").value = String(picked); }, 0); });
   box.appendChild(a);
@@ -887,6 +1031,9 @@ function openPV(h) {
     });
     body.appendChild(ul);
     if (P.note) body.appendChild(el("p", "story", P.note));
+    var ph = el("a", "words", "Photos and videos of " + P.name + "’s performance"); ph.href = "#photos";
+    ph.addEventListener("click", function () { var k = f.i; setTimeout(function () { if (window.ckcPhotos) ckcPhotos.filter(k); }, 0); });
+    body.appendChild(ph);
     var a = el("a", "words", "Write " + P.name + " a kind note"); a.href = "#notes";
     a.addEventListener("click", function () { var v = String(f.i); setTimeout(function () { $("noteTo").value = v; }, 0); });
     body.appendChild(a);
@@ -984,7 +1131,7 @@ function renderNow() {
   $("stopNow").hidden = idx < 0;
   $("stopNow").textContent = aStop ? "Tap again: back to not started" : pr ? "Stop the practice" : "Stop, back to not started";
   $("stopNow").classList.toggle("armed", aStop);
-  renderPick(); renderSing(st);
+  renderPick(); renderSing(st); renderGlow();
 }
 /* ---------- now singing: the host picks the carol, every phone and the TV follow ---------- */
 var lastSing = null, singBuilt = false;
@@ -1539,7 +1686,7 @@ $("noteForm").addEventListener("submit", function (ev) {
   if (!t) { formMsg("noteMsg", "Write a few words first.", true); return; }
   var body = { to: +to.value, text: t.slice(0, 280), cid: rid() }, pname = PERF[+to.value].name;
   var done = function (msg) { formMsg("noteMsg", msg); $("noteText").value = ""; $("noteCount").textContent = "0"; };
-  post("/api/message", body).then(function () { done("Sent to " + pname + ". Thank you!"); }, function (e) {
+  post("/api/message", body).then(function (r) { done("Sent to " + pname + ". Thank you!"); if (r && r.earned) earned(); }, function (e) {
     if (isNetErr(e)) { queue("/api/message", body); done("Saved on this phone. It will reach " + pname + " when you’re back online."); }
     else formMsg("noteMsg", e.message, true);
   });
