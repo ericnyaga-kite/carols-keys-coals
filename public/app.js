@@ -1972,6 +1972,8 @@ function renderNotice() {
     if (navigator.vibrate) try { navigator.vibrate([12, 60, 12]); } catch (e) {}
   }
 }
+/* off the Now tab the announcement is one line: a tap on it shows all of it */
+$("notice").addEventListener("click", function (e) { if (e.target.closest("button")) return; if (current !== "now" || this.classList.contains("full")) this.classList.toggle("full"); });
 $("noticeX").addEventListener("click", function () { if (S.notice) store.set("ckc-notice-x", S.notice.id); $("notice").hidden = true; placePill(); });
 $("annSend").addEventListener("click", function () {
   var t = $("annText").value.trim(); if (!t) { $("annNote").textContent = "Write a short message first."; return; }
@@ -2013,8 +2015,9 @@ function bannerQueue() {
   if (want.length > 1) {
     var m = el("button", "bqmore", (want.length - 1) + " more"); m.type = "button"; m.setAttribute("aria-label", "Show the next notice (" + (want.length - 1) + " more)");
     m.addEventListener("click", function (e) { e.stopPropagation(); bqSkip = bqSkip.filter(function (x) { return x !== want[0]; }); bqSkip.push(want[0]); bannerQueue(); });
-    var dismiss = want[0].querySelector("#noticeX, #keepNoteOk"); // sit beside the banner's own close button, never over it
-    want[0].insertBefore(m, dismiss || null);
+    var lab = want[0].id === "notice" && want[0].querySelector(".label"), dismiss = want[0].querySelector("#keepNoteOk");
+    if (lab) lab.appendChild(m); // the announcement: in its "From the hosts" line, so the words keep their width
+    else want[0].insertBefore(m, dismiss || null); // beside the banner's own close button, never over it
   }
   if (typeof placePill === "function") placePill();
 }
