@@ -383,8 +383,13 @@
       <h3 id="phGalT">The gallery</h3>
       <div class="chips phfilter" id="phFilter" role="group" aria-label="Photos by performance" hidden></div>
       <ul class="gallery" id="phGrid" aria-labelledby="phGalT"></ul>
+      <button type="button" class="alt" id="phMore" hidden>Show more</button>
       <ul class="phlinks" id="phLinks" aria-label="Links from guests" hidden></ul>
       <p class="empty" id="phEmpty">No photos yet. Add the first one.</p>
+      <div class="phmine" id="phMineBox" hidden>
+        <button type="button" class="alt" id="phMine">Save all mine (zip)</button>
+        <p class="fine" id="phMineNote"></p>
+      </div>
     </div>
 
     <section id="thanks" class="thanks" data-in="thanks">
@@ -584,7 +589,11 @@
         <div class="row">
           <button id="hpZip" type="button">Download all photos and videos (zip)</button>
         </div>
-        <p class="fine">To delete a photo, open it in the gallery on the More tab and choose Delete.</p>
+        <div class="hprep" id="hpRepBox" hidden>
+          <p class="label" id="hpRepT">Reported or hidden</p>
+          <ul id="hpRep" aria-labelledby="hpRepT"></ul>
+        </div>
+        <p class="fine">To delete or hide a photo, open it in the gallery on the More tab.</p>
         <div class="hplinks" id="hpLinkBox" hidden>
           <p class="label" id="hpLinkT">Links from guests</p>
           <ul id="hpLinks" aria-labelledby="hpLinkT"></ul>
@@ -751,6 +760,7 @@
     <label class="pvtag" id="phViewTagL" hidden><span class="vh">Performance</span><select id="phViewTag"></select></label>
     <a class="btn" id="phViewSave" href="#" download>Save to my phone</a>
     <button type="button" class="alt" id="phViewDel">Delete this photo</button>
+    <button type="button" class="alt" id="phViewRep" hidden>Report it</button>
   </div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>

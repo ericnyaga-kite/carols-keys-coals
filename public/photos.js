@@ -17,11 +17,16 @@ var VIDEO_MAX = 95 * 1024 * 1024, IMAGE_MAX = 16 * 1024 * 1024, PREVIEW = 900, F
 
 /* ---------- policy, from the server ---------- */
 var POL = { view: "guests", days: 30, mode: "days", uploads: true, host: false };
+/* plain words: who sees what you add, until when, and when it is deleted */
+function endDay() { var C = window.CKC; try { return C && C.afterEnd && POL.mode !== "day" ? C.shortDay(C.afterEnd()) : ""; } catch (e) { return ""; } }
+function whoLine() {
+  var end = endDay();
+  return (POL.view === "hosts" ? "Only the hosts see what you add." : "Everyone signed in sees what you add" + (end ? " until " + end + ", then only the hosts." : "."));
+}
+function delLine() { return POL.mode === "day" ? "Everything is deleted at midnight tonight." : "Everything is deleted " + POL.days + " days after it’s added."; }
 function keepLine() {
   if (POL.mode === "off") return "Photos stay on your phone. Use Save to my phone to keep them.";
-  var who = POL.view === "hosts" ? "the hosts" : "everyone signed in to this page";
-  var when = POL.mode === "day" ? "until midnight tonight" : "for " + POL.days + " days";
-  return "Photos you add are seen by " + who + " and kept " + when + ", then deleted.";
+  return whoLine() + " " + delLine();
 }
 
 /* ---------- colours: a 3x4 matrix per look, then saturation and contrast ---------- */
@@ -568,7 +573,8 @@ function uqAdd(spec, ph) {
   if (spec.err) { it.st = "fail"; it.err = spec.err; it.fatal = true; it.blob = null; } else { it.st = "wait"; it.err = ""; }
   if (!ph) UQ.push(it);
   clearTimeout(uqClearT);
-  uqSave(it); pump();
+  uqSave(it).then(function (r) { if (r === null && it.blob) { it.mem = true; uqDraw(); } }); // no room on the phone for a copy: say so
+  pump();
   return it;
 }
 function offline() { return navigator.onLine === false; }
@@ -611,6 +617,10 @@ function uqCounts() {
   return c;
 }
 function uqLine(it) {
+  var t = uqLine0(it);
+  return it.mem && it.st !== "done" && it.st !== "fail" ? t + " · Keep this page open: your phone is too full to keep a copy" : t;
+}
+function uqLine0(it) {
   if (it.st === "prep") return "Getting it ready…";
   if (it.st === "send") return "Adding… " + Math.round((it.p || 0) * 100) + "%";
   if (it.st === "done") return "Added";
@@ -776,10 +786,10 @@ var afterOk = null;
 function askConsent(then) {
   afterOk = then;
   var L = $("phOkLines"); L.textContent = "";
-  [POL.view === "hosts" ? "Only the hosts will see the photos you add." : "Everyone signed in to this page can see the photos you add.",
-    "Children are in many pictures. Please add only ones their families would be happy to share.",
-    POL.mode === "day" ? "Photos are deleted at midnight tonight." : "Photos are kept for " + POL.days + " days, then deleted.",
-    "You can delete your own photos at any time, and the hosts can delete any."].forEach(function (t) { L.appendChild(el("li", null, t)); });
+  [whoLine(),
+    "Children are in many pictures. Add only ones their families would be happy to share.",
+    delLine(),
+    "Delete yours any time. Tap Report on anything that shouldn’t be here and it’s hidden at once."].forEach(function (t) { L.appendChild(el("li", null, t)); });
   $("phOkTick").checked = false; $("phOkGo").disabled = true;
   $("phOk").hidden = false; $("phOkTick").focus();
 }
@@ -789,6 +799,7 @@ $("phOkNo").addEventListener("click", function () { $("phOk").hidden = true; aft
 
 /* ---------- the gallery ---------- */
 var lastLikes = "", items = [], lastList = "", perfFilter = -2, LIKES = {}, MINE = {};
+var PAGE = 60, shownN = PAGE; // the grid draws 60 at a time, so a big gallery opens fast
 /* performance names for tags: the players, then the carol sing-along (index = PERF length) */
 function perfName(n) { var P = (window.CKC && CKC.PERF) || []; return n >= 0 && n < P.length ? P[n].name : n === P.length ? "The carol sing-along" : ""; }
 function perfCount() { return ((window.CKC && CKC.PERF) || []).length + 1; }
@@ -804,6 +815,8 @@ function refresh() {
     var key = JSON.stringify(items.map(function (i) { return i.id + i.thumb + i.perf; })) + POL.host + POL.view + perfFilter + JSON.stringify(LIKES);
     if (key !== lastList) { lastList = key; drawGrid(); }
     drawLinks();
+    drawReported();
+    mineBox();
     hostTile();
   }, function () { $("phKeep").textContent = keepLine(); });
 }
@@ -818,17 +831,19 @@ function drawFilter() { // "Photos by performance": All, then each performance t
   chip("All", -2);
   for (var n = 0; n < perfCount(); n++) if (has[n] || perfFilter === n) chip(perfName(n) + (has[n] ? " (" + has[n] + ")" : ""), n);
 }
-function setFilter(v) { perfFilter = v; lastList = ""; drawGrid(); }
+function setFilter(v) { perfFilter = v; shownN = PAGE; lastList = ""; drawGrid(); }
 function drawGrid() {
   var g = $("phGrid"); g.textContent = "";
   drawFilter();
   var shown = perfFilter >= 0 ? items.filter(function (it) { return it.perf === perfFilter; }) : items;
   $("phEmpty").hidden = shown.length > 0;
   $("phEmpty").textContent = perfFilter >= 0 && items.length ? "No photos tagged with " + perfName(perfFilter) + " yet." : POL.view === "hosts" && !POL.host ? "Only the hosts can see the whole gallery. Your own photos show here." : "No photos yet. Add the first one.";
-  order = shown.slice().reverse();
+  order = shown.slice(); // newest first
   if (viewing) { var vi = order.map(function (x) { return x.id; }).indexOf(viewing.id); if (vi >= 0) { vIdx = vi; $("phPrev").hidden = vi <= 0; $("phNext").hidden = vi >= order.length - 1; } }
-  order.forEach(function (it, i) {
-    var li = el("li"), b = el("button", "ph" + (it.kind === "video" ? " vid" : "")); b.type = "button";
+  var rest = order.length - shownN, more = $("phMore");
+  if (more) { more.hidden = rest <= 0; more.textContent = "Show " + Math.min(PAGE, rest) + " more (" + rest + " not shown yet)"; }
+  order.slice(0, shownN).forEach(function (it, i) {
+    var li = el("li"), b = el("button", "ph" + (it.kind === "video" ? " vid" : "") + (it.hidden ? " hid" : "")); b.type = "button";
     b.setAttribute("aria-label", (it.kind === "video" ? "Video" : "Photo") + " from " + (it.nick || "a guest") + " at " + when(it.at) + (it.mine ? " (yours)" : ""));
     if (it.thumb || it.kind !== "video") {
       var im = el("img"); im.loading = "lazy"; im.decoding = "async"; im.alt = "";
@@ -837,6 +852,7 @@ function drawGrid() {
     } else { b.classList.add("in"); b.appendChild(el("span", "vidph", "Video")); }
     if (it.kind === "video") b.appendChild(el("span", "play", "▶"));
     if (LIKES[it.id]) b.appendChild(el("span", "lk", "\u2665 " + LIKES[it.id]));
+    if (it.hidden) b.appendChild(el("span", "hidtag", POL.host ? (it.reports ? "Reported" : "Hidden") : "Hidden from others"));
     b.addEventListener("click", function () { view(order.indexOf(it) >= 0 ? order.indexOf(it) : i); });
     li.appendChild(b); g.appendChild(li);
   });
@@ -874,6 +890,10 @@ function fill(i, fromX) {
   if (POL.host) { tagOptions($("phViewTag"), "Not tagged"); $("phViewTag").value = String(it.perf >= 0 ? it.perf : -1); }
   var a = $("phViewSave"); a.href = "/api/photos/" + it.id; a.setAttribute("download", "carols-" + it.id + (it.kind === "video" ? ".mp4" : ".jpg"));
   $("phViewDel").hidden = !(it.mine || POL.host); $("phViewDel").textContent = "Delete this photo";
+  var rb = $("phViewRep"); repArm = 0;
+  rb.hidden = it.mine || (!POL.host && !POL.guest); // a guest's own: Delete instead; a host-only device: nothing to report with
+  rb.textContent = POL.host ? (it.hidden ? "Show to guests again" : "Hide from guests") : it.hidden ? "Reported" : "Report it";
+  rb.disabled = !POL.host && !!it.hidden;
   $("phPrev").hidden = i <= 0; $("phNext").hidden = i >= order.length - 1;
   preload(i + 1); preload(i - 1); preload(i + 2);
 }
@@ -976,6 +996,55 @@ $("phViewDel").addEventListener("click", function () {
     .then(function () { toast("Deleted."); closeView(); refresh(); }, function (e) { toast(e.message || "Couldn’t delete it. Try again."); });
 });
 
+/* report (guests): hidden from everyone else at once, and the hosts check it. hide / show again (hosts) */
+var repArm = 0;
+function postJSON(u, b) { return fetch(u, { method: "POST", headers: hdr({ "Content-Type": "application/json" }), body: JSON.stringify(b || {}), credentials: "same-origin" }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || "Couldn’t do that. Try again."); return j; }); }); }
+$("phViewRep").addEventListener("click", function () {
+  var b = this, it = viewing; if (!it) return;
+  if (POL.host) {
+    var hide = !it.hidden;
+    return postJSON("/api/host/photos/hide", { id: it.id, hide: hide }).then(function () { it.hidden = hide; toast(hide ? "Hidden from guests." : "Guests can see it again."); fill(vIdx); refresh(); }, function (e) { toast(e.message); });
+  }
+  if (Date.now() - repArm > 4000) { repArm = Date.now(); b.textContent = "Tap again to hide it and tell the hosts"; setTimeout(function () { if (repArm) { repArm = 0; b.textContent = "Report it"; } }, 4000); return; }
+  repArm = 0;
+  postJSON("/api/photos/" + it.id + "/report").then(function () { toast("Hidden. The hosts will check it. Thank you."); closeView(); refresh(); }, function (e) { b.textContent = "Report it"; toast(e.message); });
+});
+/* hosts: what is hidden, and what guests reported */
+function drawReported() {
+  var box = $("hpRepBox"), L = $("hpRep"); if (!box) return;
+  var list = POL.host ? items.filter(function (it) { return it.hidden; }) : [];
+  box.hidden = !list.length; L.textContent = "";
+  var rep = list.filter(function (it) { return it.reports && !it.byHost; }).length;
+  $("hpRepT").textContent = rep ? "Reported by guests: " + rep + " to check" : "Hidden from guests";
+  list.forEach(function (it) {
+    var li = el("li"), v = el("button", "hpthumb"); v.type = "button"; v.setAttribute("aria-label", "Open it");
+    var im = el("img"); im.alt = ""; im.loading = "lazy"; im.src = "/api/photos/" + it.id + (it.thumb ? "/thumb" : ""); v.appendChild(im);
+    v.addEventListener("click", function () { perfFilter = -2; shownN = Math.max(shownN, items.length); lastList = ""; drawGrid(); view(order.indexOf(it)); });
+    li.appendChild(v);
+    li.appendChild(el("span", "fine", (it.byHost ? "Hidden by a host" : "Reported by " + it.reports + (it.reports === 1 ? " guest" : " guests")) + " · " + (it.nick || "a guest")));
+    var row = el("span", "row"), show = el("button", "alt", "Show it again"); show.type = "button";
+    show.addEventListener("click", function () { postJSON("/api/host/photos/hide", { id: it.id, hide: false }).then(function () { toast("Guests can see it again."); refresh(); }, function (e) { toast(e.message); }); });
+    var del = el("button", "danger", "Delete it"), arm = 0; del.type = "button";
+    del.addEventListener("click", function () {
+      if (Date.now() - arm > 4000) { arm = Date.now(); del.textContent = "Tap again to delete"; return; }
+      fetch("/api/photos/" + it.id, { method: "DELETE", headers: hdr(), credentials: "same-origin" }).then(function (r) { if (!r.ok) throw 0; toast("Deleted."); refresh(); }, function () { toast("Couldn’t delete it. Try again."); });
+    });
+    row.appendChild(show); row.appendChild(del); li.appendChild(row); L.appendChild(li);
+  });
+}
+/* guests: save all of your own photos and videos in one go, before the app locks */
+function mineBox() {
+  var box = $("phMineBox"); if (!box) return;
+  var n = items.filter(function (it) { return it.mine; }).length + (POL.links || []).filter(function (l) { return l.mine; }).length;
+  box.hidden = !n || !POL.guest;
+  var end = endDay();
+  $("phMineNote").textContent = "Your " + (n === 1 ? "one photo or video" : n + " photos and videos") + ", in one file for your phone." + (end ? " Save them before " + end + ", when the app locks." : "");
+}
+$("phMine").addEventListener("click", function () {
+  postJSON("/api/photos/mylink").then(function (j) { var a = el("a"); a.href = j.url; a.download = "my-carols-photos.zip"; document.body.appendChild(a); a.click(); a.remove(); toast("The download has started."); }, function (e) { toast(e.message || "Couldn’t start the download. Try again."); });
+});
+$("phMore").addEventListener("click", function () { shownN += PAGE; lastList = ""; drawGrid(); });
+
 /* ---------- hearts: one per phone, counted by the room ---------- */
 function likeBtn(it) {
   var b = $("phViewLike"); if (!b) return;
@@ -1025,7 +1094,8 @@ $("hpTagGo").addEventListener("click", function () {
 function hostTile() {
   if (!$("hpTile")) return;
   var n = items.length;
-  $("hpSum").textContent = "Photos: " + n + (n === 1 ? " in the gallery" : " in the gallery");
+  var chk = items.filter(function (it) { return it.hidden && it.reports && !it.byHost; }).length;
+  $("hpSum").textContent = "Photos: " + n + " in the gallery" + (chk ? " · " + chk + " to check" : "");
   $("hpNote").textContent = POL.mode === "off" ? "The gallery is switched off. Guests can still save filtered photos to their own phones." : "Kept " + (POL.mode === "day" ? "until midnight" : POL.days + " days") + ", then deleted. They are not cleared by the midnight wipe or Wipe everything.";
   [].forEach.call(document.querySelectorAll('input[name="hpView"]'), function (r) { r.checked = r.value === POL.view; });
   tagOptions($("hpTagPerf"), "Take the tag off");

@@ -1218,3 +1218,22 @@ body:is([data-stage="glow"],[data-stage="after"]) #agTile{order:-1}
   .famlabels .chip,.spzones .zchip,#teamChips button,#keepChips button,button.small,#bow,#spAlert,#hostOff,#stopNow{min-height:48px}
   details>summary{min-height:48px;align-content:center}
 }
+/* v60 content: hidden and reported photos, "Show more", save all mine, the hosts' list to check */
+.ph.hid img{opacity:.45}
+.ph .hidtag{position:absolute;left:4px;bottom:4px;padding:2px 6px;border-radius:6px;background:#FFF6D8;color:var(--ink);font:700 .75rem/1.2 var(--sans)}
+#phMore{display:block;width:100%;margin:12px 0 0}
+#phMore[hidden],.phmine[hidden],.hprep[hidden]{display:none}
+.phmine{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.phmine .fine{margin:8px 0 0}
+.hprep ul{list-style:none;margin:8px 0 16px;padding:0;display:grid;gap:8px}
+.hprep li{display:grid;grid-template-columns:64px 1fr;gap:4px 12px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.hprep .hpthumb{width:64px;height:64px;min-height:0;padding:0;margin:0;border-radius:8px;overflow:hidden;background:#eee;grid-row:span 2}
+.hprep .hpthumb img{width:100%;height:100%;object-fit:cover;display:block}
+.hprep .row{display:flex;flex-wrap:wrap;gap:8px}
+.hprep .row button{margin:0;width:auto;flex:1 1 8rem;min-height:48px}
+.gallery .ph .hidtag{z-index:2}
+/* the viewer's buttons: Save to my phone across the top, the rest (love, report, delete, tag) share a row under it */
+.phview .phvrow{flex-wrap:wrap}
+.phview .phvrow>#phViewSave{order:-1;flex:1 1 100%}
+.phview .phvrow>*{flex:1 1 0;min-height:48px;white-space:nowrap}
+.phview .phvrow>[hidden]{display:none}

@@ -59,7 +59,8 @@ const shot = async (p, n) => { if (SHOTS) await p.screenshot({ path: SHOTS + "/"
   /* the review */
   await p.goto(BASE + "/#notes"); await p.waitForTimeout(500);
   check(await p.isVisible("#reviewForm"), "More: What did you like most?");
-  check(/Encore: send a message to the performers/.test(await p.textContent("#noteHead")) && await p.isVisible("#noteHead"), "the note form says Encore: send a message to the performers");
+  const tall = await p.evaluate(() => innerHeight > 700); // v59: on phones 700 px tall or less the label goes (the Now button already says it), so the form fits
+  check(/Encore: send a message to the performers/.test(await p.textContent("#noteHead")) && (await p.isVisible("#noteHead")) === tall, "the note form says Encore: send a message to the performers" + (tall ? "" : " (hidden on this short phone)"));
   check(/Encore until Tue 15 Dec|Encore until Sat 19 Dec/.test(await p.textContent("#nowText")), "the banner on every tab says Encore until Sat 19 Dec: " + await p.textContent("#nowText"));
   await p.click("#rvHearts .heart:nth-child(5)"); await p.fill("#rvText", "The sing-along, all of us together");
   await p.click("#rvSend");
