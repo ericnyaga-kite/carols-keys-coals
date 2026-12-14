@@ -46,6 +46,8 @@ function inspect(opts) {
     const cs = getComputedStyle(e); if (cs.visibility === "hidden" || cs.display === "none") continue;
     const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2) continue;
     const label = (e.id ? "#" + e.id : e.tagName.toLowerCase()) + (e.textContent.trim() ? " “" + e.textContent.trim().slice(0, 28) + "”" : "");
+    const inScroller = (() => { for (let x = e.parentElement; x && x !== document.body; x = x.parentElement) { const o = getComputedStyle(x).overflowX; if (o === "auto" || o === "scroll") { const xr = x.getBoundingClientRect(); return xr.left >= -1 && xr.right <= vw + 1; } } return false; })();
+    if (inScroller && (r.right > vw + 1 || r.left < -1)) continue; // a row that scrolls sideways (the Relive photos): the rest is a swipe away, by design
     if (r.right > vw + 1 || r.left < -1) { probs.push(label + " spills off the side"); continue; }
     if (frameRect && (r.left < frameRect.left - 1 || r.right > frameRect.right + 1)) probs.push(label + " crosses the frame");
     if (r.top < top - 1 || r.bottom > bottom + 1) continue; // under a header/footer or off screen: scrolling is fine
