@@ -8,11 +8,16 @@ import { DurableObject } from "cloudflare:workers";
 import { edge } from "../src/edge.js";
 import { Room } from "../src/room.js";
 import { msToMidnight } from "../src/core.js";
+import { drivePump, driveOn } from "../src/drive.js";
 
 export default {
   async fetch(request, env) {
     const stub = env.RECITAL.get(env.RECITAL.idFromName("recital-2026"));
     return edge(request, env, { assets: env.ASSETS, room: stub, photos: r2(env.PHOTOS), ip: request.headers.get("CF-Connecting-IP") || "?" });
+  },
+  /* every 10 minutes (wrangler.toml [triggers]): carry on copying approved photos to the organiser's Drive */
+  async scheduled(event, env, ctx) {
+    if (driveOn(env)) ctx.waitUntil(drivePump(env, r2(env.PHOTOS)).catch(() => {}));
   },
 };
 

@@ -1558,7 +1558,7 @@ if (hm) {
 function isHost() { return !!hostKey && !!store.get("ckc-host"); }
 function showHost() {
   var on = isHost();
-  $("host").hidden = !on; $("hostSign").hidden = on; document.querySelector('#tabs a[data-tab="host"]').hidden = !on; document.body.classList.toggle("ishost", on);
+  $("host").hidden = !on; $("hostSign").hidden = on; $("hostChip").hidden = !on; if (!on) hostFly(false); document.querySelector('#tabs a[data-tab="host"]').hidden = !on; document.body.classList.toggle("ishost", on);
   $("hostEntry").textContent = on ? "Host controls" : "Hosts: sign in";
   if (on) { loadDoor(); loadHostNotes(); checkKey(); } else if (!S.notes.open) S.messages = [];
   renderWall(); renderNotes(); renderHostGames(); renderHostNotes();
@@ -1566,6 +1566,8 @@ function showHost() {
 /* the banner at the top of the Host tab says whether the server accepts this phone's host key */
 function keyState(ok, why) {
   var st = $("hostKeySt"); st.className = "keyst " + (ok === true ? "ok" : ok === false ? "bad" : "");
+  $("hostChip").classList.toggle("bad", ok === false); $("hostChip").textContent = ok === false ? "Host !" : "Host";
+  if (ok === false) hostFly(true); // a key that stopped working is worth saying out loud
   st.textContent = ok === true ? "Host key accepted (checked " + clockText(Date.now()) + ")." : ok === false ? "Host key not accepted. Leave host mode and sign in again with the key from the owner." : why || "Couldn’t check the host key: no connection. Controls will work once the wifi is back.";
 }
 function checkKey() { $("hostKeySt").textContent = "Checking the host key…"; post("/api/host/check", {}, true).then(function () { keyState(true); }, function (e) { keyState(e.status === 403 ? false : null); }); }
@@ -1620,6 +1622,18 @@ function loadDoor() {
 $("doorOpen").addEventListener("click", function () { door({ minutes: 15 }); });
 $("doorClose").addEventListener("click", function () { door({ minutes: 0 }); });
 setInterval(function () { if (isHost() && doorUntil) renderDoor(); }, 10000);
+/* the Host button in the band opens a small flyout under it; a tap outside, Esc or Host controls closes it */
+function hostFly(open) {
+  var f = $("hostOn"), c = $("hostChip"); if (!f || !c) return;
+  open = open === undefined ? f.hidden : open;
+  if (open) { var r = c.getBoundingClientRect(); f.style.top = Math.round(r.bottom + 8) + "px"; }
+  f.hidden = !open; c.setAttribute("aria-expanded", open ? "true" : "false");
+}
+$("hostChip").addEventListener("click", function (e) { e.stopPropagation(); hostFly(); });
+$("hostGo").addEventListener("click", function () { hostFly(false); });
+document.addEventListener("click", function (e) { if (!$("hostOn").hidden && !e.target.closest("#hostOn, #hostChip")) hostFly(false); });
+document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("hostOn").hidden) { hostFly(false); $("hostChip").focus(); } });
+addEventListener("scroll", function () { if (!$("hostOn").hidden) hostFly(true); }, { passive: true });
 function leaveHost() { store.del("ckc-host"); hostKey = ""; showHost(); toast("Host mode is off on this phone."); }
 var leaveArm = 0;
 $("hostOff").addEventListener("click", function () { // a second tap within 4 seconds, so a stray tap never drops the controls

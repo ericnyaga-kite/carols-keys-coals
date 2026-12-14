@@ -279,12 +279,14 @@ const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (
   check(await b.isHidden("#host"), "no host controls after a wrong key");
   await b.fill("#hsKey", KEY); await b.click("#hostSignForm button[type=submit]");
   await b.waitForSelector("#host:not([hidden])", { state: "attached", timeout: 8000 }).then(() => check(true, "a guest already in signs in with only the host key"), () => check(false, "in-app host sign in"));
-  check(await b.isVisible("#hostOn") && await b.isHidden("#hostSign"), "the Host tab opens with Host mode is on and Leave host mode at the top");
+  check(await b.isVisible("#hostChip") && await b.isHidden("#hostOn") && await b.isHidden("#hostSign"), "host mode is a small Host button in the band, no card on the Host tab");
+  await b.click("#hostChip");
+  check(await b.isVisible("#hostOn") && await b.isVisible("#hostOff"), "the Host button opens a flyout with Leave host mode");
   await b.waitForFunction(() => /Host key accepted/.test(document.getElementById("hostKeySt").textContent), null, { timeout: 8000 }).then(() => check(true, "it says the host key was accepted"), () => check(false, "key accepted line"));
   await b.click("#hostOff");
   check(await b.isVisible("#host") && /Tap again/.test(await b.textContent("#hostOff")), "Leave host mode asks for a second tap");
   await b.click("#hostOff"); await b.waitForTimeout(200);
-  check(await b.isHidden("#host") && await b.isVisible("#hostSign") && !(await b.evaluate(() => localStorage.getItem("ckc-host"))), "Leave host mode turns it off and forgets the key");
+  check(await b.isHidden("#host") && await b.isVisible("#hostSign") && await b.isHidden("#hostChip") && await b.isHidden("#hostOn") && !(await b.evaluate(() => localStorage.getItem("ckc-host"))), "Leave host mode turns it off, removes the Host button and forgets the key");
 
   const tv2 = await (await browser.newContext({ viewport: { width: 1920, height: 1080 } })).newPage(); watch(tv2, "tv2");
   await tv2.goto(BASE + "/screen.html#code=" + encodeURIComponent(CODE));

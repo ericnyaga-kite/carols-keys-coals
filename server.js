@@ -15,6 +15,7 @@ import { fileURLToPath } from "node:url";
 import { randomBytes } from "node:crypto";
 import { edge } from "./src/edge.js";
 import { Room } from "./src/room.js";
+import { drivePump } from "./src/drive.js";
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(DIR, "public");
@@ -31,6 +32,10 @@ const env = {
   AFTER_WIPE: process.env.AFTER_WIPE || "end",
   ARCHIVE_DAYS: process.env.ARCHIVE_DAYS || "30",
   TEST_DAY: process.env.TEST_DAY || "", // tests only: pretend the room's date is this day
+  DRIVE_FOLDER: process.env.DRIVE_FOLDER || "", // the organiser's Drive folder (shared drive); with DRIVE_SA turns on the copy
+  DRIVE_SA: process.env.DRIVE_SA || "",         // the service account's JSON key
+  DRIVE_API: process.env.DRIVE_API || "",       // tests only: a fake Drive
+  DRIVE_RETRY_MS: process.env.DRIVE_RETRY_MS || "", // tests only: a shorter wait before trying again
 };
 
 /* the photo gallery: files on disk (PHOTO_DIR, default ./.photos), kept across restarts and the midnight wipe */
@@ -65,6 +70,8 @@ const mem = new Map();
 const room = new Room({ get: (k) => mem.get(k), put: (k, v) => { mem.set(k, v); }, deleteAll: () => mem.clear() }, env);
 await room.init();
 setInterval(() => room.rollDay(), 60000).unref();
+/* the copy to the organiser's Drive carries on with no host page open, like the Worker's cron */
+setInterval(() => { drivePump(env, photos).catch((e) => console.error("drive", e.message)); }, parseInt(process.env.DRIVE_EVERY || "60000", 10)).unref();
 
 const TYPES = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",

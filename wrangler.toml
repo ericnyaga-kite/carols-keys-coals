@@ -29,6 +29,11 @@ AFTER_WIPE = "end"                # "end" = one room for the event day and the a
 ARCHIVE_DAYS = "30"               # after the afterglow the room is locked for guests and the hosts keep a read-only archive this many days ("0" = clear at the end)
 PHOTO_VIEW = "guests"             # who sees the gallery at first: "guests" (everyone signed in) or "hosts"; hosts can switch it in the app
 
+# The copy of approved photos to the organiser's Drive (off unless the organiser sets the secrets DRIVE_FOLDER and
+# DRIVE_SA with `wrangler secret put`; never put them here). The cron keeps it going when no host page is open.
+[triggers]
+crons = ["*/10 * * * *"]
+
 # The gallery's private storage. Create it once before deploying:  npx wrangler r2 bucket create ckc-photos
 [[r2_buckets]]
 binding = "PHOTOS"

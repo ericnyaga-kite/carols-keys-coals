@@ -27,11 +27,16 @@
  *                                     and waits for the hosts (kept in flags.json).
  *   POST   /api/host/photos/hide {id, hide}   the hosts hide a photo from guests, or show it again (clears reports)
  *   POST   /api/photos/mylink          -> {url} a 10-minute link to download your own photos and videos as one zip
+ *   GET    /api/host/photos/drive      the copy to the organiser's Drive: counts, why it failed, the removal list
+ *   POST   /api/host/photos/drive {ids?, skip?}   approve photos for the Drive (every one waiting, or these), or keep them out
+ *   POST   /api/host/photos/drive/run  copy a few now (the hosts' open page calls this while photos wait); see src/drive.js
+ * An upload may send X-Drive: "1" (copy to the organiser's Drive once a host approves) or "0" (here only).
  * An upload may send X-Upload-Id (the phone's own id for that file): a retry after a lost answer gets the same
  * photo back instead of a second copy.
  * Each photo keeps its owner ("g:"+guest id) so a later "remove mine" can find it; the gallery shows nicknames only.
  */
 import { zipStream } from "./zip.js";
+import { driveOn, driveState, driveSummary, drivePump, driveRemove, driveApprove } from "./drive.js";
 
 /* VIDEO_MAX stays under the Worker's 100 MB request limit (Free and Pro plans) */
 const IMAGE_MAX = 16 * 1024 * 1024, VIDEO_MAX = 95 * 1024 * 1024, THUMB_MAX = 400 * 1024, PER_GUEST_DAY = 80, LINKS_PER_DAY = 20;
@@ -164,7 +169,21 @@ export async function photos(request, env, io, who) {
     const f = await flags0();
     if (b.hide) f[id] = Object.assign(f[id] || { rep: [] }, { hid: 1, host: 1, at: now }); else delete f[id]; // showing it again clears its reports
     await saveFlags(f);
+    if (b.hide) await driveRemove(env, store, id, "hidden by a host");
     return json(200, { ok: true, hidden: !!b.hide });
+  }
+  /* ---- host: the one-way copy to the organiser's Drive (src/drive.js) ---- */
+  if (p === "/api/host/photos/drive" || p === "/api/host/photos/drive/run") {
+    if (!who.host) return json(403, { error: "host key" });
+    if (method === "POST" && p === "/api/host/photos/drive") {
+      if (!driveOn(env)) return json(409, { error: "The Drive copy is not set up." });
+      let b = {}; try { b = await request.json(); } catch (e) {}
+      const ids = Array.isArray(b.ids) ? b.ids.map(String).slice(0, 2000) : null;
+      const n = await driveApprove(store, await items(), await flags0(), ids, !!b.skip);
+      return json(200, Object.assign({ ok: true, changed: n }, driveSummary(env, await driveState(store), await items(), await flags0(), now)));
+    }
+    if (method === "POST") await drivePump(env, store);
+    return json(200, driveSummary(env, await driveState(store), await items(), await flags0(), Date.now()));
   }
   if (p === "/api/photos/mylink" && method === "POST") {
     if (!who.gid) return json(403, { error: "join first" });
@@ -182,6 +201,7 @@ export async function photos(request, env, io, who) {
     if (!who.host && today >= 20 && !(e.rep || []).some((r) => r.by === me)) return json(429, { error: "Thank you. Please tell the hosts about the rest." });
     if (!(e.rep || []).some((r) => r.by === me)) (e.rep = e.rep || []).push({ by: me, at: now });
     e.hid = 1; f[rp[1]] = e; await saveFlags(f);
+    await driveRemove(env, store, rp[1], "reported by a guest");
     return json(200, { ok: true, hidden: true });
   }
   if (p === "/api/host/photos/deleteall") {
@@ -225,11 +245,12 @@ export async function photos(request, env, io, who) {
   }
   if (p === "/api/photos" && method === "GET") {
     const c = await cfg(), list = await items(), tags = await tags0(), f = await flags0(), thumbs = new Set((await store.list("t/")).map((t) => t.key.slice(2)));
-    const flag = (it) => f[it.key.slice(2)] || null;
+    const flag = (it) => f[it.key.slice(2)] || null, dv = who.host && driveOn(env) ? (await driveState(store)).items : null;
     return json(200, {
-      view: c.view, days: pol.days, mode: pol.mode, uploads: pol.uploads, host: !!who.host, guest: !!who.gid,
+      view: c.view, days: pol.days, mode: pol.mode, uploads: pol.uploads, host: !!who.host, guest: !!who.gid, drive: driveOn(env),
       items: list.filter((it) => canSee(it, c, f)).map((it) => Object.assign({ id: it.key.slice(2), kind: it.meta.kind, nick: it.meta.nick || "", at: +it.meta.at || 0, mine: it.meta.owner === me, thumb: thumbs.has(it.key.slice(2)), size: it.size, type: it.type, perf: perfOf(it, tags) },
-        flag(it) && flag(it).hid ? { hidden: true } : {}, who.host && flag(it) ? { reports: (flag(it).rep || []).length, byHost: !!flag(it).host } : {})),
+        flag(it) && flag(it).hid ? { hidden: true } : {}, who.host && flag(it) ? { reports: (flag(it).rep || []).length, byHost: !!flag(it).host } : {},
+        dv ? { drive: dv[it.key.slice(2)] ? dv[it.key.slice(2)].s : it.meta.kind === "video" ? "" : String(it.meta.drive || "") === "0" ? "here" : "ready" } : {})),
       /* link cards: approved ones for everyone who can see the gallery; waiting ones for the hosts and the person who added them */
       links: (await links0()).filter((l) => (l.meta.ok === "1" && canSee(l, c)) || who.host || l.meta.owner === me)
         .map((l) => ({ id: l.key.slice(2), url: l.meta.url, site: l.meta.site || "", note: l.meta.note || "", nick: l.meta.nick || "", at: +l.meta.at || 0, ok: l.meta.ok === "1", mine: l.meta.owner === me })),
@@ -251,7 +272,7 @@ export async function photos(request, env, io, who) {
     if (same) { try { await request.body.cancel(); } catch (e) {} return json(200, { id: same.key.slice(2), again: true }); } // a retry of one that already arrived
     if (!who.host && mine.length >= PER_GUEST_DAY) return json(429, { error: "That’s a lot of photos! Ask the hosts if you have more." });
     const id = newId();
-    await store.put("p/" + id, request.body, { type, size, meta: { owner: me, nick: String(who.nick || (who.host ? "Hosts" : "")).slice(0, 40), at: String(now), kind, perf: String(who.perf >= 0 && who.perf <= PERF_MAX ? who.perf : -1), uid } });
+    await store.put("p/" + id, request.body, { type, size, meta: { owner: me, nick: String(who.nick || (who.host ? "Hosts" : "")).slice(0, 40), at: String(now), kind, perf: String(who.perf >= 0 && who.perf <= PERF_MAX ? who.perf : -1), uid, drive: kind === "photo" && driveOn(env) ? (request.headers.get("X-Drive") === "1" ? "1" : "0") : "" } });
     return json(200, { id });
   }
   let m = p.match(/^\/api\/photos\/([a-z0-9]+-[a-z0-9]+)(\/thumb)?$/);
@@ -287,6 +308,7 @@ export async function photos(request, env, io, who) {
     if (!who.host && obj.meta.owner !== me) return json(403, { error: "Only the person who added it, or the hosts, can delete it." });
     await store.delete("p/" + id); await store.delete("t/" + id);
     const f = await flags0(); if (f[id]) { delete f[id]; await saveFlags(f); }
+    await driveRemove(env, store, id, who.host ? "deleted by a host" : "deleted by its guest");
     return json(200, { ok: true });
   }
   return json(405, { error: "method" });

@@ -226,7 +226,7 @@ const IPHONE = devices["iPhone 13"]; // 390px
 
   /* ---------- Leave host mode ---------- */
   act("Leave host mode");
-  await tab(host, "host"); await host.click("#hostOff"); await host.click("#hostOff");
+  await tab(host, "host"); await host.click("#hostChip"); await host.click("#hostOff"); await host.click("#hostOff");
   check(await host.isHidden("#host") && !(await host.evaluate(() => localStorage.getItem("ckc-host"))), "Leave host mode hides the controls and forgets the key");
   await tab(host, "more"); await host.click("#hostEntry"); await host.fill("#hsKey", KEY); await host.click("#hostSignForm button[type=submit]");
   await soft(host.waitForSelector("#host:not([hidden])", { state: "attached", timeout: 8000 }), "signing back in from More > Hosts: sign in works");

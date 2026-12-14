@@ -30,7 +30,13 @@
   </header>
   <div class="ribbon" id="ribbon" role="status" aria-live="polite">
     <strong id="nowText">Starting soon</strong>
+    <button type="button" class="hostchip" id="hostChip" hidden aria-expanded="false" aria-controls="hostOn" aria-label="Host mode is on. Open host options">Host</button>
     <span class="me" id="meChip" hidden></span>
+  </div>
+  <!-- v62: host mode is a small Host button in the band; its flyout says whether the key works and leaves host mode -->
+  <div class="hostbar hostfly" id="hostOn" hidden role="dialog" aria-label="Host mode">
+    <div><b>Host mode is on for this phone.</b><span class="keyst" id="hostKeySt" role="status">Checking the host key…</span></div>
+    <div class="row"><a class="btn alt small" href="#host" id="hostGo">Host controls</a><button type="button" class="alt small" id="hostOff">Leave host mode</button></div>
   </div>
   <div class="conn" id="conn" hidden></div>
   <!-- v61: notifications float over the top of the page, under the header bar, one at a time; swipe one away. They never push the page down. -->
@@ -425,10 +431,6 @@
       <p class="fine">The owner gives hosts the key. It stays on this phone until you leave host mode or the day ends.</p>
     </div>
     <div class="host" id="host" hidden>
-    <div class="hostbar" id="hostOn">
-      <div><b>Host mode is on for this phone.</b><span class="keyst" id="hostKeySt" role="status">Checking the host key…</span></div>
-      <button type="button" class="alt small" id="hostOff">Leave host mode</button>
-    </div>
     <div class="card singpick" id="singPick" hidden>
       <span class="label">Now singing</span>
       <p class="fine">One tap moves every phone and the TV to that carol. Tap it again to clear.</p>
@@ -592,6 +594,19 @@
         <div class="row">
           <button id="hpZip" type="button">Download all photos and videos (zip)</button>
         </div>
+        <!-- v62: the one-way copy of approved photos to the organiser's Drive (shown only when the organiser has set it up) -->
+        <div class="hpdrive" id="hpDrive" hidden>
+          <p class="label">Copy to the organiser’s Drive</p>
+          <p class="dcounts" id="hpDrCounts" role="status" aria-live="polite"></p>
+          <p class="fine" id="hpDrNote">Only photos you approve, from guests who chose to copy to the Drive. Hidden or reported photos never go.</p>
+          <div class="row"><button type="button" id="hpDrGo" hidden>Approve and copy</button><button type="button" class="alt" id="hpDrLook" hidden>Look at them first</button></div>
+          <p class="fine dbad" id="hpDrWhy" hidden></p>
+          <details class="hostsub" id="hpDrRmBox" hidden><summary id="hpDrRmT">Removal list for the organiser</summary>
+            <p class="fine">Photos taken out of the gallery after they were copied. The app removes its own copy; this list is for the organiser to check their folder.</p>
+            <ul class="drrm" id="hpDrRm"></ul>
+            <button type="button" class="alt" id="hpDrRmCopy">Copy the list</button>
+          </details>
+        </div>
         <div class="hprep" id="hpRepBox" hidden>
           <p class="label" id="hpRepT">Reported or hidden</p>
           <ul id="hpRep" aria-labelledby="hpRepT"></ul>
@@ -745,7 +760,7 @@
     <h2 id="phOkT">Before you add photos</h2>
     <ul class="phlines" id="phOkLines"></ul>
     <label class="phtick"><input type="checkbox" id="phOkTick"> I understand</label>
-    <div class="row"><button type="button" id="phOkGo" disabled>Add to the gallery</button><button type="button" class="alt" id="phOkNo">Not now</button></div>
+    <div class="row"><button type="button" id="phOkGo" disabled>Add to the gallery</button><button type="button" class="alt" id="phOkHere" hidden>Add here only</button><button type="button" class="alt" id="phOkNo">Not now</button></div>
   </div>
 </div>
 <div class="phview" id="phView" hidden role="dialog" aria-modal="true" aria-labelledby="phViewT">
@@ -764,6 +779,7 @@
     <a class="btn" id="phViewSave" href="#" download>Save to my phone</a>
     <button type="button" class="alt" id="phViewDel">Delete this photo</button>
     <button type="button" class="alt" id="phViewRep" hidden>Report it</button>
+    <button type="button" class="alt" id="phViewDrive" hidden>Keep out of the Drive</button>
   </div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>

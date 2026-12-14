@@ -503,7 +503,7 @@ function blobOf(cv, q) { return new Promise(function (res, rej) { if (!cv.toBlob
 /* the editor's Add: make the finished photo now (it needs this photo's colour, frame and props), then queue it */
 function upload() {
   if (!cur) return;
-  if (ls("ckc-photo-ok") !== "1") { askConsent(upload); return; }
+  if (needOk()) { askConsent(upload); return; }
   var c = cur, b = $("phUp"); b.disabled = true; msg("phEdMsg", "Getting it ready…");
   var p;
   if (c.video) p = vidThumbFile(c.file).then(function (t) { return { kind: "video", type: c.file.type || "video/mp4", blob: c.file, thumb: t, size: c.file.size }; });
@@ -589,7 +589,7 @@ function pump() {
 }
 function sendItem(it) {
   uqRun++; it.st = "send"; it.p = 0;
-  send("/api/photos?kind=" + it.kind, it.blob, it.type, function (f) { it.p = f; uqBar(it); }, { "X-Upload-Id": it.id })
+  send("/api/photos?kind=" + it.kind, it.blob, it.type, function (f) { it.p = f; uqBar(it); }, { "X-Upload-Id": it.id, "X-Drive": ls("ckc-drive") === "1" ? "1" : "0" })
     .then(function (r) { return it.thumb ? send("/api/photos/" + r.id + "/thumb", it.thumb, "image/jpeg").catch(function () {}) : null; })
     .then(function () {
       it.st = "done"; it.p = 1; it.blob = null; uqDrop(it); refreshSoon();
@@ -720,7 +720,7 @@ function openPicked(files) {
 }
 function closePicked() { $("phBatch").hidden = true; $("phBatchGrid").textContent = ""; document.body.classList.remove("phopen"); picked = []; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
 function addAll() {
-  if (ls("ckc-photo-ok") !== "1") { askConsent(addAll); return; }
+  if (needOk()) { askConsent(addAll); return; }
   var files = picked.slice(); closePicked();
   uqFresh();
   var holders = files.map(function () { var it = { id: uqNewId(), at: Date.now(), st: "prep", kind: "photo", p: 0 }; UQ.push(it); return it; });
@@ -737,7 +737,7 @@ $("phBatchX").addEventListener("click", closePicked);
 function addLink() {
   var u = $("phLinkUrl").value.trim(), n = $("phLinkNote").value.trim();
   if (!/^https:\/\/[^\s/]+\.[^\s]+/i.test(u)) { msg("phLinkMsg", "Paste a share link. It starts with https://", true); return; }
-  if (ls("ckc-photo-ok") !== "1") { askConsent(addLink); return; }
+  if (needOk()) { askConsent(addLink); return; }
   $("phLinkGo").disabled = true; msg("phLinkMsg", "Adding…");
   fetch("/api/photos/links", { method: "POST", headers: hdr({ "Content-Type": "application/json" }), body: JSON.stringify({ url: u, note: n }), credentials: "same-origin" })
     .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || "HTTP " + r.status); return j; }); })
@@ -783,18 +783,27 @@ function drawLinks() {
 
 /* ---------- the notice before the first upload ---------- */
 var afterOk = null;
+/* asked once; and once more if the organiser's Drive copy is switched on after this phone said yes */
+function needOk() { return ls("ckc-photo-ok") !== "1" || (!!POL.drive && !ls("ckc-drive")); }
 function askConsent(then) {
   afterOk = then;
-  var L = $("phOkLines"); L.textContent = "";
+  var L = $("phOkLines"), dr = !!POL.drive; L.textContent = "";
   [whoLine(),
+    dr ? "If you choose below, the photos the hosts approve are also copied to the event organiser’s Google Drive folder, where they keep the event photos." : "",
     "Children are in many pictures. Add only ones their families would be happy to share.",
-    delLine(),
-    "Delete yours any time. Tap Report on anything that shouldn’t be here and it’s hidden at once."].forEach(function (t) { L.appendChild(el("li", null, t)); });
-  $("phOkTick").checked = false; $("phOkGo").disabled = true;
-  $("phOk").hidden = false; $("phOkTick").focus();
+    delLine() + (dr ? " A copy in the Drive folder stays until the organiser deletes it: ask a host and they will pass it on." : ""),
+    "Delete yours any time. Tap Report on anything that shouldn’t be here and it’s hidden at once."].forEach(function (t) { if (t) L.appendChild(el("li", null, t)); });
+  /* with the Drive copy: two equal choices and no tick box; without it: the tick, as before */
+  $("phOk").classList.toggle("drive", dr);
+  $("phOkTick").checked = false; $("phOkTick").parentNode.hidden = dr;
+  $("phOkGo").disabled = !dr; $("phOkGo").textContent = dr ? "Add here and copy to the Drive" : "Add to the gallery";
+  $("phOkGo").className = dr ? "alt" : ""; $("phOkHere").hidden = !dr;
+  $("phOk").hidden = false; (dr ? $("phOkGo") : $("phOkTick")).focus();
 }
 $("phOkTick").addEventListener("change", function () { $("phOkGo").disabled = !this.checked; });
-$("phOkGo").addEventListener("click", function () { ls("ckc-photo-ok", "1"); $("phOk").hidden = true; var f = afterOk; afterOk = null; if (f) f(); });
+function okThen(drive) { ls("ckc-photo-ok", "1"); if (POL.drive) ls("ckc-drive", drive ? "1" : "0"); $("phOk").hidden = true; var f = afterOk; afterOk = null; if (f) f(); }
+$("phOkGo").addEventListener("click", function () { okThen(true); });
+$("phOkHere").addEventListener("click", function () { okThen(false); });
 $("phOkNo").addEventListener("click", function () { $("phOk").hidden = true; afterOk = null; $("phUp").focus(); });
 
 /* ---------- the gallery ---------- */
@@ -894,6 +903,10 @@ function fill(i, fromX) {
   rb.hidden = it.mine || (!POL.host && !POL.guest); // a guest's own: Delete instead; a host-only device: nothing to report with
   rb.textContent = POL.host ? (it.hidden ? "Show to guests again" : "Hide from guests") : it.hidden ? "Reported" : "Report it";
   rb.disabled = !POL.host && !!it.hidden;
+  var dvb = $("phViewDrive"), ds = it.drive || ""; // hosts: copy this one to the organiser's Drive, or keep it out
+  dvb.hidden = !(POL.host && POL.drive) || !ds || ds === "here" || !!it.hidden;
+  dvb.textContent = ds === "ok" ? "Copied to the Drive" : ds === "skip" ? "Copy to the Drive" : ds === "wait" ? "Waiting to copy · keep it out" : ds === "fail" ? "Copy failed · keep it out" : "Keep out of the Drive";
+  dvb.disabled = ds === "ok";
   $("phPrev").hidden = i <= 0; $("phNext").hidden = i >= order.length - 1;
   preload(i + 1); preload(i - 1); preload(i + 2);
 }
@@ -999,6 +1012,11 @@ $("phViewDel").addEventListener("click", function () {
 /* report (guests): hidden from everyone else at once, and the hosts check it. hide / show again (hosts) */
 var repArm = 0;
 function postJSON(u, b) { return fetch(u, { method: "POST", headers: hdr({ "Content-Type": "application/json" }), body: JSON.stringify(b || {}), credentials: "same-origin" }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || "Couldn’t do that. Try again."); return j; }); }); }
+$("phViewDrive").addEventListener("click", function () {
+  var it = viewing; if (!it || !POL.host) return;
+  var skip = it.drive !== "skip";
+  postJSON("/api/host/photos/drive", { ids: [it.id], skip: skip }).then(function () { it.drive = skip ? "skip" : "wait"; toast(skip ? "It stays out of the Drive." : "It will be copied to the Drive."); fill(vIdx); driveLoad(); }, function (e) { toast(e.message); });
+});
 $("phViewRep").addEventListener("click", function () {
   var b = this, it = viewing; if (!it) return;
   if (POL.host) {
@@ -1090,8 +1108,45 @@ $("hpTagGo").addEventListener("click", function () {
     function () { msg("hpTagMsg", "Couldn’t tag them. Check the host key and try again.", true); });
 });
 
+/* ---------- host: the copy to the organiser's Drive ---------- */
+var DRV = null, drT = 0;
+function driveLoad(run) {
+  if (!POL.host || !POL.drive) { $("hpDrive").hidden = true; return Promise.resolve(); }
+  return (run ? postJSON("/api/host/photos/drive/run", {}) : fetch("/api/host/photos/drive", { headers: hdr(), credentials: "same-origin" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }))
+    .then(function (j) { DRV = j; driveDraw(); driveNext(); }, function () {});
+}
+/* while photos wait and this page is open, ask the server to copy a few more every 15 seconds (the cron also does) */
+function driveNext() {
+  clearTimeout(drT);
+  if (!DRV || !(DRV.wait > 0 || (DRV.fail > 0 && DRV.nextTry && DRV.nextTry <= Date.now() + 60000))) return;
+  drT = setTimeout(function () { if (document.visibilityState === "visible") driveLoad(true); else driveNext(); }, 15000);
+}
+function driveDraw() {
+  var d = DRV; $("hpDrive").hidden = !d || !d.on; if (!d || !d.on) return;
+  var parts = [d.ok + " copied"];
+  if (d.wait) parts.push(d.wait + " copying"); if (d.fail) parts.push(d.fail + " not copied yet");
+  if (d.ready) parts.push(d.ready + " to approve"); if (d.skip) parts.push(d.skip + " kept out"); if (d.here) parts.push(d.here + " here only (the guest’s choice)");
+  $("hpDrCounts").textContent = parts.join(" · ") + (d.last ? ". Last copy " + new Date(d.last).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + "." : ".");
+  $("hpDrGo").hidden = !d.ready; $("hpDrGo").textContent = "Approve and copy " + d.ready;
+  $("hpDrLook").hidden = !d.ready;
+  $("hpDrWhy").hidden = !d.fail; $("hpDrWhy").textContent = d.fail ? d.why + " It tries again every 15 minutes; the photos stay safe here." : "";
+  var rm = d.rm || []; $("hpDrRmBox").hidden = !rm.length; $("hpDrRmT").textContent = "Removal list for the organiser (" + rm.length + ")";
+  var L = $("hpDrRm"); L.textContent = "";
+  rm.forEach(function (x) { L.appendChild(el("li", null, x.name + " · " + x.why + (x.gone ? " · removed by the app" : " · please remove"))); });
+}
+$("hpDrGo").addEventListener("click", function () {
+  var b = this; b.disabled = true;
+  postJSON("/api/host/photos/drive", {}).then(function (j) { toast(j.changed + (j.changed === 1 ? " photo" : " photos") + " will be copied to the Drive."); DRV = j; driveDraw(); return driveLoad(true); }, function (e) { toast(e.message); }).then(function () { b.disabled = false; });
+});
+$("hpDrLook").addEventListener("click", function () { location.hash = "#more"; setTimeout(function () { var s = document.querySelector('.segs[data-for="more"] button[data-seg="photos"]'); if (s) s.click(); }, 50); });
+$("hpDrRmCopy").addEventListener("click", function () {
+  var txt = (DRV && DRV.rm || []).map(function (x) { return x.name + "\t" + x.why + "\t" + new Date(x.at).toLocaleString() + (x.gone ? "\tremoved by the app" : "\tplease remove"); }).join("\n");
+  (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { toast("The list is copied. Paste it in a message to the organiser."); }, function () { toast("Couldn’t copy. Select the list and copy it by hand."); });
+});
+
 /* ---------- host tile ---------- */
 function hostTile() {
+  driveLoad();
   if (!$("hpTile")) return;
   var n = items.length;
   var chk = items.filter(function (it) { return it.hidden && it.reports && !it.byHost; }).length;
