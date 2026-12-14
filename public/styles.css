@@ -1148,10 +1148,10 @@ body:is([data-stage="glow"],[data-stage="play"],[data-stage="sing"],[data-stage=
 body:is([data-stage="glow"],[data-stage="play"],[data-stage="sing"],[data-stage="after"])[data-view="now"] .masthead :is(.garland,.sub,.orn){display:none}
 body:is([data-stage="glow"],[data-stage="play"],[data-stage="sing"],[data-stage="after"])[data-view="now"] .masthead h1{font-size:1.35rem;letter-spacing:.04em}
 /* the keep note is a slim banner above the hero, not a card */
-body[data-stage] #view-now>.keepnote.card{display:flex;align-items:center;gap:8px;margin:0 0 16px;padding:8px 8px 8px 16px;border:0;border-radius:12px;background:#FFF3D0}
-#view-now>.keepnote[hidden]{display:none}
-#view-now>.keepnote p{margin:0;font-family:var(--sans);font-size:1rem;line-height:1.35}
-#view-now>.keepnote button{flex:none;min-height:48px;min-width:56px;margin:0}
+#banners>.keepnote.card{display:flex;align-items:center;gap:8px;margin:0 0 16px;padding:8px 8px 8px 16px;border:0;border-radius:12px;background:#FFF3D0}
+#banners>.keepnote[hidden]{display:none}
+#banners>.keepnote p{margin:0;font-family:var(--sans);font-size:1rem;line-height:1.35}
+#banners>.keepnote button{flex:none;min-height:48px;min-width:56px;margin:0}
 body[data-stage="glow"] #view-now>.card,body[data-stage="glow"] #view-now>.nowcard,body[data-stage="glow"] #view-now>.cheer{margin:0 0 16px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:none}
 body[data-stage="glow"] #view-now .nowcard h2{font-size:1.6rem;margin:4px 0 8px}
 body[data-stage="glow"] #view-now .nowcard .pieces{display:none}
@@ -1237,3 +1237,30 @@ body:is([data-stage="glow"],[data-stage="after"]) #agTile{order:-1}
 .phview .phvrow>#phViewSave{order:-1;flex:1 1 100%}
 .phview .phvrow>*{flex:1 1 0;min-height:48px;white-space:nowrap}
 .phview .phvrow>[hidden]{display:none}
+
+/* ===== v61: notifications float over the page, under the header bar, and never push it down ===== */
+.banners{position:fixed;left:12px;right:12px;top:60px;z-index:40;max-width:34rem;margin:0 auto;pointer-events:none;display:grid;gap:8px}
+.banners>*{pointer-events:auto;margin:0!important;position:relative;top:auto;box-shadow:0 10px 28px rgba(43,33,24,.24);touch-action:none;transition:transform .18s ease,opacity .18s ease}
+.banners>.swiping{transition:none}
+.banners>*{-webkit-user-select:none;user-select:none} /* a drag is a swipe, never a text selection (a selected word would start a native drag and cancel the swipe) */
+.banners>[hidden],.banners>.qwait{display:none!important}
+.banners .notice{position:relative;top:auto}
+.banners .spbanner{position:relative;top:auto}
+.banners .install{max-height:60vh;overflow:auto;background:var(--card)}
+.banners .keepnote{border:1px solid #E9D9A6!important}
+body:not([data-view="now"]) #banners>#keepNote,body:not([data-view="now"]) #banners>#install{display:none!important}
+body.sheetopen .banners,body.phopen .banners{display:none}
+@media (prefers-reduced-motion:reduce){.banners>*{transition:none}}
+/* v61: a live question is open, or the Programme or Schedule section: the keep-note and install steps wait; the announcement is one line */
+.banners>.qhold{display:none!important}
+body.bslim .notice:not(.full){padding-top:.35rem;padding-bottom:.35rem;align-items:center;cursor:pointer}
+body.bslim .notice:not(.full) .label{display:none}
+body.bslim .notice:not(.full) p{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;white-space:normal}
+body.bslim .notice:not(.full) .nbell{margin-top:0}
+body.bslim .notice .bqmore{display:none}
+/* v61: the install card floats as one line; How opens the steps */
+.banners .install:not(.full) #installSteps{display:none}
+.banners .install .installhead{display:flex;align-items:center;gap:.5rem}
+.banners .install .installhead b{flex:1 1 auto;min-width:0}
+.banners .install #installHow{flex:none;width:auto;margin:0;padding:.2rem .8rem;min-height:44px}
+.banners .install #installX{flex:none}

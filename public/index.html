@@ -33,15 +33,27 @@
     <span class="me" id="meChip" hidden></span>
   </div>
   <div class="conn" id="conn" hidden></div>
-  <div class="notice" id="notice" hidden role="status" aria-live="polite">
-    <svg class="nbell" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a5 5 0 015 5v3.5l1.8 3.2H5.2L7 11.5V8a5 5 0 015-5z"/><path d="M10 17.5a2 2 0 004 0"/></svg>
-    <p><span class="label">From the hosts</span><span id="noticeText"></span></p>
-    <button type="button" class="link" id="noticeX" aria-label="Dismiss the announcement">&#x2715;</button>
-  </div>
-  <div class="spbanner" id="spBanner" hidden role="alert">
-    <p id="spBannerT">Your Christmas spirit is running low.</p>
-    <button type="button" id="spBannerGo">Top up</button>
-    <button type="button" class="x" id="spBannerX" aria-label="Dismiss">&#x2715;</button>
+  <!-- v61: notifications float over the top of the page, under the header bar, one at a time; swipe one away. They never push the page down. -->
+  <div class="banners" id="banners">
+    <div class="spbanner" id="spBanner" hidden role="alert">
+      <p id="spBannerT">Your Christmas spirit is running low.</p>
+      <button type="button" id="spBannerGo">Top up</button>
+      <button type="button" class="x" id="spBannerX" aria-label="Dismiss">&#x2715;</button>
+    </div>
+    <div class="notice" id="notice" hidden role="status" aria-live="polite">
+      <svg class="nbell" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a5 5 0 015 5v3.5l1.8 3.2H5.2L7 11.5V8a5 5 0 015-5z"/><path d="M10 17.5a2 2 0 004 0"/></svg>
+      <p><span class="label">From the hosts</span><span id="noticeText"></span></p>
+      <button type="button" class="link" id="noticeX" aria-label="Dismiss the announcement">&#x2715;</button>
+    </div>
+    <div class="card keepnote" id="keepNote" hidden role="note">
+      <p id="keepNoteT"></p>
+      <button type="button" class="alt small" id="keepNoteOk">OK</button>
+    </div>
+    <div class="card install" id="install" hidden>
+      <div class="installhead"><b>Keep this on your Home Screen</b><button type="button" class="alt" id="installHow" aria-expanded="false" aria-controls="installSteps">How</button><button type="button" class="link" id="installX" aria-label="Hide install steps">Not now</button></div>
+      <ol id="installSteps"></ol>
+      <button type="button" id="installBtn" hidden>Install the app</button>
+    </div>
   </div>
 
   <!-- ============ NOW ============ -->
@@ -69,10 +81,6 @@
       <h2 id="nsTitle"></h2>
       <div class="nswords" id="nsWords"></div>
       <p class="row"><a class="btn alt" href="#sing" id="nsAll">All the carols</a></p>
-    </div>
-    <div class="card keepnote" id="keepNote" data-in="now" hidden role="note">
-      <p id="keepNoteT"></p>
-      <button type="button" class="alt small" id="keepNoteOk">OK</button>
     </div>
     <article class="nowcard" id="nowCard" data-in="now">
       <span class="label" id="ncLabel">Now playing</span>
@@ -103,11 +111,6 @@
       <p class="fine" id="cheerText">Every cheer twinkles the lights on the TV tree.</p>
     </div>
     <p class="row center nowphoto" data-in="now"><button type="button" class="alt small" id="nowPhoto">Take a photo</button><button type="button" class="alt small" id="nowShare">Share the cheer</button></p>
-    <div class="card install" id="install" data-in="now" hidden>
-      <div class="installhead"><b>Keep this on your Home Screen</b><button type="button" class="link" id="installX" aria-label="Hide install steps">Not now</button></div>
-      <ol id="installSteps"></ol>
-      <button type="button" id="installBtn" hidden>Install the app</button>
-    </div>
 
     <h3 class="minihead" id="programme" data-in="prog">The players</h3>
     <div class="strip" data-in="prog" id="strip" role="group" aria-label="Jump to a player"></div>

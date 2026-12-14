@@ -52,6 +52,7 @@ function inspect(opts) {
     n++;
     const x = Math.min(vw - 1, Math.max(0, r.left + r.width / 2)), y = r.top + r.height / 2;
     const hit = document.elementFromPoint(x, y);
+    if (hit && hit.closest && hit.closest("#banners") && !e.closest("#banners")) continue; // v61: a notification floats over the page until swiped away (test/banners.cjs checks it)
     if (hit && hit !== e && !e.contains(hit) && !hit.contains(e) && !(hit.tagName === "LABEL" && hit.htmlFor === e.id)) probs.push(label + " is covered by " + (hit.id ? "#" + hit.id : hit.className || hit.tagName));
   }
   if (opts.focus) {

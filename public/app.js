@@ -99,6 +99,7 @@ function showSeg(view, seg) {
   btns.forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.seg === seg ? "true" : "false"); });
   [].forEach.call(document.querySelectorAll("#view-" + view + " [data-in]"), function (e) { e.classList.toggle("segoff", e.dataset.in !== seg); });
   if (view === "tree") { if (holding && seg !== "tree") setHolding(false); setTimeout(fitTree, 0); }
+  if (typeof bannerQueue === "function") setTimeout(bannerQueue, 0); // which notifications float, and where, depends on the section
 }
 [].forEach.call(document.querySelectorAll(".segs"), function (nav) {
   nav.addEventListener("click", function (e) {
@@ -113,7 +114,7 @@ function refreshSegs() { if (segOf[current]) showSeg(current, segOf[current]); }
 var singShown = null;
 function show(name, anchor, seg) {
   if (VIEWS.indexOf(name) < 0) name = "now"; // "host" when signed out is the host sign-in screen
-  current = name; document.body.dataset.view = name; setTimeout(fitTree, 0);
+  current = name; document.body.dataset.view = name; setTimeout(fitTree, 0); setTimeout(bannerQueue, 0);
   // arriving on Sing during the sing-along opens the carol everyone is singing, once per carol
   if (name === "sing" && lastSing && singShown !== lastSing && !rdKey && !/^#carol-/.test(location.hash)) { singShown = lastSing; var sk = lastSing; setTimeout(function () { if (!rdKey && current === "sing") { rdPushed = true; location.hash = "#carol-" + sk; } }, 0); }
   [].forEach.call(document.querySelectorAll("details.tile[open]"), function (d) { d.open = false; });
@@ -457,11 +458,7 @@ function earned() { toast("You earned a gold-ribbon bauble! Hang it on the Tree 
 var rvBuilt = false, rvHearts = 0, rvTouched = false, glowPhotosAt = 0;
 function renderKeepNote() { // the one-time retention banner, for guests already in as well as new ones
   var show = !!ME && (glowOn() || todayKey() === C.EVENT_DAY) && store.get("ckc-afterkeep") !== "0" && store.get("ckc-keepnote") !== "1";
-  var k = $("keepNote"), nc = $("nowCard");
-  if (nc && k.parentNode === nc.parentNode) { // Encore week: a slim banner above the hero; event day: where it always was, under the Playing-now card
-    if (glowOn() ? k.nextElementSibling !== nc : nc.nextElementSibling !== k) glowOn() ? nc.before(k) : nc.after(k);
-  }
-  k.hidden = !show;
+  $("keepNote").hidden = !show; // v61: it floats with the other notifications over the top of the Now tab
 }
 $("keepNoteOk").addEventListener("click", function () { store.set("ckc-keepnote", "1"); $("keepNote").hidden = true; });
 function renderGlow() {
@@ -810,6 +807,7 @@ function renderInstall(force) {
   else if (isAndroid) steps = ["Tap the ⋮ menu at the top right of Chrome.", "Tap Install app or Add to Home screen.", "Tap Install, then open Carols & Keys from your Home Screen."];
   else { box.hidden = true; return; }
   ol.textContent = ""; steps.forEach(function (s) { ol.appendChild(el("li", null, s)); });
+  $("installHow").hidden = !btn.hidden; // with an Install button there is nothing to explain
   box.hidden = false;
 }
 $("installBtn").addEventListener("click", function () {
@@ -818,6 +816,8 @@ $("installBtn").addEventListener("click", function () {
   deferredPrompt.userChoice.then(function (c) { if (c.outcome === "accepted") store.set("ckc-install", "done"); deferredPrompt = null; renderInstall(); });
 });
 $("installX").addEventListener("click", function () { store.set("ckc-install", "later"); $("install").hidden = true; });
+/* v61: floating, the install card is one line until asked: How opens the steps (an Android install button shows straight away) */
+$("installHow").addEventListener("click", function () { var b = $("install"), on = !b.classList.contains("full"); b.classList.toggle("full", on); this.setAttribute("aria-expanded", on ? "true" : "false"); this.textContent = on ? "Hide" : "How"; });
 if ($("installAgain")) $("installAgain").addEventListener("click", function () { store.del("ckc-install"); show("now"); renderInstall(true); if ($("install").hidden) toast(standalone ? "You’re already using the app." : "Open this page on your phone to add it."); });
 
 /* the photo shortcut on Now opens the same camera as More > Photos */
@@ -1973,7 +1973,7 @@ function renderNotice() {
   }
 }
 /* off the Now tab the announcement is one line: a tap on it shows all of it */
-$("notice").addEventListener("click", function (e) { if (e.target.closest("button")) return; if (current !== "now" || this.classList.contains("full")) this.classList.toggle("full"); });
+$("notice").addEventListener("click", function (e) { if (e.target.closest("button") || this.dataset.swiped) return; if (current !== "now" || nowHeld() || this.classList.contains("full")) this.classList.toggle("full"); });
 $("noticeX").addEventListener("click", function () { if (S.notice) store.set("ckc-notice-x", S.notice.id); $("notice").hidden = true; placePill(); });
 $("annSend").addEventListener("click", function () {
   var t = $("annText").value.trim(); if (!t) { $("annNote").textContent = "Write a short message first."; return; }
@@ -2006,10 +2006,19 @@ var pill = null;
  * one that wants to show through and holds the rest back (class qwait), with a small "1 more" badge to see the next. */
 var bqSkip = [];
 /* the banners above the Now cards show one at a time; the rest wait behind "N more". The update pill is a small corner button, not a banner, so it never waits. */
-function bannerList() { return [$("notice"), $("keepNote"), $("install")].filter(Boolean); }
+/* v61: the notifications float over the top of the page (#banners), one at a time; the keep-note and the install steps
+   only on the Now tab. Swipe one up or sideways, or tap its own close button, to dismiss it. */
+/* while a live question is open the answers come first: the keep-note and install steps wait, the announcement shrinks to one line */
+function qOpen() { var j = $("joinin"); return !!j && !j.hidden; }
+function nowHeld() { var w = $("welcome"); return qOpen() || (w && !w.hidden) || (segOf.now && segOf.now !== "now"); } // and the first-time welcome: its "Let's go" comes first // the Programme and Schedule sections are not where these belong
+function bannerList() { var q = nowHeld(); return [$("spBanner"), $("notice"), $("keepNote"), $("install")].filter(function (b) { return b && ((current === "now" && !q) || b.id === "notice" || b.id === "spBanner"); }); }
+var BANNER_X = { spBanner: "spBannerX", notice: "noticeX", keepNote: "keepNoteOk", install: "installX" };
 function bannerQueue() {
+  document.body.classList.toggle("bslim", !!nowHeld()); // the announcement is one line, as on the other tabs
+  ["keepNote", "install"].forEach(function (id) { var b = $(id); if (b) b.classList.toggle("qhold", !!nowHeld()); });
   var want = bannerList().filter(function (b) { return !b.hidden; });
   want.sort(function (a, b) { return bqSkip.indexOf(a) - bqSkip.indexOf(b); });
+  ["spBanner", "notice", "keepNote", "install"].forEach(function (id) { var b = $(id); if (b) b.classList.remove("qwait"); });
   bannerList().forEach(function (b) { b.classList.remove("qwait"); var x = b.querySelector(".bqmore"); if (x) x.remove(); });
   want.forEach(function (b, i) { if (i) b.classList.add("qwait"); });
   if (want.length > 1) {
@@ -2019,9 +2028,46 @@ function bannerQueue() {
     if (lab) lab.appendChild(m); // the announcement: in its "From the hosts" line, so the words keep their width
     else want[0].insertBefore(m, dismiss || null); // beside the banner's own close button, never over it
   }
+  placeBanners();
   if (typeof placePill === "function") placePill();
 }
-if (window.MutationObserver) { var bqObs = new MutationObserver(function () { bannerQueue(); }); [$("notice"), $("keepNote"), $("install")].forEach(function (b) { if (b) bqObs.observe(b, { attributes: true, attributeFilter: ["hidden"] }); }); }
+var banRaf = 0;
+function placeBanners() { // just under the header bar, wherever it is (the Now tab's title scrolls away above it)
+  cancelAnimationFrame(banRaf);
+  banRaf = requestAnimationFrame(function () {
+    var y = $("ribbon").getBoundingClientRect().bottom, sg = document.querySelector('.segs[data-for="' + current + '"]');
+    if (sg && sg.offsetHeight && !sg.closest("[hidden]")) { var r = sg.getBoundingClientRect(); if (r.top < y + 80 && r.bottom > y) y = Math.max(y, r.bottom); } // the section buttons stay free to tap
+    $("banners").style.top = Math.max(0, Math.round(y)) + 6 + "px";
+  });
+}
+addEventListener("scroll", placeBanners, { passive: true }); addEventListener("resize", placeBanners);
+(function () { // swipe a notification away: up, or to either side
+  var box = $("banners"), st = null;
+  box.addEventListener("pointerdown", function (e) {
+    var b = e.target.closest("#banners > *"); if (!b || e.target.closest("button, a, input, select, textarea") || e.button > 0) return;
+    st = { b: b, x: e.clientX, y: e.clientY, dx: 0, dy: 0, id: e.pointerId, moved: false };
+  });
+  addEventListener("pointermove", function (e) {
+    if (!st || e.pointerId !== st.id) return;
+    st.dx = e.clientX - st.x; st.dy = Math.min(0, e.clientY - st.y);
+    if (!st.moved && Math.hypot(st.dx, st.dy) < 8) return;
+    st.moved = true; st.b.classList.add("swiping");
+    st.b.style.transform = "translate(" + st.dx + "px," + st.dy + "px)"; st.b.style.opacity = String(Math.max(.2, 1 - Math.max(Math.abs(st.dx), -st.dy) / 220));
+  });
+  function end(e) {
+    if (!st || (e && e.pointerId !== st.id)) return;
+    var d = st; st = null; d.b.classList.remove("swiping");
+    if (d.moved) { d.b.dataset.swiped = "1"; setTimeout(function () { delete d.b.dataset.swiped; }, 0); }
+    var gone = Math.abs(d.dx) > 80 || d.dy < -40;
+    if (!gone) { d.b.style.transform = ""; d.b.style.opacity = ""; return; }
+    var x = $(BANNER_X[d.b.id]);
+    d.b.style.transform = Math.abs(d.dx) > 80 ? "translate(" + (d.dx > 0 ? "110%" : "-110%") + "," + d.dy + "px)" : "translate(0,-140%)"; d.b.style.opacity = "0";
+    setTimeout(function () { if (x) x.click(); d.b.style.transform = ""; d.b.style.opacity = ""; }, 180);
+  }
+  box.addEventListener("dragstart", function (e) { e.preventDefault(); });
+  addEventListener("pointerup", end); addEventListener("pointercancel", function () { if (st) { st.b.classList.remove("swiping"); st.b.style.transform = ""; st.b.style.opacity = ""; st = null; } });
+})();
+if (window.MutationObserver) { var bqObs = new MutationObserver(function () { bannerQueue(); }); [$("spBanner"), $("notice"), $("keepNote"), $("install"), $("joinin"), $("welcome")].forEach(function (b) { if (b) bqObs.observe(b, { attributes: true, attributeFilter: ["hidden"] }); }); }
 function showUpdatePill() {
   if (pill) return;
   pill = document.createElement("button"); pill.type = "button"; pill.className = "updpill";
@@ -2035,8 +2081,8 @@ function showUpdatePill() {
 /* the pill sits just under the ribbon, or under the announcement card when one is showing */
 function placePill() {
   if (!pill) return;
-  var nb = $("notice"), h = nb.hidden || nb.classList.contains("qwait") ? 0 : nb.offsetHeight + 10;
-  pill.style.top = "calc(env(safe-area-inset-top, 0px) + var(--ribh, 3.4rem) + " + (h ? (h + 4) + "px" : ".7rem") + ")";
+  var r = $("banners").getBoundingClientRect(), rb = $("ribbon").getBoundingClientRect(); // under the floating notification, if one shows
+  pill.style.top = Math.round(r.height > 0 ? r.bottom + 8 : Math.max(0, rb.bottom) + 11) + "px";
 }
 function applyUpdate(force) {
   if (!updateReady || (!force && !safeToReload())) return;

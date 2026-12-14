@@ -38,6 +38,7 @@ const shot = async (p, n) => { if (SHOTS) await p.screenshot({ path: SHOTS + "/"
   check(await p.isVisible("#relive") && (await p.$$("#rvProg li")).length === 7, "Relive Saturday: the seven players and their pieces");
   check((await p.$$("#favs .fav")).length === 6 && !/[0-9]/.test(await p.textContent("#favs")), "six favourite moments, no counts until you pick");
   check(!/Isla|Zara|player/i.test(await p.textContent("#favs")), "the favourite moments are never players");
+  if (await p.isVisible("#installX")) await p.click("#installX"); // v61: the install steps float over the page until dismissed
   await p.click("#favs .fav:nth-child(4)");
   check(await toastSeen(p, /gold-ribbon bauble/), "picking one earns a gold-ribbon bauble");
   await p.waitForTimeout(500);

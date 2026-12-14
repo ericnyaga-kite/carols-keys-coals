@@ -10,6 +10,8 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const results = []; let cur = null;
 const act = (n, at) => { cur = { name: n, at, fails: [], oks: 0, shots: [] }; results.push(cur); console.log("\n== " + at + "  " + n); };
 const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (ok) cur.oks++; else cur.fails.push(what); };
+/* v61: the keep-note floats over the Now card until the guest reads it and taps OK, as a guest would */
+async function welcomeOk(p) { await p.click("#wOk"); await p.waitForTimeout(400); if (await p.isVisible("#keepNoteOk")) await p.click("#keepNoteOk"); }
 const soft = (p, what) => p.then(() => check(true, what), () => check(false, what));
 const ANDROID = { viewport: { width: 360, height: 740 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36" };
 const SMALL = Object.assign({}, ANDROID, { viewport: { width: 360, height: 640 } });
@@ -65,7 +67,7 @@ const T = (hhmm, day) => new Date("2026-12-" + (day || "12") + "T" + hhmm + ":00
   await A.goto(BASE + "/"); await A.fill("#code", CODE);
   await Promise.all([A.waitForNavigation(), A.click("#gate button[type=submit]")]);
   await soft(A.waitForSelector("#welcome:not([hidden])", { timeout: 10000 }), "Android phone types the passcode and is welcomed");
-  await shot(A, "04-guest-welcome"); await A.click("#wOk");
+  await shot(A, "04-guest-welcome"); await welcomeOk(A);
   const nickA = (await A.textContent("#meChip")).trim();
   check(/Today, from 1:00 PM/.test(await A.textContent("#nowText")), "before 1 PM the ribbon looks ahead: " + (await A.textContent("#nowText")).trim());
   await tab(A, "tree"); await A.click(".view[data-view=tree] .segs button[data-seg=spark]"); await A.waitForSelector("#myQr svg", { timeout: 8000 });
@@ -74,13 +76,13 @@ const T = (hhmm, day) => new Date("2026-12-" + (day || "12") + "T" + hhmm + ":00
   await B.goto(qr.url.replace(/^https?:\/\/[^/]+/, BASE));
   await soft(B.waitForSelector("#welcome:not([hidden])", { timeout: 10000 }), "iPhone scans the Android's code");
   check((await B.textContent("#wBy")).includes(nickA), "and is told who passed the spark");
-  await B.click("#wOk");
+  await welcomeOk(B);
   await host.click("#doorOpen");
   const printUrl = (await host.evaluate((k) => fetch("/api/printlink", { headers: { "X-Host-Key": k } }).then((r) => r.json()), KEY)).url.replace(/^https?:\/\/[^/]+/, BASE);
   const C = await page(SMALL, "C-small"); await C.clock.setFixedTime(T("12:55"));
   await C.goto(printUrl);
   await soft(C.waitForSelector("#welcome:not([hidden])", { timeout: 10000 }), "a small phone scans the printed code at the door");
-  await C.click("#wOk");
+  await welcomeOk(C);
   await host.click("#doorClose"); await host.click('#tabs a[data-tab="host"]');
   await soft(tv.waitForFunction(() => /3/.test(document.getElementById("tvGuests").textContent), null, { timeout: 8000 }), "TV counts 3 phones");
   await shot(tv, "05-tv-guests");

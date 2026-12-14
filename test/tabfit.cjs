@@ -90,6 +90,12 @@ async function measure(p, spec, st) {
     const tabs = document.getElementById("tabs"); let tt = tabs.getBoundingClientRect().top;
     tabs.querySelectorAll(".tic").forEach((c) => { const b = c.getBoundingClientRect(); if (b.height && b.top < tt) tt = b.top; });
     const view = document.getElementById("view-" + tab);
+    /* v61: notifications float over the page (#banners). Measure how much of the screen one covers, then set it aside:
+       it can sit over the content for a moment but it never pushes anything down. */
+    const ban = document.getElementById("banners"), shown = ban ? [...ban.children].filter(vis) : [];
+    const banH = shown.length ? Math.round(Math.max(...shown.map((e) => e.getBoundingClientRect().bottom)) - Math.min(...shown.map((e) => e.getBoundingClientRect().top))) : 0;
+    const banShown = shown.map((e) => e.id).join(",");
+    if (ban) ban.style.visibility = "hidden";
     let hdr = 0; // the bottom of whatever is pinned at the top: the ribbon, the section buttons
     document.querySelectorAll(".ribbon, .segs, .notice, .updpill").forEach((e) => { if (!vis(e)) return; const cs = getComputedStyle(e); if (cs.position === "fixed" || cs.position === "sticky") { const r = e.getBoundingClientRect(); if (r.top < 120) hdr = Math.max(hdr, r.bottom); } });
     const vh = innerHeight, vw = innerWidth;
@@ -114,8 +120,10 @@ async function measure(p, spec, st) {
       if (e.matches("button, a[href], input:not([type=hidden]), select, textarea, summary, [role=button]")) { const r = e.getBoundingClientRect(); if (r.height < 47.5 && !e.closest("p, li:not(.ph)") || r.height < 40) tiny.push(desc(e) + " " + Math.round(r.width) + "x" + Math.round(r.height)); }
     });
     const content = document.scrollingElement.scrollHeight, over = document.scrollingElement.scrollWidth - vw;
-    return { hdr: Math.round(hdr), tabsTop: Math.round(tt), visible: Math.round(tt - hdr), content, vh, over, mainOk, mainFound: !!me, mainTop: mr && Math.round(mr.top), mainBottom: mr && Math.round(mr.bottom),
-      primOk, primFound: !prim || !!pe, primTop: pr && Math.round(pr.top), primBottom: pr && Math.round(pr.bottom), primCovered: !!pe && covered(pe), below, split, small: small.length, smallEx: small.slice(0, 6), tiny: tiny.length, tinyEx: tiny.slice(0, 6) };
+    const pc = !!pe && covered(pe);
+    if (ban) ban.style.visibility = "";
+    return { banH, banShown, hdr: Math.round(hdr), tabsTop: Math.round(tt), visible: Math.round(tt - hdr), content, vh, over, mainOk, mainFound: !!me, mainTop: mr && Math.round(mr.top), mainBottom: mr && Math.round(mr.bottom),
+      primOk, primFound: !prim || !!pe, primTop: pr && Math.round(pr.top), primBottom: pr && Math.round(pr.bottom), primCovered: pc, below, split, small: small.length, smallEx: small.slice(0, 6), tiny: tiny.length, tinyEx: tiny.slice(0, 6) };
   }, { main, prim, how: spec.how, tab: spec.tab });
 }
 async function endHidden(p, tab) { // scrolled to the end, is the last block clear of the tab bar?
@@ -159,6 +167,8 @@ async function go(p, spec) {
           row.fail = [];
           if (!m.mainOk) row.fail.push("main " + (m.mainFound ? "below the fold (" + m.mainTop + "-" + m.mainBottom + ", fold " + m.tabsTop + ")" : "missing"));
           if (!m.primOk) row.fail.push("primary " + (m.primFound ? (m.primCovered ? "covered" : "below the fold (" + m.primTop + "-" + m.primBottom + ", fold " + m.tabsTop + ")") : "missing"));
+          if (m.banH > Math.round(m.vh * 0.35)) row.fail.push("floating notification too tall (" + m.banShown + " " + m.banH + "px of " + m.vh + ")");
+          if (st.busy && spec.tab !== "host" && !m.banShown) row.fail.push("the announcement is not showing");
           if (m.over > 1) row.fail.push("sideways scroll " + m.over + "px");
           if (row.endHidden) row.fail.push("hidden behind the tab bar at the end: " + row.endHidden);
           rows.push(row);
